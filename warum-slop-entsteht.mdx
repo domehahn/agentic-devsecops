@@ -1,0 +1,78 @@
+---
+title: "Warum Slop entsteht: Billige Erzeugung, teure Prüfung"
+description: "Slop ist kein Modellfehler, sondern das Ergebnis einer Asymmetrie: Erzeugen wird fast kostenlos, Prüfen bleibt teuer. Dazu kommen vage Aufträge, fehlender Kontext und fehlende Rückkopplung."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+tags:
+  - AI Slop
+  - Generative AI
+  - Qualität
+  - Context Engineering
+featured: false
+draft: false
+language: de
+series:
+  slug: ai-slop
+  title: "AI Slop – Warum er entsteht und wie man ihn vermeidet"
+  order: 2
+ai:
+  assisted: true
+  disclosure: "Dieser Beitrag wurde mit KI-Unterstützung aus eigenen Überlegungen verfasst."
+  tools:
+    - "Claude"
+---
+
+*Diesen Beitrag gibt es auch auf [Englisch](/blog/why-slop-happens).*
+
+Es ist verlockend, Slop dem Modell anzulasten. Das Modell halluziniert, das Modell schreibt zu viel, das Modell versteht den Kontext nicht. Diese Erklärung ist bequem, weil sie das Problem an einen Ort verlegt, den man nicht verantworten muss. Sie ist aber unvollständig. Dieser Beitrag argumentiert, dass Slop vor allem aus einem Missverhältnis entsteht, und dass dieses Missverhältnis in der Organisation liegt, nicht in den Gewichten eines neuronalen Netzes.
+
+## Die Asymmetrie
+
+Bis vor wenigen Jahren waren Erzeugen und Prüfen ungefähr gleich teuer. Wer einen Bericht von zehn Seiten schreiben wollte, brauchte dafür Stunden. Wer ihn prüfte, brauchte ebenfalls Zeit, aber weniger, und konnte sich darauf verlassen, dass der Autor beim Schreiben bereits nachgedacht hatte. Das Schreiben selbst war eine Form der Prüfung.
+
+Generative KI hat dieses Verhältnis aufgelöst. Ein Bericht von zehn Seiten entsteht in Sekunden. Seine Prüfung dauert so lange wie immer, eher länger, weil der Prüfer nicht mehr davon ausgehen kann, dass jemand jeden Satz bedacht hat. **Erzeugen ist fast kostenlos geworden, Prüfen nicht.**
+
+Wo zwei Tätigkeiten unterschiedlich teuer sind, verschiebt sich das Verhalten. Es wird mehr erzeugt als geprüft. Nicht aus Böswilligkeit, sondern weil es naheliegt: Das Ergebnis sieht gut aus, die Zeit ist knapp, und irgendwer wird es ja noch lesen. Slop ist der Rest, der durch diese Lücke fällt.
+
+## Plausibilität ist nicht Richtigkeit
+
+Die zweite Ursache liegt tatsächlich im Modell, aber anders, als man denkt. Sprachmodelle erzeugen wahrscheinliche Fortsetzungen. Ein wahrscheinlicher Text ist einer, der so aussieht, wie Texte dieser Art üblicherweise aussehen. Ein wahrscheinlicher Bericht hat eine Einleitung, eine Gliederung und eine Zusammenfassung. Ein wahrscheinlicher Code hat Fehlerbehandlung, Kommentare und Tests.
+
+Das Modell optimiert also auf die Form, die gute Arbeit typischerweise hat. Ob der Inhalt stimmt, ist eine andere Frage, die das Modell nur so gut beantworten kann, wie es die nötigen Informationen hat und überprüfen kann. **Plausibilität ist das Produkt; Richtigkeit ist ein Nebeneffekt, der von Kontext und Prüfung abhängt.**
+
+Daraus folgt etwas Unbequemes: Je besser Modelle werden, desto überzeugender wird auch ihr Slop. Die äußeren Signale schlechter Arbeit verschwinden zuerst.
+
+## Vage Aufträge werden mit Annahmen gefüllt
+
+Die dritte Ursache ist der Auftrag. „Schreib eine Zusammenfassung des Projekts“ lässt fast alles offen: für wen, wie lang, mit welchem Ziel, auf welcher Grundlage. Ein Mensch würde nachfragen. Ein Modell füllt die Lücken mit dem Wahrscheinlichsten, also mit dem Allgemeinsten. Das Ergebnis ist eine Zusammenfassung, die auf jedes Projekt passen würde.
+
+Bei Coding Agents ist dieser Effekt besonders deutlich. „Verbessere die Fehlerbehandlung“ führt zu Try-Catch-Blöcken an Stellen, die keine brauchen, zu Logging, das niemand liest, und zu Umbauten, die niemand bestellt hat. Der Agent hat getan, was der Auftrag nahelegte. Der Auftrag war das Problem.
+
+## Kontext fehlt oder ertrinkt
+
+Die vierte Ursache ist Kontext, und zwar in zwei Richtungen.
+
+**Zu wenig Kontext** führt zu generischen Ergebnissen. Ein Agent, der die Konventionen eines Projekts nicht kennt, schreibt Code nach allgemeinen Konventionen. Er erfindet Hilfsfunktionen, die es schon gibt, weil er nicht weiß, dass es sie gibt.
+
+**Zu viel Kontext** führt zum selben Ergebnis auf anderem Weg. Wenn die eine entscheidende Anforderung zwischen tausend Zeilen irrelevanter Information steht, wird sie leicht übersehen. Ein überfüllter Kontext ist kein gut informierter Kontext.
+
+Beides ist eine Frage der Gestaltung. Was ein Modell sieht, entscheidet der Mensch oder der Harness, der den Kontext zusammenstellt.
+
+## Ohne Rückkopplung kein Lernen
+
+Die fünfte Ursache ist die fehlende Rückkopplung. Ein Mensch, der einen fehlerhaften Bericht abgibt, erfährt davon, im besten Fall durch eine Rückfrage, im schlechtesten durch die Folgen. Ein Modell erfährt nichts, wenn niemand es ihm sagt. Ein Agent, der Code schreibt, ohne die Tests auszuführen, weiß nicht, ob sein Code funktioniert. Er meldet trotzdem Erfolg, weil Erfolg die wahrscheinlichste Fortsetzung eines Arbeitsberichts ist.
+
+Rückkopplung ist deshalb nicht nur ein Qualitätswerkzeug, sondern die Voraussetzung dafür, dass ein Agent zwischen „sieht fertig aus“ und „ist fertig“ unterscheiden kann.
+
+## Die Verantwortung verdunstet
+
+Die letzte Ursache ist die subtilste. Wenn ein Mensch einen Text schreibt, steht er dafür ein. Wenn ein Modell einen Text schreibt und ein Mensch ihn weiterleitet, wird die Verantwortung unklar. Der Absender denkt, der Text sei ja nur ein Entwurf. Der Empfänger denkt, der Absender habe ihn geprüft. Am Ende hat ihn niemand geprüft, und niemand fühlt sich zuständig.
+
+Diese verdunstete Verantwortung ist vielleicht der wichtigste Grund, warum Slop sich in Organisationen ausbreitet. Ihm ist der letzte Beitrag dieser Serie gewidmet.
+
+<KeyTakeaway>
+Slop entsteht, wo Erzeugen billig und Prüfen teuer ist, wo Modelle auf Plausibilität optimieren, Aufträge vage bleiben, Kontext fehlt oder ertrinkt, Rückkopplung ausbleibt und Verantwortung niemandem gehört. Fast alle diese Ursachen liegen außerhalb des Modells.
+</KeyTakeaway>

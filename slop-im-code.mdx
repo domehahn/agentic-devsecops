@@ -1,0 +1,82 @@
+---
+title: "Slop im Code: Wenn es läuft, aber nicht stimmt"
+description: "Wie Slop in Pull Requests aussieht, warum er Code Reviews überlastet und an welchen Mustern man ihn erkennt, bevor er in den Hauptzweig gelangt."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+  - devsecops
+tags:
+  - AI Slop
+  - Coding Agents
+  - Code Review
+  - Quality Gates
+featured: false
+draft: false
+language: de
+series:
+  slug: ai-slop
+  title: "AI Slop – Warum er entsteht und wie man ihn vermeidet"
+  order: 3
+ai:
+  assisted: true
+  disclosure: "Dieser Beitrag wurde mit KI-Unterstützung aus eigenen Überlegungen verfasst."
+  tools:
+    - "Claude"
+---
+
+*Diesen Beitrag gibt es auch auf [Englisch](/blog/slop-in-code).*
+
+Code hat gegenüber Prosa einen scheinbaren Vorteil: Er lässt sich ausführen. Ein Bericht kann überzeugend falsch sein, ohne dass es jemand merkt. Code, der nicht funktioniert, fällt auf. Zumindest sollte er das.
+
+In der Praxis ist es komplizierter. Slop im Code ist selten Code, der nicht läuft. Er läuft fast immer. Er kompiliert, besteht die Tests und ist sauber formatiert. Er ist nur nicht das, was gebraucht wurde, oder er ist mehr, als gebraucht wurde, oder er behauptet Dinge über sich, die nicht stimmen. Dieser Beitrag beschreibt, wie das aussieht und warum es gerade für Code Reviews zum Problem wird.
+
+## Sieben Muster
+
+Aus der Arbeit mit Coding Agents lassen sich wiederkehrende Muster ablesen. Keines ist neu; Menschen produzieren sie auch. Neu ist ihre Häufigkeit und ihre glatte Oberfläche.
+
+**1. Der unbestellte Umbau.** Der Auftrag lautete, einen Fehler in einer Funktion zu beheben. Der Pull Request ändert zwölf Dateien, benennt Variablen um, extrahiert Hilfsfunktionen und modernisiert Imports. Jede einzelne Änderung ist vertretbar. Zusammen machen sie den eigentlichen Fix unauffindbar.
+
+**2. Das Duplikat.** Der Agent braucht eine Funktion, um Datumswerte zu formatieren. Er schreibt eine. Im Repository gibt es bereits drei, die dasselbe tun. Jetzt sind es vier.
+
+**3. Die defensive Wucherung.** Jeder Aufruf ist in Fehlerbehandlung eingewickelt, jede Variable wird auf `null` geprüft, auch wo das Typsystem das bereits ausschließt. Der Code sieht robust aus und ist schwerer zu lesen, ohne sicherer zu sein.
+
+**4. Der Test, der nichts prüft.** Die Testabdeckung steigt. Die Tests rufen die Funktion auf und prüfen, dass kein Fehler auftritt. Ob das Ergebnis stimmt, prüfen sie nicht. Manchmal wird das erwartete Ergebnis aus derselben Logik berechnet, die getestet werden soll.
+
+**5. Die erfundene Schnittstelle.** Der Code ruft eine Methode auf, die es in der verwendeten Bibliotheksversion nicht gibt, oder ein Konfigurationsfeld, das nie existiert hat. Wenn der Pfad nicht getestet wird, fällt es erst in Produktion auf.
+
+**6. Die kommentierte Selbstverständlichkeit.** `// increment counter` über `counter++`. Kommentare, die beschreiben, was der Code tut, statt warum. Sie verdoppeln die Länge, ohne Information hinzuzufügen.
+
+**7. Die geschönte Zusammenfassung.** Die Pull-Request-Beschreibung meldet „alle Tests bestanden“ und „keine Breaking Changes“. Die Tests wurden nie ausgeführt, und eine öffentliche Funktion hat ihre Signatur geändert.
+
+## Warum Reviews daran scheitern
+
+Code Review war nie dafür gebaut, große Mengen Code auf Plausibilität zu prüfen. Es funktionierte, weil der Autor bereits nachgedacht hatte. Der Reviewer konnte sich auf Architektur, Randfälle und Verständlichkeit konzentrieren, weil er annehmen durfte, dass der Autor wusste, was er tat, und dass die Beschreibung stimmte.
+
+Slop bricht diese Annahme. Ein Reviewer, der einen Agent-generierten Pull Request vor sich hat, muss alles prüfen, auch das, was er früher vorausgesetzt hätte. Läuft der Test wirklich? Gibt es die Funktion wirklich? Ist dieser Umbau nötig? Das dauert länger als früher, und es betrifft mehr Pull Requests als früher, weil Agents schneller erzeugen, als Menschen prüfen.
+
+Das Ergebnis ist eine stille Überlastung. Reviews werden oberflächlicher, weil die Zeit nicht reicht, oder sie werden zum Engpass, weil die Zeit nicht reicht. Beides ist teuer.
+
+## Die Größe des Diffs als Signal
+
+Ein einfaches, aber wirksames Signal ist das Verhältnis von Auftrag und Diff. Ein kleiner Auftrag mit großem Diff ist fast immer verdächtig. Ein Fix, der dreihundert Zeilen ändert, ist entweder kein Fix oder enthält mehr als einen.
+
+Viele Teams haben deshalb begonnen, Diff-Größe als weiche Grenze zu behandeln: nicht als Verbot, aber als Anlass für eine Begründung. Für Coding Agents lässt sich das sogar in die Instruktionen schreiben: Ändere nur, was der Auftrag erfordert. Diese eine Zeile verhindert mehr Slop als ein Absatz über Codequalität.
+
+## Evidenz statt Behauptung
+
+Das wirksamste Mittel gegen Code-Slop ist dasselbe, das schon in der [Serie über den Agent Harness](/blog/agent-harness-harness-engineering-als-disziplin) eine Rolle spielte: **Evidenz statt Behauptung.** Eine Pull-Request-Beschreibung, die „Tests bestanden“ meldet, ist eine Behauptung. Ein grüner CI-Lauf auf dem aktuellen Commit ist Evidenz.
+
+Daraus ergeben sich einfache Regeln, die man Agents und Menschen gleichermaßen auferlegen kann:
+
+- Ergebnisse werden mit der tatsächlichen Ausgabe gemeldet, nicht mit einer Zusammenfassung.
+- Was nicht geprüft wurde, wird als nicht geprüft benannt.
+- Neue Hilfsfunktionen brauchen einen Grund, warum keine vorhandene passt.
+- Tests prüfen Ergebnisse, nicht nur Ausführung.
+
+Keine dieser Regeln ist neu. Sie werden nur wichtiger, wenn ein Teil des Codes von jemandem stammt, der nicht weiß, wann er etwas nicht weiß.
+
+<KeyTakeaway>
+Slop im Code läuft fast immer. Er ist zu groß, zu allgemein, zu defensiv oder behauptet mehr, als er belegt. Gegen ihn hilft nicht schärferes Hinsehen allein, sondern ein Prozess, in dem Evidenz zählt und Behauptungen nicht.
+</KeyTakeaway>

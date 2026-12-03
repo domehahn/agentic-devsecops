@@ -1,0 +1,123 @@
+---
+title: "Anatomy of a Skill: Frontmatter, Instructions and Resources"
+description: "How an agent skill is structured, which fields the specification requires and why the split across SKILL.md, references, scripts and assets decides cost and quality."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+tags:
+  - Agent Skills
+  - SKILL.md
+  - Progressive Disclosure
+  - Context Engineering
+featured: false
+draft: false
+language: en
+series:
+  slug: skills-hooks-and-harness-engineering
+  title: "Skills, Hooks and Harness Engineering"
+  order: 3
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance and checked against the Agent Skills specification and the current Claude Code and Codex documentation."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/anatomie-eines-skills).*
+
+From the outside, a skill looks unremarkable: a folder with a Markdown file. Open it, however, and you find a carefully layered structure. Each layer is loaded at a different time, costs a different amount and serves a different purpose. Understanding these layers lets you write skills that sit cheaply in the context and still work reliably.
+
+## The folder as a unit
+
+According to the Agent Skills specification, a skill is a directory containing at least a `SKILL.md` file.[^agentskills] Everything else is optional but follows a convention:
+
+```text title="Structure of a skill"
+release-preparation/
+├── SKILL.md          # Required: metadata and instructions
+├── references/       # Optional: background knowledge to look up
+│   └── versioning.md
+├── scripts/          # Optional: executable code
+│   └── bump-version.py
+└── assets/           # Optional: templates, schemas, sample data
+    └── changelog-template.md
+```
+
+The folder name is not arbitrary. It must match the name in the frontmatter. This makes a skill a self-contained unit that can be copied, versioned and checked as a whole.
+
+## Layer 1: the frontmatter
+
+The first lines of `SKILL.md` are YAML frontmatter. Two fields are required:
+
+```markdown title="release-preparation/SKILL.md"
+---
+name: release-preparation
+description: >
+  Prepares a release: updates the changelog, bumps the version
+  and checks that the build is green. Use when the user asks
+  for a release, a tag or a version bump.
+---
+```
+
+Strict rules apply to `name`: at most 64 characters, only lowercase letters, digits and hyphens, no hyphen at the start or end and no consecutive hyphens. The `description` may be up to 1,024 characters long and should say what the skill does **and** when it should be used.[^agentskills]
+
+Optional fields are `license`, `compatibility` (at most 500 characters, for example "Requires git and docker"), `metadata` for arbitrary key-value pairs, and the experimental `allowed-tools`, with which a skill can name pre-approved tools. Support for this field varies between harnesses.
+
+The frontmatter is the only layer that is always in the context. The specification assumes about a hundred tokens per skill. Every word in it is paid for in every session, and every word helps decide whether the skill is found. Here, precision matters more than completeness.
+
+## Layer 2: the instructions
+
+Below the frontmatter comes the Markdown part. It is loaded in full as soon as the agent activates the skill. The specification imposes no format but recommends step-by-step instructions, examples of inputs and outputs, and common edge cases. As a guideline, it suggests fewer than 5,000 tokens and at most 500 lines.[^agentskills]
+
+```markdown title="release-preparation/SKILL.md (continued)"
+# Release Preparation
+
+1. Run `scripts/bump-version.py --dry-run` and show the result.
+2. Update `CHANGELOG.md` using `assets/changelog-template.md`.
+3. Run the test suite. Stop if anything fails.
+4. Bump the version with `scripts/bump-version.py`.
+5. Summarise the changes for the release notes.
+
+For the versioning rules, read `references/versioning.md`.
+```
+
+Good instructions read like a checklist for an experienced colleague. They don't explain what a changelog is, because the model knows that. They explain what is different *here*: which script, which template, which order, which stop condition. Everything the model already knows costs tokens without improving anything.
+
+## Layer 3: the resources
+
+The three optional folders are what distinguish a skill from a long prompt. They are only touched when the instructions point to them and the task requires it.
+
+**`references/`** contains background knowledge: policies, specifications, detailed rules. The agent reads a reference only when it needs it. The specification recommends keeping references focused and at most one level deep. Small, thematically separate files are cheaper than one big handbook, because the agent loads only the chapter it needs.
+
+**`scripts/`** contains executable code. This may be the biggest lever of a skill. A script is executed, not read. Whether the version number is bumped correctly is then decided not by the model's interpretation but by a program that does the same thing every time. Only the output enters the context, not the source code.
+
+**`assets/`** contains material that goes into results: templates, schemas, sample data. Instead of describing to the model what a changelog entry should look like, you give it the template. That is shorter and less ambiguous.
+
+## The split decides
+
+These layers yield a simple design rule: **every piece of information belongs in the cheapest layer that still serves its purpose.**
+
+| Information                                      | Right layer            |
+| ------------------------------------------------ | ---------------------- |
+| What is the skill for, when is it needed?        | Frontmatter            |
+| Which steps in which order?                      | `SKILL.md`             |
+| Detailed rules that are only sometimes relevant  | `references/`          |
+| Steps that can be checked or computed unambiguously | `scripts/`          |
+| Formats and templates                            | `assets/`              |
+
+A common mistake is a `SKILL.md` that contains everything: explanations, rules, examples, exceptions. It works, but it is paid for in full on every activation and dilutes the important steps. The opposite mistake is instructions that only point to references. Then the agent has to read several files for every task just to get started.
+
+Good skills sit in between: short instructions with the steps that always apply, and pointers to details that are only sometimes needed.
+
+## Checkable like code
+
+Because a skill has a defined structure, it can also be checked. The specification points to a reference library that validates frontmatter and naming conventions.[^agentskills] This is a small but important step: it turns skills into artefacts that can be checked in CI, read in review and shipped versioned, like any other part of a repository.
+
+<KeyTakeaway>
+A skill is built in layers that are loaded at different times. The frontmatter always costs, the instructions on activation, the resources only when needed. Putting every piece of information in the cheapest suitable layer produces skills that are both cheap and reliable.
+</KeyTakeaway>
+
+The next article asks how skills help in practice, how to recognise a good skill and when it is better not to write one.
+
+[^agentskills]: Agent Skills Specification. https://agentskills.io/specification

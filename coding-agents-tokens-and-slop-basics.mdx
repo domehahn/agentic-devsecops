@@ -1,0 +1,97 @@
+---
+title: "Where the Tokens Go and Where the Slop Comes From"
+description: "The common levers of all coding agents: instruction files, skills, MCP, reasoning effort and context hygiene, and why fewer tokens often also means less slop."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+  - platform-engineering
+tags:
+  - Coding Agents
+  - Tokens
+  - Context Engineering
+  - Prompt Caching
+featured: false
+draft: false
+language: en
+series:
+  slug: configuring-coding-agents
+  title: "Configuring Coding Agents – Fewer Tokens, Less Slop"
+  order: 1
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance and checked against the official documentation of the tools mentioned (as of December 2026)."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/coding-agents-tokens-und-slop-grundlagen).*
+
+At first glance, Claude Code, Codex, GitHub Copilot and Google Antigravity look very different. One is a terminal tool, another an IDE, the third is built into GitHub itself. Under the surface, however, they work to the same pattern: on every model call a harness assembles a context, the model decides on the next step, tools carry it out, and the results flow into the next context.
+
+This series shows how to configure the four tools so that they use fewer tokens and produce less **slop**, meaning results that look plausible but are unnecessary, unchecked or simply wrong. This first part describes the levers they share. The following parts go through each tool in turn.
+
+## Where the tokens go
+
+A coding agent spends tokens in four places.
+
+**1. The fixed base.** System prompt, project instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `copilot-instructions.md`), the list of skills and the tool definitions. This base is sent with *every* model call. Prompt caching makes it cheaper, but not free.
+
+**2. The growing history.** Every message, every tool result, every test output stays in the context until the session is cleared or compacted. In long sessions this is the largest item. The Claude Code documentation puts it plainly: a one-line question in a session that has been open all day still costs the whole history.[^claude-costs]
+
+**3. The thinking.** Reasoning or thinking tokens are billed as output and can amount to tens of thousands of tokens per request. For hard planning tasks that is worth it; for a rename it is not.
+
+**4. The exploration.** An agent that does not know where something lives goes looking. It reads files, searches the repository, calls tools. Every one of those actions ends up in the history.
+
+## Where the slop comes from
+
+Slop does not happen by chance. In coding agents it has recurring causes: vague tasks that the model fills with assumptions, missing project context that leads to generic code, too much irrelevant context in which important rules get lost, and missing feedback, so that the agent never learns that its result does not work.
+
+The overlap with the token causes is striking. An overloaded context is expensive *and* dilutes instructions. Untargeted exploration costs tokens *and* fills the context with material that tempts the model into side issues. Saving tokens by focusing the context usually improves quality as well.
+
+## The shared levers
+
+At their core, all four tools offer the same levers, just under different names.
+
+| Lever                        | Effect on tokens                  | Effect on slop                         |
+| ---------------------------- | --------------------------------- | -------------------------------------- |
+| Short project instructions   | Smaller base on every call        | Important rules don't get lost         |
+| Skills instead of standing text | Specialist knowledge only when needed | Precise procedure when it matters |
+| Path-specific rules          | Rules only for matching files     | Fewer contradictory instructions       |
+| Few, targeted MCP servers    | Fewer tool definitions            | Fewer wrong tool choices               |
+| Appropriate reasoning effort | Fewer thinking tokens             | Depth only where it is needed          |
+| Context hygiene              | Short history, cache hits         | No baggage from old tasks              |
+| Verifiable goals             | Less rework                       | Agent recognises its own mistakes      |
+| Hooks and CI                 | Deterministic checks without tokens | Binding quality limits               |
+
+## Five rules that apply everywhere
+
+**1. Keep instruction files short.** The Claude Code documentation recommends keeping `CLAUDE.md` under 200 lines.[^claude-costs] By default, Codex loads at most 32 KiB from all `AGENTS.md` files combined.[^codex-agents] Antigravity gives all always-on rules together a budget of 20,000 tokens.[^antigravity-rules] The limits differ, the message does not: whatever is always loaded has to earn its place.
+
+**2. Only write down what the model cannot know.** Build commands, directory conventions, deviations from the usual. No general programming rules, no rules that a linter or formatter already enforces. The VS Code documentation on Copilot explicitly recommends starting with *one* convention that the agent repeatedly gets wrong and testing it in a new chat before adding more.[^vscode]
+
+**3. Move specialist knowledge into skills.** Guides for reviews, releases or migrations do not belong in the project instructions but in skills that are only loaded when needed. All four tools support the Agent Skills format.
+
+**4. Look after the context.** Start a new session between unrelated tasks. Delegate verbose output (tests, logs, documentation) to subagents or hooks that return only a summary. Stable content at the front, dynamic content at the back, so that prompt caching takes effect.
+
+**5. Set verifiable goals.** An agent that has a test to measure its result against needs fewer rounds and produces less plausible-but-wrong output. "Add validation to the login function in `auth.ts`; the test `auth.test.ts` must pass" is cheaper and better than "improve authentication".
+
+## How this series is structured
+
+The following parts describe, for each tool, where each setting lives:
+
+1. **Claude Code:** `CLAUDE.md`, skills, effort, subagents, hooks and `/usage`.
+2. **Codex:** the `AGENTS.md` cascade, `config.toml`, profiles, reasoning effort and tool output limits.
+3. **GitHub Copilot:** repository-wide and path-specific instructions, skills, prompt files and custom agents.
+4. **Google Antigravity:** rules with activation modes, skills and budgets.
+5. **One shared setup:** how to configure several agents from one source.
+
+<KeyTakeaway>
+Tokens and slop have the same causes: too much unfocused context and too few verifiable goals. Keeping the context small, local and current saves money and gives better results.
+</KeyTakeaway>
+
+[^claude-costs]: Anthropic, "Manage costs effectively", Claude Code documentation. https://code.claude.com/docs/en/costs
+[^codex-agents]: OpenAI, "Custom instructions with AGENTS.md", Codex documentation. https://learn.chatgpt.com/docs/agent-configuration/agents-md
+[^antigravity-rules]: Google, "Rules", Antigravity documentation. https://antigravity.google/docs/rules
+[^vscode]: Microsoft, "Use custom instructions in VS Code". https://code.visualstudio.com/docs/agent-customization/custom-instructions

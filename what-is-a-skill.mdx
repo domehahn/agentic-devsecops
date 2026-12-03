@@ -1,0 +1,92 @@
+---
+title: "What Is a Skill? Knowledge You Hand to an Agent"
+description: "What an agent skill actually is, how it differs from prompts, tools, MCP and project instructions, and why it has become an open standard."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+tags:
+  - Agent Skills
+  - Claude Code
+  - Codex
+  - Context Engineering
+featured: false
+draft: false
+language: en
+series:
+  slug: skills-hooks-and-harness-engineering
+  title: "Skills, Hooks and Harness Engineering"
+  order: 2
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance and checked against the Agent Skills specification and the current Claude Code and Codex documentation."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/was-ist-ein-skill).*
+
+The previous article showed how a skill gets into an agent's context. Before turning to hooks, it is worth taking a step back. The obvious question is surprisingly rarely asked: what actually is a skill? A file? A prompt? A plugin? A new kind of program?
+
+The short answer is: **a skill is packaged procedural knowledge.** It describes how a certain kind of task is done well and brings along what is needed for it: instructions, references, templates and, where appropriate, scripts. The longer answer is more interesting, because it explains why this inconspicuous idea works so well.
+
+## The gap between ability and knowledge
+
+Modern language models are remarkably capable. They can write code, structure text, analyse data and narrow down bugs. What they lack is not intelligence but **local knowledge**: how this team prepares releases, which checks are mandatory in a security review at this company, what format the department expects its reports in.
+
+A new colleague also brings ability but no local knowledge. So you don't give them new training; you give them an onboarding folder: here is our checklist, here is the template, here is the script we use for it. That is exactly what a skill is. It turns a generally capable agent into one that knows how things are done *here*.
+
+This also explains why skills change no model weights and need no training. They work at the same level as the onboarding folder: they are read when they are needed.
+
+## What a skill is not
+
+The term becomes sharper by contrast. An agent harness offers several mechanisms that look similar at first glance.
+
+| Mechanism                    | Answers the question                          | When it takes effect          |
+| ---------------------------- | --------------------------------------------- | ----------------------------- |
+| Prompt                       | What should be done now?                      | In this one request           |
+| `AGENTS.md` / `CLAUDE.md`    | What always applies in this project?          | In every session              |
+| **Skill**                    | **How is this kind of task done?**            | **When the task comes up**    |
+| Tool                         | Which operation can be performed?             | When the model calls it       |
+| MCP server                   | How does the agent reach an external system?  | When a tool is needed         |
+| Hook                         | What must happen at an event?                 | At every matching event       |
+| Plugin                       | How is all of this distributed together?      | At installation               |
+
+A prompt is fleeting, a skill reusable. Project instructions always apply, a skill only when needed. A tool *does* something, a skill *explains* how to combine tools sensibly. An MCP server opens a door to the outside, a skill describes what to do behind that door. And a hook enforces where a skill recommends.
+
+This distinction is more than terminology. Many problems with agents arise because knowledge sits in the wrong mechanism: a twenty-page release guide in `AGENTS.md` costs context in every session, even though it is needed once a month. As a skill, it costs almost nothing until the release comes around.
+
+## Knowledge that announces itself
+
+What is genuinely new about skills is not that instructions live in files. That existed before. What is new is that a skill **announces itself**. Its description tells the agent what it is for and when it is needed. The agent does not have to know that a file `docs/release-process.md` exists; it sees an entry in its skill list such as "release-preparation: Prepares a release, updates changelog and version. Use when a release, tag or version bump is due" and can decide on its own to load it.
+
+This shifts responsibility in an interesting way. People no longer have to remember to hand over the right instructions with every task. They have to write a good description once. The rest is routing, and routing is a strength of language models.
+
+Anyone who wants to use a skill deliberately can still invoke it explicitly, in Claude Code with `/skill-name`, in Codex with `$skill-name`.[^claude-skills][^codex-skills] The two are not mutually exclusive: implicit selection makes sure good knowledge isn't forgotten; explicit invocation means you don't have to rely on selection when in doubt.
+
+## An open format
+
+Finally, it is remarkable how quickly the format has spread. The Agent Skills specification describes a skill as a directory with a `SKILL.md` consisting of YAML frontmatter and Markdown.[^agentskills] Nothing more is needed.
+
+Claude Code reads skills from `.claude/skills`, Codex from `.agents/skills`. GitHub Copilot looks in `.github/skills`, `.claude/skills` and `.agents/skills`, and Google Antigravity also loads skills from `.agents/skills`.[^copilot][^antigravity] A well-written skill is thus one of the few artefacts that can be carried between coding agents from different vendors almost unchanged.
+
+That is no coincidence but a consequence of simplicity. A format made only of folders, Markdown and a little metadata can be read by any harness. Harness-specific extensions, such as hooks in the frontmatter in Claude Code, remain optional.
+
+## Why this matters
+
+One could see skills as a convenience feature. I see them as something more fundamental: the first workable answer to the question of how organisations pass their procedural knowledge on to agents without filling the entire context every time.
+
+A skill is documentation for people and working instructions for machines at the same time. It is versioned in the repository, checked in review and evolved with the code. When a process changes, the skill changes, and every agent on the team works according to the new procedure from the next commit onwards.
+
+<KeyTakeaway>
+A skill is packaged procedural knowledge that announces itself. It adds to the model's abilities the local knowledge of how a task is done well in a particular context, and it is only loaded when that task comes up.
+</KeyTakeaway>
+
+The next article opens a skill and looks at its structure: frontmatter, instructions and resources.
+
+[^agentskills]: Agent Skills Specification. https://agentskills.io/specification
+[^claude-skills]: Anthropic, "Skills", Claude Code documentation. https://code.claude.com/docs/en/skills
+[^codex-skills]: OpenAI, "Build skills", Codex documentation. https://learn.chatgpt.com/docs/build-skills
+[^copilot]: GitHub, "Copilot customization cheat sheet". https://docs.github.com/en/copilot/reference/customization-cheat-sheet
+[^antigravity]: Google, "Customization discovery", Antigravity documentation. https://antigravity.google/docs/customization-discovery

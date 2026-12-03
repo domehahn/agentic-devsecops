@@ -1,0 +1,78 @@
+---
+title: "Slop und Verantwortung: Wer veröffentlicht, steht dafür ein"
+description: "Warum sich Slop nicht technisch allein lösen lässt, wie Verantwortung in KI-gestützten Abläufen verdunstet und welche Kultur ihn verhindert."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+tags:
+  - AI Slop
+  - Governance
+  - Human-in-the-Loop
+  - Qualität
+featured: false
+draft: false
+language: de
+series:
+  slug: ai-slop
+  title: "AI Slop – Warum er entsteht und wie man ihn vermeidet"
+  order: 5
+ai:
+  assisted: true
+  disclosure: "Dieser Beitrag wurde mit KI-Unterstützung aus eigenen Überlegungen verfasst."
+  tools:
+    - "Claude"
+---
+
+*Diesen Beitrag gibt es auch auf [Englisch](/blog/slop-and-responsibility).*
+
+Die bisherigen Beiträge dieser Serie haben Slop als Ergebnis von Asymmetrien, Mustern und fehlenden Grenzen beschrieben. All das lässt sich mit besseren Aufträgen, besserem Kontext und besseren Prüfungen angehen. Und doch bleibt ein Rest, den keine Konfiguration erreicht. Er betrifft nicht die Frage, wie Slop entsteht, sondern warum er weitergegeben wird.
+
+## Die verdunstete Verantwortung
+
+Wenn ein Mensch einen Bericht schreibt und abschickt, ist klar, wer dafür einsteht. Wenn ein Modell einen Bericht schreibt und ein Mensch ihn abschickt, verschwimmt diese Klarheit. Der Absender sieht sich als Weiterleiter: Es war ja nur ein Entwurf, das Modell hat ihn geschrieben. Der Empfänger sieht den Absender als Autor: Er hat ihn geschickt, also hat er ihn geprüft.
+
+In dieser Lücke verdunstet Verantwortung. Niemand hat beschlossen, ungeprüfte Inhalte weiterzugeben. Es ist einfach passiert, weil jeder annahm, dass der andere geprüft hat.
+
+Das Phänomen ist nicht neu. Es ist dieselbe Diffusion von Verantwortung, die man aus großen Organisationen kennt, in denen jeder einen Teil unterschreibt und niemand das Ganze verantwortet. Generative KI verstärkt sie, weil sie einen weiteren Beteiligten einführt, der keine Verantwortung tragen kann.
+
+## Das Modell kann nicht haften
+
+Ein Sprachmodell kann vieles, aber es kann nicht für etwas einstehen. Es hat keinen Ruf zu verlieren, keine Konsequenzen zu tragen und keine Beziehung zum Empfänger, die beschädigt werden könnte. Wenn ein Text falsch ist, trägt niemand im Modell die Folgen.
+
+Daraus folgt ein einfacher Grundsatz, den ich für unverzichtbar halte: **Wer veröffentlicht, steht dafür ein.** Es spielt keine Rolle, ob ein Text, ein Code oder ein Bericht von einem Menschen, einem Modell oder einer Kombination stammt. Wer ihn weitergibt, übernimmt die Verantwortung für seinen Inhalt.
+
+Dieser Grundsatz klingt streng, ist aber in Wahrheit eine Entlastung. Er beantwortet die Frage, wer prüfen muss, eindeutig: der Absender. Und er macht Slop teuer für den, der ihn erzeugt, statt für den, der ihn empfängt. Damit kehrt er die Asymmetrie um, die Slop überhaupt erst ermöglicht.
+
+## Transparenz als Werkzeug
+
+Ein zweiter Grundsatz ergänzt den ersten: **Sag, was geprüft wurde.** Ein Text, der offenlegt, dass er KI-gestützt entstanden ist und welche Teile geprüft wurden, gibt dem Empfänger, was er für eine angemessene Einschätzung braucht.
+
+Dieser Blog folgt diesem Grundsatz in jedem Beitrag: Jeder Artikel trägt einen Hinweis darauf, dass er mit KI-Unterstützung entstanden ist. Das ist keine Entschuldigung, sondern eine Information. Der Leser kann entscheiden, wie viel Vertrauen er dem Text entgegenbringt.
+
+Für Teams lässt sich dasselbe Prinzip in Abläufe übersetzen. Ein Pull Request, der kennzeichnet, welche Teile von einem Agent stammen und welche Tests wirklich gelaufen sind, ist leichter zu prüfen als einer, der alles in einem Ton vorträgt. Eine Analyse, die ihre Quellen nennt und ihre Annahmen benennt, ist leichter zu bewerten als eine, die nur Ergebnisse liefert.
+
+## Kultur schlägt Konfiguration
+
+Am Ende entscheidet über Slop weniger die Technik als die Kultur einer Organisation. In einer Kultur, in der Menge belohnt wird, in der Geschwindigkeit wichtiger ist als Richtigkeit und in der niemand für ungeprüfte Inhalte zur Rechenschaft gezogen wird, wächst Slop, egal wie gut die Werkzeuge konfiguriert sind.
+
+In einer Kultur dagegen, in der ein kurzer, belegter Bericht mehr zählt als ein langer, in der Rückfragen erwünscht sind und in der „ich habe das nicht geprüft“ ein akzeptabler Satz ist, hat Slop wenig Raum. Nicht weil jemand ihn verbietet, sondern weil er sich nicht lohnt.
+
+Einige Gewohnheiten, die eine solche Kultur stützen:
+
+- **Den Auftrag ernst nehmen.** Wer etwas bei einem Agenten bestellt, beschreibt es so genau, wie er es bei einem Kollegen tun würde.
+- **Ungeprüftes kennzeichnen.** Entwürfe heißen Entwürfe, bis jemand sie geprüft hat.
+- **Länge hinterfragen.** Ein langer Text braucht eine Begründung, ein kurzer nicht.
+- **Belege einfordern.** „Woher weißt du das?“ ist eine legitime Frage, an Menschen wie an Maschinen.
+- **Slop zurückgeben.** Wer Slop erhält, darf ihn zurückschicken, statt ihn stillschweigend zu reparieren. Sonst zahlt der Empfänger dauerhaft die Kosten des Absenders.
+
+## Ein Ausblick
+
+Generative KI wird weiter besser werden, und ihr Slop wird überzeugender. Die äußeren Signale schlechter Arbeit werden weiter verschwinden. Umso wichtiger werden die inneren: ein klarer Auftrag, überprüfbare Belege und ein Mensch, der für das Ergebnis einsteht.
+
+Das ist keine Absage an KI-gestützte Arbeit. Im Gegenteil: Ich halte sie für einen der größten Produktivitätshebel der letzten Jahrzehnte. Aber dieser Hebel wirkt nur, wenn das, was er erzeugt, auch stimmt. Slop ist der Preis dafür, Erzeugung mit Arbeit zu verwechseln. Ihn zu vermeiden heißt, die Arbeit wieder dort zu verorten, wo sie hingehört: beim Denken, Prüfen und Einstehen.
+
+<KeyTakeaway>
+Slop lässt sich technisch eindämmen, aber nur kulturell verhindern. Der wichtigste Grundsatz ist einfach: Wer veröffentlicht, steht dafür ein, egal wer den Text geschrieben hat. Transparenz darüber, was geprüft wurde, macht diesen Grundsatz praktikabel.
+</KeyTakeaway>
