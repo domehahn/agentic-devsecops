@@ -27,8 +27,6 @@ ai:
     - "Claude"
 ---
 
-*This article is also available in [German](/blog/agent-harness-kontrolle-ausserhalb-des-modells).*
-
 There is one sentence that sums up the security architecture of agentic systems almost completely: **the model proposes an action. The runtime decides whether and how it may be executed.**
 
 The sentence sounds obvious. In practice, it is violated surprisingly often. Whenever a security requirement exists only in the system prompt, whenever a role such as "read-only reviewer" is described only as text, or whenever an agent sees credentials in its context, the decision about permitted actions has been silently delegated to the model. This article explains why that cannot work and why the harness is the only place where control is reliably effective.
