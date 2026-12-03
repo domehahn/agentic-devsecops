@@ -1,0 +1,84 @@
+---
+title: "Zustand, Dauer und Wiederaufnahme: Der Harness als verteiltes System"
+description: "Essay: Warum lang laufende Agenten die Probleme verteilter Systeme erben und Checkpoints, Idempotenz und Observability zur Pflicht werden."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - platform-engineering
+  - agentic-engineering
+  - software-architecture
+tags:
+  - Agent Harness
+  - Durable Execution
+  - State Management
+  - Observability
+  - Idempotenz
+  - Essay
+featured: false
+draft: false
+language: de
+series:
+  slug: agent-harness-essays
+  title: "Der Agent Harness – Essays über die unterschätzte Hälfte agentischer Systeme"
+  order: 4
+ai:
+  assisted: true
+  disclosure: "Dieser Essay wurde mit KI-Unterstützung auf Basis eigener Notizen und früherer Beiträge dieses Blogs verfasst."
+  tools:
+    - "Claude"
+---
+
+Ein Chatbot beantwortet eine Frage und ist fertig. Ein Agent dagegen arbeitet oft minutenlang, manchmal stundenlang an einer Aufgabe. Er ruft Werkzeuge auf, wartet auf Ergebnisse, delegiert an Subagents, pausiert für eine menschliche Freigabe und setzt danach fort.
+
+Sobald Ausführung Zeit braucht, verändert sich die Natur des Problems. Aus einem Request-Response-Muster wird ein lang laufender Prozess mit Zwischenzuständen, Seiteneffekten und Fehlerquellen. Dieser Essay argumentiert, dass ein Agent Harness damit unweigerlich zu einem verteilten System wird und dass er die bewährten Antworten dieses Fachgebiets übernehmen sollte, statt sie neu zu erfinden.
+
+## Was passiert, wenn mitten im Lauf etwas abbricht?
+
+Man stelle sich einen Agenten vor, der eine Migration vorbereitet. Er hat bereits drei Dateien geändert, einen Testlauf gestartet und ein Ticket angelegt. Dann bricht der Prozess ab: ein Deployment, ein Timeout, ein Neustart des Containers.
+
+Ohne gespeicherten Zustand bleibt nur der Neustart von vorn. Der Agent ändert die Dateien erneut, startet die Tests erneut und legt, im ungünstigsten Fall, ein zweites Ticket an. Bei harmlosen Aufgaben ist das ärgerlich. Bei Aktionen mit echten Seiteneffekten, etwa Zahlungen, Deployments oder Nachrichten an Kunden, ist es inakzeptabel.
+
+Das Problem ist aus verteilten Systemen wohlbekannt. Die Antworten sind es auch.
+
+## Zustand gehört dem Harness, nicht dem Modell
+
+Die erste Antwort ist eine klare Trennung. Der **Workflow State**, also wo sich eine Ausführung befindet, welche Schritte abgeschlossen sind und welche Freigaben ausstehen, ist eine technische Information. Er gehört in eine Datenbank, nicht in den Kontext des Modells.
+
+Diese Unterscheidung wird in der Praxis oft verwischt, weil Frameworks beides bequem kombinieren. LangGraph beispielsweise trennt bewusst zwischen einem Checkpointer, der den Zustand eines einzelnen Threads sichert, und einem Store für Informationen, die über Threads hinweg gelten.[^langgraph] Die Unterscheidung ist nicht akademisch: Der eine dient der Wiederaufnahme, der andere dem Gedächtnis. Beide haben unterschiedliche Lebensdauern, Zugriffsrechte und Löschanforderungen.
+
+## Checkpoints und Durable Execution
+
+Die zweite Antwort sind Checkpoints. Ein Harness, der nach jedem relevanten Schritt seinen Zustand persistiert, kann nach einem Abbruch an der letzten gesicherten Stelle fortsetzen, statt von vorn zu beginnen.
+
+Das Konzept heißt **Durable Execution** und ist keine Erfindung der KI-Welt. Workflow-Engines setzen es seit Jahren ein. Neu ist, dass ein Schritt nun auch eine Modellinferenz sein kann, deren Ergebnis beim zweiten Mal anders ausfallen würde. Gerade deshalb ist es wichtig, Ergebnisse von Modellaufrufen mitzuspeichern, statt sie bei der Wiederaufnahme neu zu erzeugen. Ein wiederholter Aufruf ist nicht nur teuer, sondern kann zu einer anderen Entscheidung führen.
+
+## Idempotenz für Seiteneffekte
+
+Die dritte Antwort betrifft Aktionen mit Wirkung nach außen. Selbst mit Checkpoints bleibt ein Zeitfenster, in dem eine Aktion ausgeführt, aber noch nicht als abgeschlossen gespeichert wurde. Fällt der Prozess genau dann aus, wird die Aktion bei der Wiederaufnahme ein zweites Mal ausgelöst.
+
+Die bewährte Gegenmaßnahme sind **Idempotency Keys**: Jede Aktion erhält eine eindeutige Kennung, und das Zielsystem erkennt eine Wiederholung als solche. Für einen Agenten bedeutet das, dass Werkzeuge mit Seiteneffekten so gebaut sein sollten, dass eine doppelte Ausführung keinen doppelten Effekt hat. Das ist Aufgabe des Harness und der Tool-Schicht, nicht des Modells, denn das Modell weiß nicht, ob es eine Aktion schon einmal ausgelöst hat.
+
+## Unterbrechungen sind der Normalfall
+
+Bei klassischen Workflows sind Unterbrechungen Fehlerfälle. Bei agentischen Systemen sind sie Teil des Designs. Ein Agent, der auf eine menschliche Freigabe wartet, ist nicht ausgefallen, sondern pausiert absichtlich, möglicherweise für Stunden.
+
+Ein Harness muss damit umgehen können, ohne Ressourcen zu blockieren. Der Zustand wird gesichert, der Prozess darf enden, und bei der Freigabe wird die Ausführung genau an dieser Stelle fortgesetzt. Wer das nicht vorsieht, baut entweder Agenten, die nicht auf Menschen warten können, oder Infrastruktur, die für wartende Agenten bezahlt.
+
+## Ohne Observability bleibt alles Vermutung
+
+Schließlich erbt der Harness ein weiteres Thema verteilter Systeme: Nachvollziehbarkeit. Wenn ein Agent Run aus Dutzenden Modellaufrufen, Tool-Aufrufen und Delegationen besteht, reicht ein HTTP-Statuscode nicht aus, um zu verstehen, was passiert ist.
+
+Ein Agent Run sollte deshalb als zusammenhängender Trace betrachtet werden, in dem jeder Modellaufruf, jeder Tool-Aufruf und jede Policy-Prüfung ein eigener Span ist. Standards wie OpenTelemetry bieten dafür eine bewährte Grundlage.[^otel] Erst damit lassen sich Fragen beantworten, die im Betrieb entscheidend sind: Wo ist der Agent langsam? Wo wiederholt er sich? Welcher Schritt hat das falsche Ergebnis verursacht?
+
+Gleichzeitig enthalten solche Traces Prompts, Tool-Ergebnisse und Zwischenstände. Observability muss daher mit Datenminimierung, Redaction und Aufbewahrungsfristen einhergehen. Auch das ist ein bekanntes Spannungsfeld, das bei Agenten nur schärfer wird.
+
+## Bewährtes übernehmen
+
+Die gute Nachricht dieses Essays ist, dass kaum eines dieser Probleme neu ist. Zustandsverwaltung, Checkpoints, Idempotenz, Wiederaufnahme und Tracing gehören zum Handwerkszeug verteilter Systeme. Wer einen Agent Harness baut, sollte dieses Handwerkszeug bewusst einsetzen, statt den Agenten als Sonderfall zu behandeln, für den die alten Regeln nicht gelten.
+
+<KeyTakeaway>
+Ein lang laufender Agent ist ein verteilter Prozess mit einem nichtdeterministischen Schritt. Der Harness muss ihn so robust machen, wie wir es von jeder anderen produktiven Workflow-Engine erwarten würden.
+</KeyTakeaway>
+
+[^langgraph]: LangChain, „Persistence“, LangGraph-Dokumentation. https://docs.langchain.com/oss/python/langgraph/persistence
+[^otel]: OpenTelemetry. https://opentelemetry.io/

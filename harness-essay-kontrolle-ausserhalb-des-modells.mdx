@@ -1,0 +1,82 @@
+---
+title: "Kontrolle außerhalb des Modells: Der Harness als Sicherheitsgrenze"
+description: "Essay: Warum ein Agent keine Sicherheitsgrenze sein kann, die Runtime über erlaubte Aktionen entscheidet und Prompts keine Berechtigungen ersetzen."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - security
+  - agentic-engineering
+  - devsecops
+tags:
+  - Agent Harness
+  - Security
+  - Least Privilege
+  - Human-in-the-Loop
+  - Hooks
+  - Essay
+featured: false
+draft: false
+language: de
+series:
+  slug: agent-harness-essays
+  title: "Der Agent Harness – Essays über die unterschätzte Hälfte agentischer Systeme"
+  order: 2
+ai:
+  assisted: true
+  disclosure: "Dieser Essay wurde mit KI-Unterstützung auf Basis eigener Notizen und früherer Beiträge dieses Blogs verfasst."
+  tools:
+    - "Claude"
+---
+
+Es gibt einen Satz, der die Sicherheitsarchitektur agentischer Systeme fast vollständig zusammenfasst: **Das Modell schlägt eine Aktion vor. Die Runtime entscheidet, ob und wie sie ausgeführt werden darf.**
+
+Der Satz klingt selbstverständlich. In der Praxis wird er erstaunlich oft verletzt. Immer dann, wenn eine Sicherheitsanforderung nur im System Prompt steht, wenn eine Rolle wie „read-only reviewer“ allein als Text beschrieben wird oder wenn ein Agent Credentials im Kontext sieht, hat man die Entscheidung über erlaubte Aktionen stillschweigend an das Modell delegiert. Dieser Essay erklärt, warum das nicht funktionieren kann und warum der Harness die einzige Stelle ist, an der Kontrolle verlässlich wirkt.
+
+## Ein Modell kann nicht zugleich Akteur und Wächter sein
+
+Ein LLM verarbeitet alles, was in seinem Kontext steht, als Eingabe. Es unterscheidet nicht zuverlässig zwischen Anweisungen des Betreibers, Wünschen des Benutzers und Text, der zufällig in einer Webseite, einer E-Mail oder einer Tool-Antwort steht. Genau darauf beruht [indirekte Prompt Injection](/blog/security-und-governance-agentischer-systeme): Ein Dokument enthält eine Instruktion, und das Modell folgt ihr, weil sie für das Modell nicht anders aussieht als jede andere.
+
+Daraus folgt ein strukturelles Problem. Wenn dasselbe Modell, das durch manipulierte Inhalte beeinflusst werden kann, auch entscheidet, ob eine Aktion zulässig ist, dann kann die Manipulation die Prüfung gleich mit aushebeln. Ein Wächter, der von derselben Quelle getäuscht werden kann wie der Akteur, ist kein Wächter.
+
+Das bedeutet nicht, dass Prompts wertlos wären. Rollenbeschreibungen, Constraints und Guardrail-Modelle verändern das Verhalten eines Agenten messbar und reduzieren Risiken. Aber sie bleiben Wahrscheinlichkeiten. Eine Sicherheitsgrenze dagegen muss auch dann halten, wenn das Modell sich irrt oder getäuscht wird.
+
+## Die Grenze verläuft dort, wo Aktionen ausgeführt werden
+
+Die gute Nachricht ist, dass ein Agent ohne den Harness nichts tun kann. Jede Dateiänderung, jeder Netzwerkaufruf und jede Datenbankabfrage läuft durch eine Komponente, die deterministisch programmiert ist. An dieser Stelle lässt sich Kontrolle durchsetzen, unabhängig davon, was das Modell glaubt oder vorschlägt.
+
+Im Harness bedeutet das konkret:
+
+- **Berechtigungen** werden technisch vergeben, nicht beschrieben. Ein Werkzeug, das nur Bestellinformationen lesen soll, erhält Read-only-Credentials und keinen allgemeinen Datenbankzugang.
+- **Werkzeuge** werden fachlich eng geschnitten. Statt einer generischen Shell gibt es Funktionen mit klarer Schnittstelle und validierten Parametern.
+- **Secrets** bleiben außerhalb des Kontexts. Das Werkzeug bezieht seine Credentials aus einem Secret Store; das Modell sieht nur die fachliche Fähigkeit.
+- **Hooks** prüfen Tool-Aufrufe vor ihrer Ausführung und können sie blockieren. In Claude Code beispielsweise stoppt ein `PreToolUse`-Hook mit Exit Code 2 den Aufruf, und seine Begründung geht an das Modell zurück.[^claude-hooks]
+- **Sandboxing und Egress Control** begrenzen den Schaden, wenn alle anderen Schichten versagen.
+
+Keine dieser Maßnahmen verlangt, dass das Modell kooperiert. Darin liegt ihr Wert.
+
+## Freigaben müssen an konkrete Aktionen gebunden sein
+
+Human-in-the-Loop gilt oft als die ultimative Absicherung. Ein Mensch schaut sich an, was der Agent vorhat, und gibt es frei. Doch auch hier entscheidet die Umsetzung im Harness darüber, ob die Kontrolle wirkt.
+
+Eine Freigabe ist nur so viel wert wie ihre Bindung an eine konkrete Aktion mit konkreten Parametern. Eine pauschale Erlaubnis für „alle Deployments in dieser Session“ verlagert die Verantwortung, ohne sie wahrzunehmen. Ebenso muss der Harness sicherstellen, dass eine freigegebene Aktion nicht nachträglich verändert wird: Wer einen Befehl mit einer bestimmten Zielumgebung freigibt, darf nicht erleben, dass zwischen Freigabe und Ausführung ein anderes Ziel eingesetzt wurde.
+
+Das ist keine theoretische Spitzfindigkeit. Je mehr ein Agent eigenständig erledigt, desto häufiger werden Menschen um Freigaben gebeten, und desto größer wird die Versuchung, sie routiniert zu erteilen. Ein guter Harness macht Freigaben deshalb selten, präzise und gut begründet, statt häufig und vage.
+
+## Vertrauen in Erweiterungen ist ebenfalls eine Harness-Aufgabe
+
+Moderne Harnesses lassen sich erweitern: durch MCP-Server, Skills, Hooks und Plugins. Jede dieser Erweiterungen kann das Verhalten eines Agenten verändern und Aktionen innerhalb seiner Berechtigungen auslösen. Damit werden sie Teil der Software Supply Chain.
+
+Interessant ist, dass Harness-Hersteller diese Einsicht zunehmend in ihre Produkte einbauen. Codex beispielsweise führt nicht verwaltete Hooks erst aus, nachdem sie geprüft und als vertrauenswürdig markiert wurden, und bindet dieses Vertrauen an einen Hash. Ändert sich ein Hook, muss er erneut geprüft werden.[^codex-hooks] Das ist dasselbe Prinzip, das wir aus signierten Artefakten und Dependency-Pinning kennen, angewendet auf die Erweiterungen eines Agenten.
+
+## Defense in Depth statt einer perfekten Schicht
+
+Keine einzelne Maßnahme ist vollständig. Ein Hook, der Dateipfade prüft, kann über Symlinks oder Shell-Befehle umgangen werden, wenn er nicht sorgfältig gebaut ist. Eine Sandbox schützt nicht vor Datenabfluss, wenn Egress offen ist. Eine Freigabe hilft nicht, wenn der Mensch die Tragweite nicht erkennt.
+
+Die Konsequenz ist dieselbe wie in jeder anderen Sicherheitsarchitektur: mehrere unabhängige Schichten, von denen keine allein perfekt sein muss. Der Unterschied zu klassischer Software liegt darin, dass eine dieser Schichten, das Modell, prinzipiell nicht als vertrauenswürdig gelten darf. Es ist ein leistungsfähiger, aber beeinflussbarer Akteur innerhalb der Architektur, nicht ihr Fundament.
+
+<KeyTakeaway>
+Sicherheit in agentischen Systemen wird nicht im Prompt verhandelt, sondern im Harness durchgesetzt. Alles, was gelten muss, auch wenn das Modell sich irrt, gehört außerhalb des Modells.
+</KeyTakeaway>
+
+[^claude-hooks]: Anthropic, „Hooks reference“, Claude-Code-Dokumentation. https://code.claude.com/docs/en/hooks
+[^codex-hooks]: OpenAI, „Hooks“, Codex-Dokumentation. https://learn.chatgpt.com/docs/hooks

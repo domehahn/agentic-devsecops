@@ -1,0 +1,79 @@
+---
+title: "Kontext als knappe Ressource: Was der Harness dem Modell zeigt"
+description: "Essay: Warum das Context Window die knappste Ressource eines Agenten ist und der Harness wie ein Kurator entscheiden muss, was das Modell sieht."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+tags:
+  - Agent Harness
+  - Context Engineering
+  - Progressive Disclosure
+  - Prompt Caching
+  - Context Compaction
+  - Essay
+featured: false
+draft: false
+language: de
+series:
+  slug: agent-harness-essays
+  title: "Der Agent Harness – Essays über die unterschätzte Hälfte agentischer Systeme"
+  order: 3
+ai:
+  assisted: true
+  disclosure: "Dieser Essay wurde mit KI-Unterstützung auf Basis eigener Notizen und früherer Beiträge dieses Blogs verfasst."
+  tools:
+    - "Claude"
+---
+
+Ein Modell sieht die Welt ausschließlich durch sein Context Window. Was nicht darin steht, existiert für die nächste Inferenz nicht. Was darin steht, konkurriert um Aufmerksamkeit, kostet Geld und beeinflusst das Ergebnis, ob es relevant ist oder nicht.
+
+Daraus ergibt sich die vielleicht wichtigste Aufgabe des Agent Harness: Er entscheidet bei jedem einzelnen Modellaufruf, was das Modell zu sehen bekommt. Dieser Essay argumentiert, dass diese Entscheidung keine Nebensache der Implementierung ist, sondern eine Kernkompetenz, vergleichbar mit der Arbeit eines Kurators.
+
+## Größere Fenster lösen das Problem nicht
+
+Mit jeder Modellgeneration wachsen die Context Windows. Es liegt nahe anzunehmen, dass sich die Frage damit erledigt: Wenn alles hineinpasst, muss man nicht auswählen.
+
+Diese Annahme übersieht drei Dinge. Erstens kostet jeder Token im Kontext bei jedem Aufruf erneut Rechenzeit und, bei API-basierten Modellen, Geld. In einem Agent Loop mit Dutzenden Iterationen multipliziert sich das. Zweitens ist ein volles Fenster nicht dasselbe wie ein gut gefülltes. Ein Modell, das zwischen tausend irrelevanten Zeilen die eine entscheidende Anforderung finden muss, arbeitet schlechter als eines, dem genau diese Anforderung vorgelegt wird. Drittens wachsen agentische Sessions schneller als Fenster: Tool-Ergebnisse, Testausgaben und Zwischenstände sammeln sich an, bis selbst große Fenster nicht mehr reichen.
+
+Ein großes Context Window ist deshalb eine Erleichterung, aber keine Strategie.
+
+## Der Harness als Kurator
+
+Die Antwort ist eine aktive Auswahl. Ein guter Harness behandelt den Kontext wie ein Budget, das bei jeder Anfrage neu verteilt wird. Dafür haben sich mehrere Muster etabliert, die in den früheren Beiträgen dieses Blogs ausführlicher beschrieben sind.
+
+**Progressive Disclosure** lädt Wissen nur, wenn es gebraucht wird. Bei [Agent Skills](/blog/agent-skills-und-progressive-disclosure) sieht das Modell zunächst nur Namen und Beschreibungen; die vollständigen Instruktionen kommen erst, wenn ein Skill aktiviert wird. Die Agent-Skills-Spezifikation empfiehlt für die Metadaten etwa hundert Tokens pro Skill und für die Instruktionen weniger als fünftausend.[^agentskills]
+
+**Persistenz ohne Präsenz** trennt das, was gespeichert ist, von dem, was gezeigt wird. Eine [Session kann Hunderttausende Tokens umfassen](/blog/agent-memory-sessions-und-context-speichern), während das Modell nur eine verdichtete Auswahl sieht: Zusammenfassungen älterer Abschnitte, relevante Erinnerungen und den aktuellen Verlauf.
+
+**Compaction** verdichtet den Kontext, wenn er zu groß wird. Hier liegt ein echtes Risiko, denn eine Zusammenfassung kann genau die Entscheidung verlieren, auf die es später ankommt. Harnesses wie Claude Code und Codex bieten deshalb Lifecycle-Events vor und nach der Komprimierung, über die sich wichtige Informationen sichern und wiederherstellen lassen.[^claude-hooks][^codex-hooks]
+
+## Stabilität ist eine Eigenschaft des Kontexts
+
+Ein weniger offensichtlicher Aspekt ist die Reihenfolge. Viele Prompt-Caching-Verfahren beruhen darauf, dass der Anfang eines Prompts zwischen zwei Aufrufen identisch bleibt. Dann kann die Inference Engine bereits berechnete Teile wiederverwenden, was Kosten und Latenz senkt.[^prompt-caching]
+
+Für den Harness bedeutet das: Er sollte stabile Inhalte wie Instruktionen und Tool-Definitionen an den Anfang stellen und dynamische Inhalte ans Ende. Ein Zeitstempel ganz oben im Prompt, eine Tool-Liste in wechselnder Reihenfolge oder ein Hook, der bei jeder Nachricht einen neuen Statusblock voranstellt, können die Wiederverwendung zunichtemachen, ohne dass sich am Inhalt Wesentliches geändert hätte.
+
+Hier zeigt sich, warum Context Engineering im Harness liegen muss und nicht im Modell. Die Frage, ob zwei Prompts denselben Präfix haben, ist eine Frage der deterministischen Prompt Assembly. Das Modell hat darauf keinen Einfluss.
+
+## Die richtige Metrik
+
+Wenn der Kontext ein Budget ist, braucht es eine Metrik, an der man seine Verwendung misst. Naheliegend wäre die Cache Hit Ratio oder die Zahl der Tokens pro Aufruf. Beide greifen zu kurz.
+
+Ein Agent mit hoher Cache-Quote, der unnötig große Kontexte mitschleppt, kann teurer sein als einer mit kleinerem Kontext und weniger Wiederverwendung. Ein Agent mit wenigen Tokens pro Aufruf, der dafür doppelt so viele Iterationen braucht, spart nichts. Die aussagekräftige Größe ist der Ressourcenverbrauch **pro erfolgreich abgeschlossener Aufgabe**. Sie verbindet Effizienz mit Ergebnisqualität und verhindert, dass man eine Kennzahl optimiert, während das eigentliche Ziel leidet.
+
+## Kontext als Verantwortung
+
+Am Ende ist die Kontextauswahl auch eine Frage der Verantwortung. Was im Kontext steht, kann in Antworten, Logs oder Zusammenfassungen wieder auftauchen. Personenbezogene Daten, Geschäftsgeheimnisse oder Credentials, die ein Modell nicht zwingend braucht, sollten es gar nicht erst erreichen.
+
+Der Harness ist die einzige Komponente, die das steuern kann. Er weiß, woher eine Information stammt, welche Berechtigungen der aktuelle Benutzer hat und welche Daten für die Aufgabe nötig sind. Gutes Context Engineering ist daher nicht nur effizient, sondern auch ein Beitrag zu Datenschutz und Sicherheit.
+
+<KeyTakeaway>
+Der Harness entscheidet, was das Modell weiß. Wer diese Entscheidung bewusst trifft, gewinnt Qualität, spart Kosten und reduziert Risiken zugleich.
+</KeyTakeaway>
+
+[^agentskills]: Agent Skills Specification, Abschnitt „Progressive disclosure“. https://agentskills.io/specification
+[^claude-hooks]: Anthropic, „Hooks reference“, Claude-Code-Dokumentation. https://code.claude.com/docs/en/hooks
+[^codex-hooks]: OpenAI, „Hooks“, Codex-Dokumentation. https://learn.chatgpt.com/docs/hooks
+[^prompt-caching]: Anthropic, „Prompt caching“, Claude-Dokumentation. https://platform.claude.com/docs/en/build-with-claude/prompt-caching
