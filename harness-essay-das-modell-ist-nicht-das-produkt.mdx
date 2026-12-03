@@ -1,0 +1,82 @@
+---
+title: "Das Modell ist nicht das Produkt: Warum der Agent Harness entscheidet"
+description: "Essay: Warum dasselbe LLM als Chatbot scheitert und als Coding Agent glänzt, und weshalb die eigentliche Ingenieursarbeit im Harness liegt."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - software-architecture
+tags:
+  - Agent Harness
+  - Harness Engineering
+  - Essay
+  - LLM
+  - Architektur
+featured: true
+draft: false
+language: de
+series:
+  slug: agent-harness-essays
+  title: "Der Agent Harness – Essays über die unterschätzte Hälfte agentischer Systeme"
+  order: 1
+ai:
+  assisted: true
+  disclosure: "Dieser Essay wurde mit KI-Unterstützung auf Basis eigener Notizen und früherer Beiträge dieses Blogs verfasst."
+  tools:
+    - "Claude"
+---
+
+Wenn über Agentic AI gesprochen wird, dreht sich die Diskussion fast immer um Modelle. Welches Modell plant besser, welches schreibt saubereren Code, welches hat das größere Context Window? Diese Fragen sind berechtigt, aber sie verdecken eine unbequeme Beobachtung: Dasselbe Modell kann in einem Produkt brillieren und in einem anderen kläglich scheitern. Der Unterschied liegt dann nicht im Modell, sondern in allem, was um das Modell herum gebaut wurde.
+
+Dieses „Drumherum“ hat einen Namen: den **Agent Harness**. Diese Essay-Serie handelt von ihm. Sie vertritt eine einfache These: **Der Harness ist die unterschätzte Hälfte agentischer Systeme, und in vielen Fällen ist er die wichtigere.**
+
+## Ein Modell allein handelt nicht
+
+Ein Large Language Model ist, nüchtern betrachtet, eine Funktion. Es erhält eine Sequenz von Tokens und berechnet Wahrscheinlichkeiten für die nächsten. Es hat keinen Dateizugriff, keinen Netzwerkzugriff, keinen Zustand zwischen zwei Aufrufen und keine Vorstellung davon, ob eine vorgeschlagene Aktion erlaubt ist.
+
+Alles, was ein Agent darüber hinaus „kann“, ist eine Leistung des Harness. Er stellt Werkzeuge bereit und führt sie aus. Er entscheidet, welche Informationen bei der nächsten Inferenz im Kontext stehen. Er speichert den Verlauf, damit sich der Agent scheinbar erinnert. Er wiederholt den Aufruf, wenn ein Test fehlschlägt, und bricht ab, wenn ein Budget erschöpft ist.
+
+Im [ersten Teil der Agentic-AI-Serie](/blog/agentic-ai-von-generative-ai-zu-agentic-ai) stand dafür eine vereinfachte Gleichung: Ein agentisches System besteht aus LLM, Harness, Tools, Context, State, Memory, Policies und Observability. Bemerkenswert an dieser Aufzählung ist, dass nur ein einziger Bestandteil das Modell ist. Alle anderen sind klassische Softwarearchitektur.
+
+## Dieselbe Intelligenz, unterschiedliche Fähigkeiten
+
+Man kann sich das an einem Gedankenexperiment klarmachen. Man nehme ein leistungsfähiges Modell und setze es in drei Umgebungen ein.
+
+In der ersten erhält es eine Benutzerfrage und gibt eine Antwort zurück. Das ist ein Chatbot. Er kann über Code sprechen, aber keinen Code ausführen.
+
+In der zweiten erhält es zusätzlich Lesezugriff auf ein Repository, die Möglichkeit, Tests zu starten, und eine Schleife, die nach jedem Testlauf erneut fragt, ob das Ziel erreicht ist. Das ist ein Coding Agent. Er kann Fehler finden, die er im ersten Szenario nur vermuten konnte.
+
+In der dritten hat es dieselben Werkzeuge, aber keine Abbruchbedingung, keine Berechtigungsgrenzen und einen Kontext, der mit jedem Durchlauf ungefiltert wächst. Dieses System ist nicht klüger als das zweite. Es ist teurer, langsamer und gefährlicher.
+
+Das Modell war in allen drei Fällen identisch. Was sich verändert hat, sind Werkzeuge, Ausführungslogik, Kontextsteuerung und Kontrollmechanismen. Genau darin liegt die These dieses Essays: **Fähigkeit ist eine Eigenschaft des Gesamtsystems, nicht des Modells.**
+
+## Der Harness als Laufzeitumgebung
+
+Eine hilfreiche Analogie ist die eines Betriebssystems. Ein Prozessor kann rechnen, aber erst das Betriebssystem verwaltet Speicher, plant Prozesse, regelt Zugriffsrechte und vermittelt zwischen Programmen und Hardware. Niemand würde die Qualität eines Computers allein an seiner Taktfrequenz messen.
+
+Der Agent Harness übernimmt für das Modell eine vergleichbare Rolle. Er verwaltet den Kontext wie ein Betriebssystem den Arbeitsspeicher. Er orchestriert Tool-Aufrufe und Subagents wie ein Scheduler Prozesse. Er setzt Berechtigungen durch, die das Modell selbst nicht kennt. Und er protokolliert, was passiert, damit Menschen es nachvollziehen können.
+
+Die Analogie hat Grenzen. Ein Betriebssystem arbeitet deterministisch, ein Modell nicht. Gerade deshalb wird der Harness wichtiger, nicht unwichtiger: Er ist die Stelle, an der sich Nichtdeterminismus und verlässliche Software begegnen.
+
+## Warum der Fokus auf Modelle trügt
+
+Dass sich die Aufmerksamkeit dennoch auf Modelle richtet, hat nachvollziehbare Gründe. Modelle lassen sich mit Benchmarks vergleichen. Sie erscheinen in Versionen mit klaren Namen. Fortschritte sind sichtbar und gut kommunizierbar.
+
+Harness-Qualität dagegen ist schwer zu messen. Sie zeigt sich in Dingen, die nicht passieren: im Agenten, der sich nicht in einer Schleife verliert, im Tool-Aufruf, der blockiert wird, bevor er Schaden anrichtet, im Kontext, der trotz langer Session handlungsfähig bleibt. Gute Infrastruktur ist unsichtbar, solange sie funktioniert.
+
+Für Teams, die agentische Systeme produktiv betreiben wollen, ist diese Verschiebung des Blicks entscheidend. Wer nur auf das nächste Modell wartet, verschenkt den größeren Hebel. Ein besseres Modell in einem schlechten Harness bleibt ineffizient und riskant. Ein solider Harness dagegen profitiert von jedem besseren Modell, das man in ihn einsetzt.
+
+## Worum es in dieser Serie geht
+
+Die folgenden Essays betrachten den Harness aus vier Blickwinkeln:
+
+1. **Kontrolle:** Warum Sicherheit außerhalb des Modells durchgesetzt werden muss und was das für Berechtigungen, Hooks und Freigaben bedeutet.
+2. **Kontext:** Warum das Context Window die knappste Ressource eines Agenten ist und der Harness über seine Nutzung entscheidet.
+3. **Zustand:** Warum lang laufende Agenten Eigenschaften verteilter Systeme erben, von Checkpoints bis zur Idempotenz.
+4. **Disziplin:** Warum Harness Engineering eine eigene Ingenieursdisziplin wird und was sich für Softwareteams dadurch verändert.
+
+Keiner dieser Blickwinkel ist neu. Zugriffskontrolle, Ressourcenmanagement, Zustandsverwaltung und Prozessqualität sind Grundthemen der Softwaretechnik. Neu ist, dass sie nun um eine Komponente herum gebaut werden müssen, die probabilistisch entscheidet. Das verändert nicht die Grundsätze, aber ihre Gewichtung.
+
+<KeyTakeaway>
+Ein Agent ist so gut wie die Umgebung, in der sein Modell arbeitet. Wer agentische Systeme verbessern will, sollte zuerst den Harness betrachten und erst danach das Modell.
+</KeyTakeaway>
