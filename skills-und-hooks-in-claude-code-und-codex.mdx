@@ -1,0 +1,229 @@
+---
+title: "Skills und Hooks in der Praxis: Claude Code und Codex"
+description: "Wie Skills und Hooks zusammenarbeiten, wie skillbezogene Hooks funktionieren und wie die Konfiguration in Claude Code und Codex konkret aussieht."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - developer-experience
+  - devsecops
+tags:
+  - Agent Skills
+  - Hooks
+  - Claude Code
+  - Codex
+  - Security Review
+  - Quality Gates
+featured: false
+draft: false
+language: de
+series:
+  slug: skills-hooks-harness-engineering
+  title: "Skills, Hooks und Harness Engineering"
+  order: 3
+ai:
+  assisted: true
+  disclosure: "Dieser Beitrag wurde mit KI-Unterstützung aus eigenen Notizen erstellt, formatiert und gegen die aktuelle Dokumentation von Claude Code und Codex geprüft."
+  tools:
+    - "Claude"
+---
+
+Skills beschreiben, wie eine Aufgabe fachlich durchgeführt wird. Hooks stellen sicher, dass bestimmte technische Prüfungen tatsächlich passieren. In diesem Teil geht es darum, wie beides zusammenspielt und wie es in Claude Code und Codex konfiguriert wird.
+
+## Wie können Skills und Hooks zusammenarbeiten?
+
+Nehmen wir einen Security Review als Beispiel. Der Skill beschreibt, **wie ein Security Review fachlich durchgeführt werden soll**. Die Hooks stellen sicher, dass bestimmte technische Prüfungen tatsächlich ausgeführt werden.
+
+### Zusammenspiel von Skill, Hook und Tool
+
+```text title="Neuer API-Endpunkt mit Skill und Hooks"
+User Prompt          „Implementiere einen neuen API-Endpunkt.“
+      │
+      ▼
+Skill Activation     api-development / security-review
+      │
+      ▼
+LLM                  Generiert Implementierung, schlägt Dateiänderung vor
+      │
+      ▼
+PreToolUse Hook      Prüft Dateipfad, Berechtigungen und zulässige Operation
+      │
+      ▼
+Write / Edit Tool    Änderung wird durchgeführt
+      │
+      ▼
+PostToolUse Hook     Formatting, Linting, syntaktische Validierung
+      │
+      ▼
+Stop Hook            Tests und Quality Gate vor Abschluss
+      │
+      ├── erfolgreich     ──►  Antwort an Benutzer
+      └── fehlgeschlagen  ──►  Kontrollierte Nachbesserung (zurück zum LLM)
+```
+
+Der Agent behält seine Freiheit bei der Implementierung. Die technischen Qualitätsanforderungen werden jedoch nicht ausschließlich seiner Interpretation überlassen.
+
+## Können Skills eigene Hooks besitzen?
+
+Ja. Claude Code unterstützt Hooks, die im Frontmatter einer `SKILL.md` definiert werden.[^claude-skills] Es handelt sich hierbei um eine harnessspezifische Erweiterung und nicht um eine allgemeine Eigenschaft des Agent-Skills-Standards.[^agentskills]
+
+```markdown title=".claude/skills/safe-edit/SKILL.md"
+---
+name: safe-edit
+description: Edit files with a pre-tool check
+hooks:
+  PreToolUse:
+    - matcher: "Edit|Write"
+      hooks:
+        - type: command
+          command: "./scripts/check-edit.sh"
+---
+```
+
+<Note>
+Skillbezogene Hooks in Claude Code werden registriert, sobald der Skill aktiviert wird. Sie werden aber nicht automatisch entfernt, wenn der Skill fertig ist, sondern bleiben bis zum Ende der Konversation aktiv. Mit `once: true` entfernt sich ein Hook nach seiner ersten erfolgreichen Ausführung. Hooks im Frontmatter eines Subagents gelten dagegen nur, solange dieser Subagent läuft.[^claude-hooks]
+</Note>
+
+Dadurch lassen sich globale und aufgabenspezifische Hooks unterscheiden.
+
+| Hook Scope      | Beispiel                           |
+| --------------- | ---------------------------------- |
+| Global          | Secret Detection                   |
+| Projektbezogen  | Geschützte Verzeichnisse           |
+| Sessionbezogen  | Session Persistence                |
+| Skillbezogen    | Security-Review-Validierung        |
+| Subagentbezogen | Validierung delegierter Ergebnisse |
+
+Das ist architektonisch interessant, weil nicht jede Validierung bei jeder Aufgabe stattfinden muss. Ein Security-Review-spezifischer Hook wird beispielsweise gar nicht erst registriert, wenn der Agent in einer Session lediglich eine README-Datei zusammenfasst und den Security-Review-Skill nie aktiviert.
+
+## Konkretes Beispiel für Claude Code
+
+Ein Projekt könnte beispielsweise folgende Struktur besitzen:
+
+```text title="Projektstruktur"
+project/
+├── CLAUDE.md
+├── .claude/
+│   ├── settings.json
+│   ├── skills/
+│   │   ├── security-review/
+│   │   │   ├── SKILL.md
+│   │   │   ├── scripts/
+│   │   │   └── references/
+│   │   └── implementation/
+│   │       └── SKILL.md
+│   └── hooks/
+│       ├── protect-files.py
+│       ├── validate-changes.py
+│       └── quality-gate.py
+└── src/
+```
+
+Eine Hook-Konfiguration in `.claude/settings.json` könnte folgendermaßen aussehen:
+
+```json title=".claude/settings.json"
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect-files.py\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/validate-changes.py\""
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Ein vereinfachtes `protect-files.py` könnte Änderungen an bestimmten Konfigurationsdateien blockieren:
+
+```python title=".claude/hooks/protect-files.py"
+import json
+import sys
+from pathlib import Path
+
+event = json.load(sys.stdin)
+file_path = event.get("tool_input", {}).get("file_path", "")
+filename = Path(file_path).name
+
+protected_files = {
+    ".env",
+    "production-secrets.yaml",
+    "security-policy.yaml",
+}
+
+if filename in protected_files:
+    print(
+        f"Modification of {filename} is prohibited.",
+        file=sys.stderr,
+    )
+    sys.exit(2)  # Exit Code 2 blockiert den Tool-Aufruf; stderr geht an das Modell
+
+sys.exit(0)
+```
+
+Das Skript wird durch den Harness ausgeführt. Es muss nicht als vollständiger Quellcode in das Context Window geladen werden. In Claude Code blockiert Exit Code 2 bei `PreToolUse` den Tool-Aufruf, und die Ausgabe auf stderr wird dem Modell als Begründung zurückgegeben.[^claude-hooks]
+
+<Warning>
+Das Beispiel demonstriert lediglich den Mechanismus. Für eine belastbare Sicherheitsimplementierung wären unter anderem eine kanonische Pfadvalidierung, Symlink-Behandlung und die Berücksichtigung alternativer Schreiboperationen über Shell-Tools erforderlich. Ein einzelner Hook ist keine vollständige Sandbox.
+</Warning>
+
+## Wie macht Codex das?
+
+Codex unterstützt ebenfalls native Lifecycle Hooks.[^codex-hooks] Die Konfiguration kann unter anderem an folgenden Stellen erfolgen:
+
+```text title="Codex: Hooks und Skills"
+~/.codex/
+├── config.toml        # Hooks auch inline unter [hooks] möglich
+└── hooks.json
+
+repository/
+├── AGENTS.md
+├── .agents/
+│   └── skills/
+│       └── security-review/
+│           └── SKILL.md
+└── .codex/            # Projekt-Hooks nur in vertrauenswürdigen Projekten
+    ├── config.toml
+    └── hooks.json
+```
+
+Codex unterstützt außerdem Hooks innerhalb installierter Plugins (standardmäßig `hooks/hooks.json` im Plugin-Verzeichnis). Nicht verwaltete Hooks müssen geprüft und als vertrauenswürdig markiert werden, bevor sie laufen. Codex bindet dieses Vertrauen an den Hash des Hooks, sodass geänderte Hooks erneut geprüft werden müssen. Mit `/hooks` lassen sich die Hook-Quellen einsehen, prüfen und einzelne Hooks deaktivieren.[^codex-hooks]
+
+Damit ergibt sich folgende Gegenüberstellung:
+
+| Funktion                | Codex                        | Claude Code     |
+| ----------------------- | ---------------------------- | --------------- |
+| Projekt-Instruktionen   | `AGENTS.md`                  | `CLAUDE.md`     |
+| Skills                  | `SKILL.md` in `.agents/skills` | `SKILL.md` in `.claude/skills` |
+| Expliziter Skill-Aufruf | `$skill-name`                | `/skill-name`   |
+| Lifecycle Hooks         | Ja                           | Ja              |
+| Hook-Konfiguration      | `hooks.json` / `config.toml` | `settings.json` |
+| MCP                     | Ja                           | Ja              |
+| Subagents               | Ja                           | Ja              |
+| Plugins                 | Ja                           | Ja              |
+| Context Compaction      | Ja                           | Ja              |
+
+Die Grundkonzepte sind weitgehend vergleichbar. Die konkrete Konfiguration, die unterstützten Events und die Berechtigungssemantik sind jedoch nicht vollständig portabel.
+
+Im nächsten Teil geht es um zwei Effekte, die bei langen Sessions entscheidend werden: Context Compaction und Cached Tokens.
+
+[^agentskills]: Agent Skills Specification. https://agentskills.io/specification
+[^claude-skills]: Anthropic, „Skills“, Claude-Code-Dokumentation. https://code.claude.com/docs/en/skills
+[^claude-hooks]: Anthropic, „Hooks reference“, Claude-Code-Dokumentation. https://code.claude.com/docs/en/hooks
+[^codex-hooks]: OpenAI, „Hooks“, Codex-Dokumentation. https://learn.chatgpt.com/docs/hooks

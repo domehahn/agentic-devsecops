@@ -1,0 +1,123 @@
+---
+title: "Hooks, Context Compaction und Cached Tokens"
+description: "Wie Hooks wichtige Informationen über Context Compaction hinweg erhalten und warum schlecht gebaute Hooks Prompt Caching und Token-Budget ruinieren."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+  - platform-engineering
+tags:
+  - Hooks
+  - Context Compaction
+  - Prompt Caching
+  - Tokens
+  - Context Engineering
+featured: false
+draft: false
+language: de
+series:
+  slug: skills-hooks-harness-engineering
+  title: "Skills, Hooks und Harness Engineering"
+  order: 4
+ai:
+  assisted: true
+  disclosure: "Dieser Beitrag wurde mit KI-Unterstützung aus eigenen Notizen erstellt, formatiert und gegen die aktuelle Dokumentation von Claude Code und Codex geprüft."
+  tools:
+    - "Claude"
+---
+
+Bei kurzen Sessions fallen Hooks kaum ins Gewicht. In langen agentischen Sessions entscheiden sie dagegen mit darüber, ob wichtige Informationen erhalten bleiben und wie effizient der Kontext genutzt wird.
+
+## Wie hängen Hooks mit Context Compaction zusammen?
+
+Wenn der aktive Kontext zu groß wird, kann der Harness ältere Teile des Gesprächs komprimieren. Dabei besteht das Risiko, dass wichtige Details verloren gehen.
+
+Hooks können verwendet werden, um relevante Informationen außerhalb des Context Windows zu erhalten und bei Bedarf wieder bereitzustellen. Sowohl Claude Code als auch Codex bieten dafür die Events `PreCompact` und `PostCompact`.[^claude-hooks][^codex-hooks]
+
+### Context Preservation mittels Hooks
+
+```text title="Context Preservation"
+Aktiver Kontext       Instructions, History, Entscheidungen, aktive Skills
+      │
+      ▼
+PreCompact Hook       Sichert ausgewählte relevante Informationen ──► Persistent Store
+      │                                                              (Entscheidungen,
+      ▼                                                               State, Constraints)
+Compaction            Kontext wird verdichtet                              │
+      │                                                                    │
+      ▼                                                                    │
+PostCompact Hook      Stellt benötigte Informationen wieder bereit ◄───────┘
+      │
+      ▼
+Optimierter Kontext   Weniger Tokens bei Erhalt ausgewählter wichtiger Informationen
+```
+
+<Note>
+Das ist ein mögliches Architekturpattern, keine automatisch vorhandene Persistierungsfunktion jedes Hooks.
+</Note>
+
+Persistiert werden könnten beispielsweise Architekturentscheidungen, offene Aufgaben, Akzeptanzkriterien, bereits ausgeführte Tests und Referenzen auf aktive Skills.
+
+Der Hook muss dabei nicht den gesamten Gesprächsverlauf erneut an das Modell übermitteln. Idealerweise stellt er nur die Informationen bereit, die für die Fortsetzung notwendig sind.
+
+## Wie beeinflussen Hooks Cached Tokens?
+
+Hooks können sich sowohl positiv als auch negativ auf [Prompt Caching](/blog/cached-tokens-und-token-effizienz) auswirken.
+
+| Hook-Verhalten                          | Cache-Auswirkung                         |
+| --------------------------------------- | ---------------------------------------- |
+| Lokale Validierung ohne Kontextänderung | Neutral                                  |
+| Logging ohne Modellinteraktion          | Neutral                                  |
+| Stabile zusätzliche Instruktionen       | Potenziell cachefreundlich               |
+| Dynamische Metadaten am Prompt-Anfang   | Potenziell cachefeindlich                |
+| Inkrementelle Kontext-Ergänzungen       | Bestehender Prefix kann erhalten bleiben |
+| Neuaufbau des gesamten Kontextes        | Potenzielle Cache Misses                 |
+| Wiederholte umfangreiche Testergebnisse | Steigender Kontextverbrauch              |
+| Kompakte Fehlerberichte                 | Geringerer Token-Verbrauch               |
+
+Ein häufiger Architekturfehler wäre, einen Hook zu erstellen, der bei jedem `UserPromptSubmit` einen umfangreichen, dynamisch generierten Systemstatus in den Kontext injiziert. Das kann nicht nur den Kontext vergrößern, sondern auch die Wiederverwendung bereits berechneter Prompt-Präfixe beeinträchtigen.
+
+### Beispiel eines ineffizienten Hooks
+
+Bei jedem Tool-Aufruf werden folgende Informationen an das Modell übermittelt:
+
+- Vollständiger Git-Status.
+- Alle Testergebnisse.
+- Sämtliche Security Findings.
+- Vollständige Projektstruktur.
+- Aktueller Timestamp.
+- Gesamte Policy-Dokumentation.
+
+```text title="Rechenweg"
+30 Auslösungen × 5.000 Tokens = 150.000 zusätzliche Kontext-Tokens pro Session
+```
+
+Weil die anwachsende History bei jedem weiteren Modellaufruf erneut übermittelt wird, kann der kumulierte Input-Verbrauch sogar deutlich höher ausfallen.
+
+### Optimierter Hook
+
+Bei erfolgreicher Validierung erzeugt er keinen zusätzlichen Modellkontext. Nur im Fehlerfall übermittelt er einen kompakten und handlungsorientierten Bericht:
+
+```json title="Kompakter Fehlerbericht"
+{
+  "status": "failed",
+  "validator": "security-policy",
+  "violations": 1,
+  "finding": {
+    "rule": "SEC-001",
+    "file": "src/auth.py",
+    "line": 42,
+    "message": "Missing authorization check"
+  }
+}
+```
+
+<KeyTakeaway>
+**Success is silent, failure is actionable.** Dieses Prinzip würde ich als Standard für lokale Validierungs-Hooks etablieren.
+</KeyTakeaway>
+
+Im letzten Teil der Serie geht es um die Frage, welche Anforderung in welchen Mechanismus gehört, und um die Engineering-Prinzipien eines produktionsorientierten Agent Harness.
+
+[^claude-hooks]: Anthropic, „Hooks reference“, Claude-Code-Dokumentation. https://code.claude.com/docs/en/hooks
+[^codex-hooks]: OpenAI, „Hooks“, Codex-Dokumentation. https://learn.chatgpt.com/docs/hooks

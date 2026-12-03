@@ -1,0 +1,153 @@
+---
+title: "Skills im Agent Harness: Laden, Speichern und Token-Budget"
+description: "Wie Agent Skills per Progressive Disclosure geladen werden, wo sie im Speicher liegen und wie viele Tokens sie wirklich kosten."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - developer-experience
+  - ai-engineering
+tags:
+  - Agent Skills
+  - Progressive Disclosure
+  - SKILL.md
+  - Context Engineering
+  - Harness Engineering
+featured: true
+draft: false
+language: de
+series:
+  slug: skills-hooks-harness-engineering
+  title: "Skills, Hooks und Harness Engineering"
+  order: 1
+ai:
+  assisted: true
+  disclosure: "Dieser Beitrag wurde mit KI-Unterstützung aus eigenen Notizen erstellt, formatiert und gegen die aktuelle Dokumentation von Claude Code und Codex geprüft."
+  tools:
+    - "Claude"
+---
+
+Skills und Hooks sind zwei grundsätzlich unterschiedliche Mechanismen innerhalb eines Agent Harness. Während **Skills dem Agenten vermitteln, wie eine Aufgabe durchzuführen ist, definieren Hooks, was bei bestimmten Ereignissen innerhalb des Agent Lifecycles ausgeführt wird.**
+
+Beide beeinflussen die Ausführung eines AI Agents, unterscheiden sich aber erheblich hinsichtlich Context Management, Token-Verbrauch, Determinismus und Security. Diese Serie beginnt mit den Skills.
+
+## Die Komponenten eines Agent Harness
+
+Zunächst sollten wir die einzelnen Mechanismen voneinander abgrenzen.
+
+| Komponente                | Funktion                                     | Auslöser                      |
+| ------------------------- | -------------------------------------------- | ----------------------------- |
+| System Prompt             | Übergeordnete Instruktionen                  | Modellaufruf                  |
+| `AGENTS.md` / `CLAUDE.md` | Projektbezogene Regeln                       | Session, Projektkontext       |
+| Skills                    | Wiederverwendbare fachliche Fähigkeiten      | Bedarf oder expliziter Aufruf |
+| Hooks                     | Ereignisgesteuerte Aktionen                  | Lifecycle Event               |
+| Tools                     | Ausführbare Funktionen                       | Agent oder Runtime            |
+| MCP                       | Standardisierte Tool- und Kontextintegration | Discovery / Tool Call         |
+| Subagents                 | Delegierte Aufgabenbearbeitung               | Orchestrator oder Agent       |
+| Memory                    | Gespeicherte Informationen und Erfahrungen   | Retrieval                     |
+| Guardrails                | Prüfung und Begrenzung von Aktionen          | Kontrollpunkt                 |
+| Plugins                   | Paketierung und Erweiterung von Fähigkeiten  | Installation / Konfiguration  |
+
+Ein Skill ist damit primär eine **Instruktionskomponente**, ein Hook hingegen ein **ereignisgesteuerter Ausführungsmechanismus**.
+
+## Wie werden Skills tatsächlich geladen?
+
+Das zentrale Architekturprinzip nennt sich **Progressive Disclosure**. Ein Agent lädt nicht sämtliche installierten Skills vollständig in sein Context Window, sondern erschließt deren Inhalte schrittweise. Dieses Verfahren wird sowohl von Codex als auch von Claude Code unterstützt.[^codex-skills][^claude-skills]
+
+### Skill Loading Lifecycle
+
+| Phase | Zeitpunkt | Was passiert |
+| --- | --- | --- |
+| 1. Skill Discovery | Beim Start der Session | Der Harness entdeckt installierte Skills und liest deren Metadaten. |
+| 2. Metadata Injection | Geringer initialer Token-Verbrauch | Nur Namen, Beschreibungen und gegebenenfalls Pfade gelangen in den Modellkontext. |
+| 3. Skill Selection | Implicit oder Explicit Invocation | Das Modell erkennt anhand der Aufgabe einen passenden Skill, oder der Benutzer ruft ihn explizit auf. |
+| 4. Skill Activation | Skill ist relevant | Die vollständige `SKILL.md` des ausgewählten Skills wird gelesen und in den Kontext aufgenommen. |
+| 5. Resource Loading | Nur bei Bedarf | `references/`, `scripts/` und `assets/` werden erst gelesen oder ausgeführt, wenn sie gebraucht werden. |
+
+```text title="Phase 1 und 2: Was das Modell initial sieht"
+skills/
+├── security-review/   →  security-review: Prüft Änderungen auf Sicherheitslücken.
+├── code-review/       →  code-review: Bewertet Codequalität und Korrektheit.
+├── architecture/      →  architecture: …
+└── testing/           →  testing: Erstellt und validiert Tests.
+```
+
+### Beispiel einer Skill-Definition
+
+```markdown title="security-review/SKILL.md"
+---
+name: security-review
+description: >
+  Review code changes for vulnerabilities,
+  authorization issues and trust-boundary
+  violations. Use for application security
+  reviews and security-critical changes.
+---
+
+# Security Review
+
+1. Identify affected trust boundaries.
+2. Review authentication and authorization.
+3. Inspect input validation.
+4. Execute the security validation script.
+5. Report evidence-based findings.
+
+## Resources
+
+- references/security-controls.md
+- scripts/validate-security.py
+```
+
+Beim Session-Start benötigt das Modell zunächst nur den Namen und die Beschreibung. Der eigentliche Workflow und die zusätzlichen Ressourcen bleiben auf dem Dateisystem.
+
+<KeyTakeaway>
+Die Beschreibung ist nicht nur Dokumentation, sondern Bestandteil des **Skill Routing**. Unpräzise Beschreibungen können dazu führen, dass Skills zu häufig, zu selten oder bei falschen Aufgaben aktiviert werden.
+</KeyTakeaway>
+
+## Wo befinden sich Skills im Speicher?
+
+| Zustand                              | Speicherort                      |
+| ------------------------------------ | -------------------------------- |
+| Installierter Skill                  | Dateisystem                      |
+| Erkannte Skill-Metadaten             | Harness / Skill Registry         |
+| Dem Modell bereitgestellte Metadaten | Context Window                   |
+| Aktivierte `SKILL.md`                | Context Window / Session History |
+| Nicht benötigte Referenzen           | Dateisystem                      |
+| Ausführbare Skill-Skripte            | Dateisystem / Sandbox            |
+| Skriptergebnisse                     | Tool Response / Session History  |
+| Bereits berechneter Kontext          | LLM KV-Cache, sofern verfügbar   |
+
+Ein Skill wird also nicht dauerhaft in das Modell selbst integriert. Es findet weder ein erneutes Training noch eine Veränderung der Modellgewichte statt. Auch wird für das Laden eines Skills grundsätzlich keine Vektordatenbank benötigt.
+
+## Wie wirken sich Skills auf den Token-Verbrauch aus?
+
+Angenommen, es sind 30 Skills installiert. Jeder Skill enthält durchschnittlich 2.000 Tokens an Instruktionen und zusätzlich 100 Tokens an Metadaten. Für die aktuelle Aufgabe werden 2 Skills aktiviert.
+
+| Annahme | Wert |
+| --- | --- |
+| Installierte Skills | 30 |
+| Metadaten pro Skill | 100 Tokens |
+| Instruktionen pro Skill | 2.000 Tokens |
+| Aktivierte Skills | 2 |
+
+```text title="Rechenweg"
+Vollständiges Laden aller Skills:  30 × (100 + 2.000)          = 63.000 Tokens
+Progressive Disclosure:            30 × 100 + 2 × 2.000        =  7.000 Tokens
+Eingesparte Kontext-Tokens:        63.000 − 7.000              = 56.000 Tokens
+Kontextreduktion:                  56.000 / 63.000             ≈ 88,9 %
+```
+
+Vereinfachtes Rechenmodell ohne zusätzliche Referenzen, Tool-Schemas, Nachrichten und protokollbedingten Overhead.
+
+<Warning>
+Auch Skill-Metadaten können bei einer großen Anzahl installierter Skills zu Context Bloat führen.
+</Warning>
+
+Codex begrenzt die initiale Skill-Liste beispielsweise auf 2 % des Context Windows (oder 8.000 Zeichen, wenn die Fenstergröße unbekannt ist). Wird dieses Budget überschritten, kürzt Codex zuerst die Skill-Beschreibungen und kann bei sehr vielen Skills einzelne Skills aus der initialen Liste weglassen.[^codex-skills]
+
+Es ist deshalb nicht zwangsläufig sinnvoll, möglichst viele Skills zu installieren.
+
+Im nächsten Teil geht es um den zweiten Mechanismus: Hooks, die nicht vom Modell ausgewählt, sondern vom Harness bei bestimmten Ereignissen ausgelöst werden.
+
+[^claude-skills]: Anthropic, „Skills“, Claude-Code-Dokumentation. https://code.claude.com/docs/en/skills
+[^codex-skills]: OpenAI, „Build skills“, Codex-Dokumentation. https://learn.chatgpt.com/docs/build-skills
