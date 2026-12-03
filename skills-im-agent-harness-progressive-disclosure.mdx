@@ -1,6 +1,6 @@
 ---
-title: "Skills im Agent Harness: Laden, Speichern und Token-Budget"
-description: "Wie Agent Skills per Progressive Disclosure geladen werden, wo sie im Speicher liegen und wie viele Tokens sie wirklich kosten."
+title: "Skills im Agent Harness: Wissen, das erst kommt, wenn es gebraucht wird"
+description: "Essay: Wie Agent Skills per Progressive Disclosure geladen werden, warum die Beschreibung über ihren Einsatz entscheidet und was sie an Tokens kosten."
 date: "2026-12-03"
 author: "dome"
 topics:
@@ -13,6 +13,7 @@ tags:
   - SKILL.md
   - Context Engineering
   - Harness Engineering
+  - Essay
 featured: true
 draft: false
 language: de
@@ -22,18 +23,20 @@ series:
   order: 1
 ai:
   assisted: true
-  disclosure: "Dieser Beitrag wurde mit KI-Unterstützung aus eigenen Notizen erstellt, formatiert und gegen die aktuelle Dokumentation von Claude Code und Codex geprüft."
+  disclosure: "Dieser Essay wurde mit KI-Unterstützung aus eigenen Notizen erstellt und gegen die aktuelle Dokumentation von Claude Code und Codex geprüft."
   tools:
     - "Claude"
 ---
 
-Skills und Hooks sind zwei grundsätzlich unterschiedliche Mechanismen innerhalb eines Agent Harness. Während **Skills dem Agenten vermitteln, wie eine Aufgabe durchzuführen ist, definieren Hooks, was bei bestimmten Ereignissen innerhalb des Agent Lifecycles ausgeführt wird.**
+Wer mit Coding Agents arbeitet, stößt früher oder später auf zwei Begriffe, die oft in einem Atemzug genannt werden: Skills und Hooks. Beide verändern, wie ein Agent arbeitet. Beide werden als Dateien im Projekt abgelegt. Und doch folgen sie völlig unterschiedlichen Prinzipien.
 
-Beide beeinflussen die Ausführung eines AI Agents, unterscheiden sich aber erheblich hinsichtlich Context Management, Token-Verbrauch, Determinismus und Security. Diese Serie beginnt mit den Skills.
+Die kürzeste Unterscheidung lautet: **Skills vermitteln dem Agenten, wie eine Aufgabe durchzuführen ist. Hooks definieren, was bei bestimmten Ereignissen im Agent Lifecycle ausgeführt wird.** Ein Skill ist ein Angebot an das Modell, das es annehmen kann oder nicht. Ein Hook ist eine Regel des Harness, die ausgeführt wird, ob das Modell will oder nicht.
 
-## Die Komponenten eines Agent Harness
+Diese Serie untersucht beide Mechanismen und ihre Folgen für Context Management, Token-Verbrauch, Determinismus und Security. Sie beginnt mit den Skills, weil an ihnen ein Grundprinzip agentischer Systeme besonders gut sichtbar wird: Wissen ist teuer, solange es im Kontext steht, und billig, solange es auf der Festplatte liegt.
 
-Zunächst sollten wir die einzelnen Mechanismen voneinander abgrenzen.
+## Ein Harness, viele Mechanismen
+
+Um Skills einzuordnen, hilft ein Blick auf die Landschaft, in der sie leben. Ein moderner Agent Harness kombiniert eine ganze Reihe von Mechanismen, die sich vor allem darin unterscheiden, wann sie wirksam werden.
 
 | Komponente                | Funktion                                     | Auslöser                      |
 | ------------------------- | -------------------------------------------- | ----------------------------- |
@@ -48,31 +51,23 @@ Zunächst sollten wir die einzelnen Mechanismen voneinander abgrenzen.
 | Guardrails                | Prüfung und Begrenzung von Aktionen          | Kontrollpunkt                 |
 | Plugins                   | Paketierung und Erweiterung von Fähigkeiten  | Installation / Konfiguration  |
 
-Ein Skill ist damit primär eine **Instruktionskomponente**, ein Hook hingegen ein **ereignisgesteuerter Ausführungsmechanismus**.
+Auffällig ist, dass nur wenige dieser Mechanismen ständig präsent sind. Projekt-Instruktionen gelten für jede Session. Skills dagegen werden bei Bedarf geladen, Hooks bei Ereignissen ausgelöst, Memory bei Bedarf abgerufen. Ein Skill ist damit in erster Linie eine **Instruktionskomponente auf Abruf**, ein Hook ein **ereignisgesteuerter Ausführungsmechanismus**.
 
-## Wie werden Skills tatsächlich geladen?
+## Wie ein Skill seinen Weg in den Kontext findet
 
-Das zentrale Architekturprinzip nennt sich **Progressive Disclosure**. Ein Agent lädt nicht sämtliche installierten Skills vollständig in sein Context Window, sondern erschließt deren Inhalte schrittweise. Dieses Verfahren wird sowohl von Codex als auch von Claude Code unterstützt.[^codex-skills][^claude-skills]
+Das Prinzip hinter Skills heißt **Progressive Disclosure**. Ein Agent lädt nicht alle installierten Skills vollständig in sein Context Window, sondern erschließt ihre Inhalte schrittweise. Sowohl Claude Code als auch Codex arbeiten so.[^claude-skills][^codex-skills]
 
-### Skill Loading Lifecycle
+Man kann sich den Ablauf wie einen Bibliothekskatalog vorstellen. Beim Start der Session sieht das Modell nur die Karteikarten: Name und Kurzbeschreibung jedes Skills. Erst wenn eine Aufgabe zu einer Karteikarte passt, wird das Buch aus dem Regal geholt, also die vollständige `SKILL.md` gelesen. Und erst wenn das Buch auf einen Anhang verweist, wird auch dieser aufgeschlagen.
 
 | Phase | Zeitpunkt | Was passiert |
 | --- | --- | --- |
 | 1. Skill Discovery | Beim Start der Session | Der Harness entdeckt installierte Skills und liest deren Metadaten. |
 | 2. Metadata Injection | Geringer initialer Token-Verbrauch | Nur Namen, Beschreibungen und gegebenenfalls Pfade gelangen in den Modellkontext. |
-| 3. Skill Selection | Implicit oder Explicit Invocation | Das Modell erkennt anhand der Aufgabe einen passenden Skill, oder der Benutzer ruft ihn explizit auf. |
-| 4. Skill Activation | Skill ist relevant | Die vollständige `SKILL.md` des ausgewählten Skills wird gelesen und in den Kontext aufgenommen. |
+| 3. Skill Selection | Implicit oder Explicit Invocation | Das Modell erkennt einen passenden Skill, oder der Benutzer ruft ihn explizit auf. |
+| 4. Skill Activation | Skill ist relevant | Die vollständige `SKILL.md` wird gelesen und in den Kontext aufgenommen. |
 | 5. Resource Loading | Nur bei Bedarf | `references/`, `scripts/` und `assets/` werden erst gelesen oder ausgeführt, wenn sie gebraucht werden. |
 
-```text title="Phase 1 und 2: Was das Modell initial sieht"
-skills/
-├── security-review/   →  security-review: Prüft Änderungen auf Sicherheitslücken.
-├── code-review/       →  code-review: Bewertet Codequalität und Korrektheit.
-├── architecture/      →  architecture: …
-└── testing/           →  testing: Erstellt und validiert Tests.
-```
-
-### Beispiel einer Skill-Definition
+Ein typischer Skill sieht dabei unspektakulär aus. Er besteht aus etwas YAML-Frontmatter und einer Anleitung in Markdown:
 
 ```markdown title="security-review/SKILL.md"
 ---
@@ -98,13 +93,17 @@ description: >
 - scripts/validate-security.py
 ```
 
-Beim Session-Start benötigt das Modell zunächst nur den Namen und die Beschreibung. Der eigentliche Workflow und die zusätzlichen Ressourcen bleiben auf dem Dateisystem.
+Beim Session-Start benötigt das Modell davon nur die ersten Zeilen. Der eigentliche Workflow, die Referenzen und das Validierungsskript bleiben auf dem Dateisystem, bis sie gebraucht werden.
 
-<KeyTakeaway>
-Die Beschreibung ist nicht nur Dokumentation, sondern Bestandteil des **Skill Routing**. Unpräzise Beschreibungen können dazu führen, dass Skills zu häufig, zu selten oder bei falschen Aufgaben aktiviert werden.
-</KeyTakeaway>
+## Die Beschreibung ist ein Router
 
-## Wo befinden sich Skills im Speicher?
+Aus diesem Ablauf folgt eine Erkenntnis, die in der Praxis oft unterschätzt wird. Weil das Modell anfangs nur die Beschreibung sieht, entscheidet die Beschreibung darüber, ob ein Skill überhaupt jemals verwendet wird. Sie ist nicht Dokumentation für Menschen, sondern Teil des **Skill Routing**.
+
+Eine vage Beschreibung wie „Hilft bei Sicherheit“ führt dazu, dass der Skill bei falschen Aufgaben aktiviert wird oder bei richtigen nicht. Die Agent-Skills-Spezifikation empfiehlt deshalb ausdrücklich, dass eine Beschreibung sowohl sagt, was ein Skill tut, als auch, wann er eingesetzt werden soll, und Schlüsselbegriffe enthält, an denen ein Agent passende Aufgaben erkennt.[^agentskills] Wer Skills schreibt, schreibt also immer auch Routing-Regeln in natürlicher Sprache.
+
+## Wo ein Skill eigentlich „ist“
+
+Eine häufige Fehlvorstellung lautet, ein Skill werde dem Modell gewissermaßen beigebracht. Das Gegenteil ist der Fall. Ein Skill verändert weder Modellgewichte noch erfordert er Training. Er existiert an verschiedenen Orten, je nachdem, in welchem Zustand er sich befindet:
 
 | Zustand                              | Speicherort                      |
 | ------------------------------------ | -------------------------------- |
@@ -117,18 +116,11 @@ Die Beschreibung ist nicht nur Dokumentation, sondern Bestandteil des **Skill Ro
 | Skriptergebnisse                     | Tool Response / Session History  |
 | Bereits berechneter Kontext          | LLM KV-Cache, sofern verfügbar   |
 
-Ein Skill wird also nicht dauerhaft in das Modell selbst integriert. Es findet weder ein erneutes Training noch eine Veränderung der Modellgewichte statt. Auch wird für das Laden eines Skills grundsätzlich keine Vektordatenbank benötigt.
+Ein Skill ist also nichts anderes als gut organisierter Text und Code, den der Harness zum richtigen Zeitpunkt in den Kontext holt. Für das Laden ist auch keine Vektordatenbank nötig; ein Dateisystem und eine gute Beschreibung genügen.
 
-## Wie wirken sich Skills auf den Token-Verbrauch aus?
+## Was Progressive Disclosure tatsächlich spart
 
-Angenommen, es sind 30 Skills installiert. Jeder Skill enthält durchschnittlich 2.000 Tokens an Instruktionen und zusätzlich 100 Tokens an Metadaten. Für die aktuelle Aufgabe werden 2 Skills aktiviert.
-
-| Annahme | Wert |
-| --- | --- |
-| Installierte Skills | 30 |
-| Metadaten pro Skill | 100 Tokens |
-| Instruktionen pro Skill | 2.000 Tokens |
-| Aktivierte Skills | 2 |
+Wie groß der Unterschied ist, zeigt ein einfaches Rechenbeispiel. Angenommen, in einem Projekt sind 30 Skills installiert. Jeder hat etwa 100 Tokens an Metadaten und 2.000 Tokens an Instruktionen. Für die aktuelle Aufgabe werden zwei davon gebraucht.
 
 ```text title="Rechenweg"
 Vollständiges Laden aller Skills:  30 × (100 + 2.000)          = 63.000 Tokens
@@ -137,17 +129,18 @@ Eingesparte Kontext-Tokens:        63.000 − 7.000              = 56.000 Tokens
 Kontextreduktion:                  56.000 / 63.000             ≈ 88,9 %
 ```
 
-Vereinfachtes Rechenmodell ohne zusätzliche Referenzen, Tool-Schemas, Nachrichten und protokollbedingten Overhead.
+Das ist ein vereinfachtes Modell ohne Referenzen, Tool-Schemas und Gesprächsverlauf. Die Größenordnung zeigt dennoch, warum Progressive Disclosure kein Detail ist, sondern die Voraussetzung dafür, überhaupt viele Skills anbieten zu können.
 
-<Warning>
-Auch Skill-Metadaten können bei einer großen Anzahl installierter Skills zu Context Bloat führen.
-</Warning>
+Doch auch diese Ersparnis hat Grenzen. Bei sehr vielen Skills werden schon die Metadaten zur Last. Codex begrenzt die initiale Skill-Liste deshalb auf 2 % des Context Windows (oder 8.000 Zeichen, wenn die Fenstergröße unbekannt ist). Wird das Budget überschritten, kürzt Codex zuerst die Beschreibungen und kann bei großen Skill-Sammlungen einzelne Skills ganz aus der initialen Liste weglassen.[^codex-skills] Gekürzte Beschreibungen aber sind schlechtere Router.
 
-Codex begrenzt die initiale Skill-Liste beispielsweise auf 2 % des Context Windows (oder 8.000 Zeichen, wenn die Fenstergröße unbekannt ist). Wird dieses Budget überschritten, kürzt Codex zuerst die Skill-Beschreibungen und kann bei sehr vielen Skills einzelne Skills aus der initialen Liste weglassen.[^codex-skills]
+Daraus folgt eine Regel, die gegen den Sammeltrieb spricht: **Mehr Skills machen einen Agenten nicht automatisch fähiger.** Ab einem gewissen Punkt machen sie ihn unschärfer.
 
-Es ist deshalb nicht zwangsläufig sinnvoll, möglichst viele Skills zu installieren.
+<KeyTakeaway>
+Skills sind Wissen auf Abruf. Ihr Wert hängt weniger von ihrem Umfang ab als von der Präzision ihrer Beschreibung und davon, dass nur die Skills installiert sind, die tatsächlich gebraucht werden.
+</KeyTakeaway>
 
-Im nächsten Teil geht es um den zweiten Mechanismus: Hooks, die nicht vom Modell ausgewählt, sondern vom Harness bei bestimmten Ereignissen ausgelöst werden.
+Der nächste Essay widmet sich dem Gegenstück: Hooks, die nicht vom Modell ausgewählt, sondern vom Harness ausgelöst werden.
 
+[^agentskills]: Agent Skills Specification. https://agentskills.io/specification
 [^claude-skills]: Anthropic, „Skills“, Claude-Code-Dokumentation. https://code.claude.com/docs/en/skills
 [^codex-skills]: OpenAI, „Build skills“, Codex-Dokumentation. https://learn.chatgpt.com/docs/build-skills

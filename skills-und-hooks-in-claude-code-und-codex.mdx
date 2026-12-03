@@ -1,6 +1,6 @@
 ---
-title: "Skills und Hooks in der Praxis: Claude Code und Codex"
-description: "Wie Skills und Hooks zusammenarbeiten, wie skillbezogene Hooks funktionieren und wie die Konfiguration in Claude Code und Codex konkret aussieht."
+title: "Wissen und Regeln vereint: Skills und Hooks in Claude Code und Codex"
+description: "Essay: Wie Skills und Hooks zusammenarbeiten, wie skillbezogene Hooks funktionieren und wie die Konfiguration in Claude Code und Codex konkret aussieht."
 date: "2026-12-03"
 author: "dome"
 topics:
@@ -14,6 +14,7 @@ tags:
   - Codex
   - Security Review
   - Quality Gates
+  - Essay
 featured: false
 draft: false
 language: de
@@ -23,16 +24,18 @@ series:
   order: 3
 ai:
   assisted: true
-  disclosure: "Dieser Beitrag wurde mit KI-Unterstützung aus eigenen Notizen erstellt, formatiert und gegen die aktuelle Dokumentation von Claude Code und Codex geprüft."
+  disclosure: "Dieser Essay wurde mit KI-Unterstützung aus eigenen Notizen erstellt und gegen die aktuelle Dokumentation von Claude Code und Codex geprüft."
   tools:
     - "Claude"
 ---
 
-Skills beschreiben, wie eine Aufgabe fachlich durchgeführt wird. Hooks stellen sicher, dass bestimmte technische Prüfungen tatsächlich passieren. In diesem Teil geht es darum, wie beides zusammenspielt und wie es in Claude Code und Codex konfiguriert wird.
+Die beiden vorherigen Essays haben Skills und Hooks getrennt betrachtet: den einen als Wissen auf Abruf, den anderen als Regel, die ohne Rückfrage greift. Ihre eigentliche Stärke entfalten sie aber erst gemeinsam. Ein Skill allein beschreibt, was gute Arbeit wäre, kann sie aber nicht erzwingen. Ein Hook allein erzwingt Regeln, weiß aber nichts über die fachliche Aufgabe. Zusammen entsteht etwas, das man als **geführte Autonomie** bezeichnen könnte.
 
-## Wie können Skills und Hooks zusammenarbeiten?
+Dieser Essay zeigt, wie dieses Zusammenspiel aussieht, und wird dann konkret: Wie werden Skills und Hooks in Claude Code und Codex tatsächlich konfiguriert?
 
-Nehmen wir einen Security Review als Beispiel. Der Skill beschreibt, **wie ein Security Review fachlich durchgeführt werden soll**. Die Hooks stellen sicher, dass bestimmte technische Prüfungen tatsächlich ausgeführt werden.
+## Geführte Autonomie am Beispiel eines Security Reviews
+
+Nehmen wir einen Entwickler, der seinen Agenten bittet, einen neuen API-Endpunkt zu implementieren. Der Skill beschreibt, **wie ein Security Review fachlich durchgeführt werden soll**: welche Trust Boundaries zu prüfen sind, worauf bei Autorisierung zu achten ist, wie Findings zu belegen sind. Die Hooks sorgen dafür, dass bestimmte technische Prüfungen tatsächlich stattfinden, unabhängig davon, ob das Modell sie für nötig hält.
 
 ### Zusammenspiel von Skill, Hook und Tool
 
@@ -61,11 +64,13 @@ Stop Hook            Tests und Quality Gate vor Abschluss
       └── fehlgeschlagen  ──►  Kontrollierte Nachbesserung (zurück zum LLM)
 ```
 
-Der Agent behält seine Freiheit bei der Implementierung. Die technischen Qualitätsanforderungen werden jedoch nicht ausschließlich seiner Interpretation überlassen.
+Bemerkenswert an diesem Ablauf ist die Verteilung der Freiheit. Der Agent entscheidet selbst, wie er den Endpunkt implementiert, welche Dateien er anlegt und wie er Fehler behebt. Er entscheidet aber nicht, ob formatiert, gelintet und getestet wird. Diese Fragen sind vorab beantwortet. Die technischen Qualitätsanforderungen werden nicht seiner Interpretation überlassen, und gerade dadurch kann man ihm beim Rest mehr Freiraum geben.
 
-## Können Skills eigene Hooks besitzen?
+## Wenn ein Skill seine eigenen Regeln mitbringt
 
-Ja. Claude Code unterstützt Hooks, die im Frontmatter einer `SKILL.md` definiert werden.[^claude-skills] Es handelt sich hierbei um eine harnessspezifische Erweiterung und nicht um eine allgemeine Eigenschaft des Agent-Skills-Standards.[^agentskills]
+Naheliegend ist die Frage, ob Wissen und Regeln nicht gleich gemeinsam verpackt werden können. Ein Security-Review-Skill bräuchte dann seine eigenen Prüfungen, die nur greifen, wenn er tatsächlich verwendet wird.
+
+Claude Code unterstützt Hooks, die im Frontmatter einer `SKILL.md` definiert werden.[^claude-skills] Es handelt sich hierbei um eine harnessspezifische Erweiterung und nicht um eine allgemeine Eigenschaft des Agent-Skills-Standards.[^agentskills]
 
 ```markdown title=".claude/skills/safe-edit/SKILL.md"
 ---
@@ -94,11 +99,11 @@ Dadurch lassen sich globale und aufgabenspezifische Hooks unterscheiden.
 | Skillbezogen    | Security-Review-Validierung        |
 | Subagentbezogen | Validierung delegierter Ergebnisse |
 
-Das ist architektonisch interessant, weil nicht jede Validierung bei jeder Aufgabe stattfinden muss. Ein Security-Review-spezifischer Hook wird beispielsweise gar nicht erst registriert, wenn der Agent in einer Session lediglich eine README-Datei zusammenfasst und den Security-Review-Skill nie aktiviert.
+Architektonisch ist das reizvoll, weil nicht jede Validierung bei jeder Aufgabe stattfinden muss. Jede unnötige Prüfung kostet Zeit und kann, wenn sie Ausgaben an das Modell zurückgibt, auch Kontext kosten. Ein Security-Review-spezifischer Hook wird beispielsweise gar nicht erst registriert, wenn der Agent in einer Session lediglich eine README-Datei zusammenfasst und den Security-Review-Skill nie aktiviert.
 
-## Konkretes Beispiel für Claude Code
+## Ein konkretes Projekt in Claude Code
 
-Ein Projekt könnte beispielsweise folgende Struktur besitzen:
+Wie sieht das in einem echten Repository aus? In Claude Code liegen Projekt-Instruktionen, Skills und Hooks typischerweise nebeneinander im Projekt und werden mit dem Code versioniert. Ein Projekt könnte beispielsweise folgende Struktur besitzen:
 
 ```text title="Projektstruktur"
 project/
@@ -183,9 +188,9 @@ Das Skript wird durch den Harness ausgeführt. Es muss nicht als vollständiger 
 Das Beispiel demonstriert lediglich den Mechanismus. Für eine belastbare Sicherheitsimplementierung wären unter anderem eine kanonische Pfadvalidierung, Symlink-Behandlung und die Berücksichtigung alternativer Schreiboperationen über Shell-Tools erforderlich. Ein einzelner Hook ist keine vollständige Sandbox.
 </Warning>
 
-## Wie macht Codex das?
+## Derselbe Gedanke in Codex
 
-Codex unterstützt ebenfalls native Lifecycle Hooks.[^codex-hooks] Die Konfiguration kann unter anderem an folgenden Stellen erfolgen:
+Codex verfolgt denselben Grundgedanken mit eigenen Konventionen. Projekt-Instruktionen heißen hier `AGENTS.md`, Skills liegen in `.agents/skills`, und auch Codex unterstützt native Lifecycle Hooks.[^codex-hooks] Die Konfiguration kann unter anderem an folgenden Stellen erfolgen:
 
 ```text title="Codex: Hooks und Skills"
 ~/.codex/
@@ -219,9 +224,13 @@ Damit ergibt sich folgende Gegenüberstellung:
 | Plugins                 | Ja                           | Ja              |
 | Context Compaction      | Ja                           | Ja              |
 
-Die Grundkonzepte sind weitgehend vergleichbar. Die konkrete Konfiguration, die unterstützten Events und die Berechtigungssemantik sind jedoch nicht vollständig portabel.
+Die Grundkonzepte sind weitgehend vergleichbar, und das ist eine gute Nachricht für Teams, die mehrere Coding Agents einsetzen. Die Skill-Formate folgen derselben offenen Spezifikation, die Denkweise lässt sich übertragen. Die konkrete Konfiguration, die unterstützten Events und die Berechtigungssemantik sind jedoch nicht vollständig portabel. Wer Hooks für beide Werkzeuge pflegt, pflegt in der Praxis zwei Konfigurationen mit gemeinsamer Logik.
 
-Im nächsten Teil geht es um zwei Effekte, die bei langen Sessions entscheidend werden: Context Compaction und Cached Tokens.
+<KeyTakeaway>
+Skills geben dem Agenten Orientierung, Hooks geben ihm Grenzen. Erst zusammen entsteht eine Autonomie, der man auch bei wichtigen Aufgaben vertrauen kann.
+</KeyTakeaway>
+
+Der nächste Essay widmet sich zwei Effekten, die erst bei langen Sessions sichtbar werden: Context Compaction und Cached Tokens.
 
 [^agentskills]: Agent Skills Specification. https://agentskills.io/specification
 [^claude-skills]: Anthropic, „Skills“, Claude-Code-Dokumentation. https://code.claude.com/docs/en/skills

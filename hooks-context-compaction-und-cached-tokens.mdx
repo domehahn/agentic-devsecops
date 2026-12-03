@@ -1,6 +1,6 @@
 ---
-title: "Hooks, Context Compaction und Cached Tokens"
-description: "Wie Hooks wichtige Informationen über Context Compaction hinweg erhalten und warum schlecht gebaute Hooks Prompt Caching und Token-Budget ruinieren."
+title: "Das Gedächtnis langer Sessions: Hooks, Compaction und Cached Tokens"
+description: "Essay: Wie Hooks wichtige Informationen über Context Compaction hinweg erhalten und warum schlecht gebaute Hooks Prompt Caching und Token-Budget ruinieren."
 date: "2026-12-03"
 author: "dome"
 topics:
@@ -13,6 +13,7 @@ tags:
   - Prompt Caching
   - Tokens
   - Context Engineering
+  - Essay
 featured: false
 draft: false
 language: de
@@ -22,16 +23,18 @@ series:
   order: 4
 ai:
   assisted: true
-  disclosure: "Dieser Beitrag wurde mit KI-Unterstützung aus eigenen Notizen erstellt, formatiert und gegen die aktuelle Dokumentation von Claude Code und Codex geprüft."
+  disclosure: "Dieser Essay wurde mit KI-Unterstützung aus eigenen Notizen erstellt und gegen die aktuelle Dokumentation von Claude Code und Codex geprüft."
   tools:
     - "Claude"
 ---
 
-Bei kurzen Sessions fallen Hooks kaum ins Gewicht. In langen agentischen Sessions entscheiden sie dagegen mit darüber, ob wichtige Informationen erhalten bleiben und wie effizient der Kontext genutzt wird.
+Kurze Sessions verzeihen vieles. Ein Agent, der in zehn Minuten eine Funktion schreibt, kommt selten an die Grenzen seines Kontexts, und ob ein Hook ein paar hundert Tokens zu viel injiziert, fällt kaum ins Gewicht.
 
-## Wie hängen Hooks mit Context Compaction zusammen?
+Lange Sessions dagegen machen jede Nachlässigkeit sichtbar. Nach Stunden der Arbeit ist der Kontext voll mit Tool-Ergebnissen, Testausgaben und verworfenen Ansätzen. Irgendwann muss der Harness verdichten, und genau dann zeigt sich, ob die wichtigen Dinge den Prozess überleben. Dieser Essay betrachtet zwei Kräfte, die in solchen Sessions wirken, und die Rolle, die Hooks dabei spielen: Context Compaction und Prompt Caching.
 
-Wenn der aktive Kontext zu groß wird, kann der Harness ältere Teile des Gesprächs komprimieren. Dabei besteht das Risiko, dass wichtige Details verloren gehen.
+## Vergessen als Notwendigkeit
+
+Wenn der aktive Kontext zu groß wird, komprimiert der Harness ältere Teile des Gesprächs. Das ist notwendig, denn ohne Verdichtung wäre die Session irgendwann schlicht zu Ende. Aber jede Zusammenfassung ist eine Auswahl, und jede Auswahl kann das Falsche weglassen. Eine Architekturentscheidung aus der ersten Stunde, ein Akzeptanzkriterium, eine ausdrückliche Einschränkung des Benutzers: All das kann in einer Zusammenfassung verschwinden, obwohl es später entscheidend wird.
 
 Hooks können verwendet werden, um relevante Informationen außerhalb des Context Windows zu erhalten und bei Bedarf wieder bereitzustellen. Sowohl Claude Code als auch Codex bieten dafür die Events `PreCompact` und `PostCompact`.[^claude-hooks][^codex-hooks]
 
@@ -57,13 +60,13 @@ Optimierter Kontext   Weniger Tokens bei Erhalt ausgewählter wichtiger Informat
 Das ist ein mögliches Architekturpattern, keine automatisch vorhandene Persistierungsfunktion jedes Hooks.
 </Note>
 
-Persistiert werden könnten beispielsweise Architekturentscheidungen, offene Aufgaben, Akzeptanzkriterien, bereits ausgeführte Tests und Referenzen auf aktive Skills.
+Der Gedanke dahinter ist einfach: Was wirklich wichtig ist, sollte nicht davon abhängen, ob eine automatische Zusammenfassung es für wichtig hält. Persistiert werden könnten beispielsweise Architekturentscheidungen, offene Aufgaben, Akzeptanzkriterien, bereits ausgeführte Tests und Referenzen auf aktive Skills.
 
 Der Hook muss dabei nicht den gesamten Gesprächsverlauf erneut an das Modell übermitteln. Idealerweise stellt er nur die Informationen bereit, die für die Fortsetzung notwendig sind.
 
-## Wie beeinflussen Hooks Cached Tokens?
+## Die stille Kraft des Cachings
 
-Hooks können sich sowohl positiv als auch negativ auf [Prompt Caching](/blog/cached-tokens-und-token-effizienz) auswirken.
+Die zweite Kraft wirkt unauffälliger. Viele Modellanbieter können den Anfang eines Prompts wiederverwenden, wenn er zwischen zwei Aufrufen identisch bleibt. Das senkt Kosten und Latenz erheblich, setzt aber voraus, dass der Harness den Kontext stabil aufbaut. Hooks können sich darauf sowohl positiv als auch negativ auf [Prompt Caching](/blog/cached-tokens-und-token-effizienz) auswirken.
 
 | Hook-Verhalten                          | Cache-Auswirkung                         |
 | --------------------------------------- | ---------------------------------------- |
@@ -76,11 +79,11 @@ Hooks können sich sowohl positiv als auch negativ auf [Prompt Caching](/blog/ca
 | Wiederholte umfangreiche Testergebnisse | Steigender Kontextverbrauch              |
 | Kompakte Fehlerberichte                 | Geringerer Token-Verbrauch               |
 
-Ein häufiger Architekturfehler wäre, einen Hook zu erstellen, der bei jedem `UserPromptSubmit` einen umfangreichen, dynamisch generierten Systemstatus in den Kontext injiziert. Das kann nicht nur den Kontext vergrößern, sondern auch die Wiederverwendung bereits berechneter Prompt-Präfixe beeinträchtigen.
+Die Tabelle zeigt ein Muster: Hooks, die nichts an das Modell zurückgeben, sind für das Caching unsichtbar. Problematisch wird es, wenn Hooks den Kontext verändern, besonders an seinem Anfang. Ein häufiger Architekturfehler wäre, einen Hook zu erstellen, der bei jedem `UserPromptSubmit` einen umfangreichen, dynamisch generierten Systemstatus in den Kontext injiziert. Das kann nicht nur den Kontext vergrößern, sondern auch die Wiederverwendung bereits berechneter Prompt-Präfixe beeinträchtigen.
 
-### Beispiel eines ineffizienten Hooks
+### Der gut gemeinte Hook
 
-Bei jedem Tool-Aufruf werden folgende Informationen an das Modell übermittelt:
+Wie schnell das teuer wird, zeigt ein Hook, der es eigentlich gut meint. Er will dem Modell bei jedem Tool-Aufruf ein vollständiges Lagebild geben und übermittelt deshalb:
 
 - Vollständiger Git-Status.
 - Alle Testergebnisse.
@@ -95,9 +98,9 @@ Bei jedem Tool-Aufruf werden folgende Informationen an das Modell übermittelt:
 
 Weil die anwachsende History bei jedem weiteren Modellaufruf erneut übermittelt wird, kann der kumulierte Input-Verbrauch sogar deutlich höher ausfallen.
 
-### Optimierter Hook
+### Der zurückhaltende Hook
 
-Bei erfolgreicher Validierung erzeugt er keinen zusätzlichen Modellkontext. Nur im Fehlerfall übermittelt er einen kompakten und handlungsorientierten Bericht:
+Das Gegenmodell ist ein Hook, der schweigt, solange alles in Ordnung ist. Bei erfolgreicher Validierung erzeugt er keinen zusätzlichen Modellkontext. Nur im Fehlerfall übermittelt er einen kompakten und handlungsorientierten Bericht:
 
 ```json title="Kompakter Fehlerbericht"
 {
@@ -117,7 +120,9 @@ Bei erfolgreicher Validierung erzeugt er keinen zusätzlichen Modellkontext. Nur
 **Success is silent, failure is actionable.** Dieses Prinzip würde ich als Standard für lokale Validierungs-Hooks etablieren.
 </KeyTakeaway>
 
-Im letzten Teil der Serie geht es um die Frage, welche Anforderung in welchen Mechanismus gehört, und um die Engineering-Prinzipien eines produktionsorientierten Agent Harness.
+Hinter diesem Satz steckt eine allgemeinere Haltung: Der Kontext gehört dem Modell und der Aufgabe, nicht der Infrastruktur. Ein Hook, der sich nur meldet, wenn er etwas Wichtiges zu sagen hat, respektiert diese Grenze.
+
+Der letzte Essay der Serie stellt die Frage, welche Anforderung in welchen Mechanismus gehört, und um die Engineering-Prinzipien eines produktionsorientierten Agent Harness.
 
 [^claude-hooks]: Anthropic, „Hooks reference“, Claude-Code-Dokumentation. https://code.claude.com/docs/en/hooks
 [^codex-hooks]: OpenAI, „Hooks“, Codex-Dokumentation. https://learn.chatgpt.com/docs/hooks

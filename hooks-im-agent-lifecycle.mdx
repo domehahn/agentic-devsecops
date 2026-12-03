@@ -1,6 +1,6 @@
 ---
-title: "Hooks: Ereignisgesteuerte Automatisierung im Agent Lifecycle"
-description: "Was Hooks sind, an welchen Stellen im Agent Lifecycle sie laufen und warum ein klassischer Script Hook keine LLM-Tokens verbraucht."
+title: "Hooks: Wenn der Harness handelt, ohne das Modell zu fragen"
+description: "Essay: Was Hooks sind, an welchen Stellen im Agent Lifecycle sie laufen und warum ein klassischer Script Hook keine LLM-Tokens verbraucht."
 date: "2026-12-03"
 author: "dome"
 topics:
@@ -14,6 +14,7 @@ tags:
   - Claude Code
   - Codex
   - Tokens
+  - Essay
 featured: false
 draft: false
 language: de
@@ -23,35 +24,26 @@ series:
   order: 2
 ai:
   assisted: true
-  disclosure: "Dieser Beitrag wurde mit KI-Unterstützung aus eigenen Notizen erstellt, formatiert und gegen die aktuelle Dokumentation von Claude Code und Codex geprüft."
+  disclosure: "Dieser Essay wurde mit KI-Unterstützung aus eigenen Notizen erstellt und gegen die aktuelle Dokumentation von Claude Code und Codex geprüft."
   tools:
     - "Claude"
 ---
 
-Hooks sind ereignisgesteuerte Erweiterungen des Agent Harness.
+Ein Skill ist ein Angebot. Das Modell liest eine Beschreibung, entscheidet, ob sie zur Aufgabe passt, und lädt dann die Anleitung. Ob es der Anleitung anschließend Schritt für Schritt folgt, liegt wiederum beim Modell.
 
-Im Gegensatz zu einem Skill muss das Modell nicht erst entscheiden, ob ein konfigurierter Hook relevant ist. Der Harness löst ihn automatisch aus, sobald das entsprechende Lifecycle Event eintritt und die konfigurierten Bedingungen erfüllt sind.
+Hooks funktionieren grundlegend anders. Sie fragen das Modell nicht. Der Harness löst einen Hook automatisch aus, sobald ein bestimmtes Ereignis im Agent Lifecycle eintritt und die konfigurierten Bedingungen erfüllt sind. Das macht Hooks zum vielleicht wichtigsten Werkzeug, um Verlässlichkeit in ein System zu bringen, dessen Kern probabilistisch arbeitet.
 
-Ein Hook kann beispielsweise ein Shell-Skript, ein Python-Programm oder, abhängig vom Harness, ein MCP-Tool ausführen. Claude Code kennt neben Command Hooks unter anderem HTTP-, MCP-Tool-, Prompt- und Agent-Hooks.[^claude-hooks]
+## Was ein Hook ist
 
-Typische Anwendungsfälle sind:
+Technisch ist ein Hook meist unspektakulär: ein Shell-Skript, ein Python-Programm oder, abhängig vom Harness, ein Aufruf eines MCP-Tools. Claude Code kennt neben Command Hooks unter anderem HTTP-, MCP-Tool-, Prompt- und Agent-Hooks.[^claude-hooks] Entscheidend ist nicht die Technik, sondern der Zeitpunkt: Ein Hook läuft genau dann, wenn ein definiertes Ereignis eintritt.
 
-- Automatische Validierung von Benutzeranfragen.
-- Überprüfung von Tool-Parametern.
-- Blockierung unerlaubter Dateiänderungen.
-- Automatisches Formatting nach Codeänderungen.
-- Ausführung von Quality Gates.
-- Persistierung von Session-Daten.
-- Logging und Observability.
-- Wiederherstellung wichtiger Informationen nach Context Compaction.
+Damit eignen sich Hooks für alles, was zuverlässig passieren muss, statt nur passieren zu sollen. Sie können Benutzeranfragen prüfen, bevor sie das Modell erreichen. Sie können Tool-Parameter validieren und unerlaubte Dateiänderungen blockieren. Sie können nach jeder Codeänderung formatieren, vor dem Abschluss ein Quality Gate ausführen, Session-Daten persistieren, Telemetrie senden oder nach einer Kontextkomprimierung wichtige Informationen wiederherstellen.
 
-Hooks werden damit zu einem wichtigen Instrument des **Harness Engineering**.
+All das sind Aufgaben, die man einem Modell zwar beschreiben könnte, deren Ausführung man ihm aber nicht überlassen möchte. Hooks werden damit zu einem zentralen Instrument des **Harness Engineering**.
 
-## An welchen Stellen werden Hooks ausgeführt?
+## Die Momente im Leben eines Agenten
 
-Hooks befinden sich an definierten Stellen innerhalb des Agent Lifecycles. Die verfügbaren Events unterscheiden sich je nach Harness und Version.
-
-### Agent Lifecycle mit Hook Execution Points
+Um zu verstehen, wo Hooks ansetzen, hilft ein Blick auf den Lebenszyklus einer agentischen Session. Er besteht aus Phasen, in denen der Harness arbeitet, und Phasen, in denen das Modell arbeitet. An den Übergängen sitzen die Hooks.
 
 ```text title="Vereinfachter Agent Lifecycle"
 ◆ SessionStart        Session initialisieren, Umgebungsinformationen bereitstellen
@@ -69,9 +61,9 @@ Hooks befinden sich an definierten Stellen innerhalb des Agent Lifecycles. Die v
 ◆ = Hook Event    ohne Markierung = Agent Runtime
 ```
 
-Vereinfachter Ablauf. Tool-Aufrufe und Modellinferenz können sich innerhalb einer Session vielfach wiederholen.
+Das Bild ist vereinfacht. In einer echten Session wiederholen sich Modellinferenz und Tool-Aufrufe oft Dutzende Male, und mit ihnen die Hooks dazwischen.
 
-Weitere wichtige Lifecycle Events sind:
+Neben diesen Grundereignissen gibt es weitere, die für fortgeschrittene Szenarien wichtig sind. Hier zeigt sich auch, dass Harnesses zwar ähnliche Konzepte verfolgen, sich im Detail aber unterscheiden:
 
 | Hook                 | Funktion                                       | Claude Code | Codex |
 | -------------------- | ---------------------------------------------- | ----------- | ----- |
@@ -84,15 +76,13 @@ Weitere wichtige Lifecycle Events sind:
 | `TaskCompleted`      | Abschluss einer Aufgabe                        | Ja          | Nein  |
 | `Interrupt`          | Unterbrechung einer Ausführung                 | Nein        | Ja    |
 
-Stand der Dokumentation im Dezember 2026.[^claude-hooks][^codex-hooks] Codex und Claude Code unterstützen viele dieser Lifecycle Events, aber nicht alle identisch. Claude Code bietet darüber hinaus zahlreiche weitere Events, etwa rund um Konfigurationsänderungen, Worktrees oder Modellwechsel.
+Stand der Dokumentation im Dezember 2026.[^claude-hooks][^codex-hooks] Claude Code bietet darüber hinaus zahlreiche weitere Events, etwa rund um Konfigurationsänderungen, Worktrees oder Modellwechsel. Wer Hooks für mehrere Harnesses schreibt, sollte daher nicht annehmen, dass ein Event überall existiert.
 
-## Verbrauchen Hooks Tokens?
+## Die Ökonomie der Hooks
 
-<KeyTakeaway>
-Ein klassischer Script Hook benötigt für seine eigentliche Ausführung keine LLM-Tokens.
-</KeyTakeaway>
+Eine der interessantesten Eigenschaften von Hooks betrifft ihre Kosten. **Ein klassischer Script Hook benötigt für seine eigentliche Ausführung keine LLM-Tokens.** Er läuft als normales Programm neben dem Modell, nicht in ihm.
 
-Entscheidend ist, ob der Hook selbst ein Modell aufruft oder Informationen an das Context Window zurückgibt.
+Tokens entstehen erst, wenn ein Hook mit dem Modell interagiert: wenn er zusätzlichen Kontext injiziert, eine Fehlermeldung an das Modell zurückgibt, selbst ein Modell zur Bewertung aufruft oder einen weiteren Durchlauf des Agent Loops auslöst.
 
 | Hook-Aktion                             | LLM-Token-Verbrauch                      |
 | --------------------------------------- | ---------------------------------------- |
@@ -108,18 +98,15 @@ Entscheidend ist, ob der Hook selbst ein Modell aufruft oder Informationen an da
 | LLM-basierte Bewertung durchführen      | Ja                                       |
 | Einen weiteren Agent Loop auslösen      | Ja, indirekt                             |
 
-Das macht Hooks für die Token-Optimierung besonders interessant.
+Daraus ergibt sich eine einfache, aber folgenreiche Designentscheidung. Man kann eine Prüfung auf zwei Arten realisieren. Entweder lässt man das Modell die Regeln lesen, den Code betrachten, die Regeln interpretieren und ein Urteil formulieren. Das kostet Input-, Output- und möglicherweise Reasoning-Tokens, und das Urteil bleibt eine Wahrscheinlichkeit. Oder man lässt einen Hook ein Validierungsskript ausführen, das mit einem Exit Code antwortet: erlaubt oder blockiert. Das kostet keine Modellinferenz und liefert jedes Mal dasselbe Ergebnis.
 
-### Beispiel: Validierung durch Skill versus Hook
+Ob eine JSON-Datei syntaktisch korrekt ist, muss niemand ein Sprachmodell fragen. Ein Parser weiß es sicher und sofort. Je mehr solcher Prüfungen aus dem Modell in Hooks wandern, desto günstiger, schneller und verlässlicher wird das Gesamtsystem.
 
-| | LLM-basierte Validierung | Deterministischer Hook |
-| --- | --- | --- |
-| Ablauf | Validierungsregeln laden → Quellcode lesen → Regeln interpretieren → Ergebnis generieren | Lifecycle Event → Validierungsskript → Exit Code → Allow / Block |
-| Kosten | Zusätzliche Input-, Output- und möglicherweise Reasoning-Tokens | Keine zusätzliche Modellinferenz für die Validierung |
+<KeyTakeaway>
+Hooks verlagern Arbeit aus dem probabilistischen Teil des Systems in den deterministischen. Was eindeutig prüfbar ist, gehört in einen Hook, nicht in eine Anweisung an das Modell.
+</KeyTakeaway>
 
-Soll beispielsweise überprüft werden, ob ein Agent eine JSON-Datei syntaktisch korrekt erstellt hat, wäre es ineffizient, dafür erneut das LLM zu verwenden. Ein deterministischer Validator kann diese Aufgabe zuverlässiger und ohne zusätzliche Modellinferenz übernehmen.
-
-Im nächsten Teil geht es darum, wie Skills und Hooks zusammenarbeiten und wie das konkret in Claude Code und Codex aussieht.
+Der nächste Essay zeigt, wie Skills und Hooks zusammenwirken und wie das konkret in Claude Code und Codex aussieht.
 
 [^claude-hooks]: Anthropic, „Hooks reference“, Claude-Code-Dokumentation. https://code.claude.com/docs/en/hooks
 [^codex-hooks]: OpenAI, „Hooks“, Codex-Dokumentation. https://learn.chatgpt.com/docs/hooks

@@ -1,6 +1,6 @@
 ---
-title: "Harness Engineering: Was gehört in AGENTS.md, Skills, Hooks, Tools und Memory?"
-description: "Welche Anforderung in welchen Mechanismus gehört, wie das Gesamtmodell eines Agent Harness aussieht und welche Engineering-Prinzipien dahinterstehen."
+title: "Jede Regel an ihren Ort: Was gehört in AGENTS.md, Skills, Hooks und Tools?"
+description: "Essay: Welche Anforderung in welchen Mechanismus gehört, wie das Gesamtmodell eines Agent Harness aussieht und welche Engineering-Prinzipien dahinterstehen."
 date: "2026-12-03"
 author: "dome"
 topics:
@@ -13,6 +13,7 @@ tags:
   - Agent Skills
   - Hooks
   - Architekturprinzipien
+  - Essay
 featured: false
 draft: false
 language: de
@@ -22,14 +23,18 @@ series:
   order: 5
 ai:
   assisted: true
-  disclosure: "Dieser Beitrag wurde mit KI-Unterstützung aus eigenen Notizen erstellt, formatiert und gegen die aktuelle Dokumentation von Claude Code und Codex geprüft."
+  disclosure: "Dieser Essay wurde mit KI-Unterstützung aus eigenen Notizen erstellt und gegen die aktuelle Dokumentation von Claude Code und Codex geprüft."
   tools:
     - "Claude"
 ---
 
-Nach Skills, Hooks, Compaction und Caching bleibt die wichtigste praktische Frage: Welche Anforderung gehört in welchen Mechanismus? Aus meiner Sicht ist das eine der zentralen Fragen beim Harness Engineering.
+Nach Skills, Hooks, Compaction und Caching bleibt eine Frage, die einfacher klingt, als sie ist: Welche Anforderung gehört in welchen Mechanismus?
 
-## Was gehört in AGENTS.md, Skills, Hooks, Tools und Memory?
+In vielen Projekten wird diese Frage nie ausdrücklich gestellt. Regeln wandern dorthin, wo gerade Platz ist. Eine Formatierungsvorgabe landet in der `AGENTS.md`, obwohl ein Formatter sie zuverlässig durchsetzen könnte. Eine Sicherheitsregel steht im System Prompt, obwohl sie eine Berechtigung sein müsste. Eine Arbeitsanleitung wird in die Projekt-Instruktionen kopiert und belegt dort bei jeder Session Kontext, obwohl sie nur bei einer von zwanzig Aufgaben gebraucht wird. Aus meiner Sicht ist die bewusste Zuordnung eine der zentralen Fähigkeiten im Harness Engineering.
+
+## Eine Landkarte der Zuständigkeiten
+
+Die folgende Zuordnung folgt einer einfachen Logik: Was immer gilt, gehört in die Instruktionen. Was fachliches Vorgehen beschreibt, gehört in einen Skill. Was zuverlässig passieren muss, gehört in einen Hook oder eine Pipeline. Was verbindlich verboten ist, gehört in das Berechtigungsmodell.
 
 | Anforderung                          | Richtiger Mechanismus     |
 | ------------------------------------ | ------------------------- |
@@ -56,9 +61,9 @@ Nach Skills, Hooks, Compaction und Caching bleibt die wichtigste praktische Frag
 Eine Information sollte nicht ohne Not gleichzeitig in `AGENTS.md`, einer `SKILL.md`, einem System Prompt und einem Hook hinterlegt werden. Das führt zu redundanten Instruktionen, höherem Token-Verbrauch und potenziell widersprüchlichem Verhalten.
 </Warning>
 
-## Beispiel: Native Konfiguration statt eigener Runtime
+## Ein Gedankenexperiment: Native Konfiguration statt eigener Runtime
 
-Wer Teams eine einheitliche Arbeitsweise mit Coding Agents geben möchte, braucht dafür nicht zwingend eine zusätzliche CLI oder eine dauerhaft laufende Zusatzanwendung. Stattdessen lassen sich die nativen Mechanismen der jeweiligen Coding Agents gezielt konfigurieren. Hooks erweitern dieses Konzept, ohne eine eigene Runtime einzuführen.
+Wie würde man diese Prinzipien in einer Organisation umsetzen, die mehrere Coding Agents einsetzt? Wer Teams eine einheitliche Arbeitsweise mit Coding Agents geben möchte, braucht dafür nicht zwingend eine zusätzliche CLI oder eine dauerhaft laufende Zusatzanwendung. Stattdessen lassen sich die nativen Mechanismen der jeweiligen Coding Agents gezielt konfigurieren. Hooks erweitern dieses Konzept, ohne eine eigene Runtime einzuführen.
 
 ```text title="Zielarchitektur ohne zusätzliche Runtime"
 Installation / Update
@@ -93,9 +98,9 @@ Ich würde allerdings nicht sämtliche Hooks standardmäßig aktivieren. Wenn da
 
 Bestehende Unternehmensvorgaben, Sandbox-Einstellungen, Approval Policies, Netzwerkeinstellungen und Secret-Konfigurationen sollten dabei unangetastet bleiben.
 
-## Das vollständige Agentic Execution Model
+## Das Gesamtbild
 
-Wenn man alle bisher besprochenen Konzepte zusammenführt, ergibt sich folgendes Modell.
+Tritt man einen Schritt zurück, fügen sich die Mechanismen dieser Serie zu einem Gesamtmodell. Skills und Instruktionen speisen die Context Engine, Hooks bilden eine eigene Lifecycle-Schicht, und all das umgibt ein Modell, das selbst nur einen kleinen Teil des Systems ausmacht.
 
 ```text title="Agentic Harness – Gesamtsystem"
 User / IDE / Client
@@ -127,9 +132,9 @@ Cross-cutting Concerns:
   Observability · Token Accounting · Cost Management · Evaluation · Security · Governance
 ```
 
-## Die entscheidenden Engineering-Prinzipien
+## Zwölf Prinzipien
 
-Für einen effizienten, produktionsorientierten Agent Harness würde ich folgende Verteilung anstreben:
+Verdichtet man die Erkenntnisse dieser Serie, ergibt sich für jeden Mechanismus ein Leitsatz. Für einen effizienten, produktionsorientierten Agent Harness würde ich folgende Verteilung anstreben:
 
 | Mechanismus   | Designprinzip                            |
 | ------------- | ---------------------------------------- |
@@ -152,7 +157,7 @@ Das Ziel besteht darin, möglichst viel deterministische Arbeit aus dem LLM hera
 Skills vermitteln Wissen und Vorgehensweisen. Hooks automatisieren Lifecycle-Aktionen. Tools führen Operationen aus. Memory bewahrt Informationen. Die Context Engine entscheidet, welche Informationen das Modell benötigt. Der Harness koordiniert das Gesamtsystem.
 </KeyTakeaway>
 
-Damit wird auch deutlich, warum Harness Engineering wesentlich mehr ist als Prompt Engineering.
+Damit wird auch deutlich, warum Harness Engineering wesentlich mehr ist als Prompt Engineering. Prompt Engineering fragt, wie man dem Modell etwas am besten sagt. Harness Engineering fragt, was man dem Modell überhaupt sagen muss und was man besser gar nicht erst ihm überlässt.
 
 ## Weiterführende technische Dokumentation
 
