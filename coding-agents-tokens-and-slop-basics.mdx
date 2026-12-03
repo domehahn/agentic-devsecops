@@ -26,8 +26,6 @@ ai:
     - "Claude"
 ---
 
-*This article is also available in [German](/blog/coding-agents-tokens-und-slop-grundlagen).*
-
 At first glance, Claude Code, Codex, GitHub Copilot and Google Antigravity look very different. One is a terminal tool, another an IDE, the third is built into GitHub itself. Under the surface, however, they work to the same pattern: on every model call a harness assembles a context, the model decides on the next step, tools carry it out, and the results flow into the next context.
 
 This series shows how to configure the four tools so that they use fewer tokens and produce less **slop**, meaning results that look plausible but are unnecessary, unchecked or simply wrong. This first part describes the levers they share. The following parts go through each tool in turn.
