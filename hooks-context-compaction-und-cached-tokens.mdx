@@ -1,6 +1,6 @@
 ---
 title: "Das Gedächtnis langer Sessions: Hooks, Compaction und Cached Tokens"
-description: "Essay: Wie Hooks wichtige Informationen über Context Compaction hinweg erhalten und warum schlecht gebaute Hooks Prompt Caching und Token-Budget ruinieren."
+description: "Wie Hooks wichtige Informationen über Context Compaction hinweg erhalten und warum schlecht gebaute Hooks Prompt Caching und Token-Budget ruinieren."
 date: "2026-12-03"
 author: "dome"
 topics:
@@ -13,7 +13,6 @@ tags:
   - Prompt Caching
   - Tokens
   - Context Engineering
-  - Essay
 featured: false
 draft: false
 language: de
@@ -23,14 +22,16 @@ series:
   order: 4
 ai:
   assisted: true
-  disclosure: "Dieser Essay wurde mit KI-Unterstützung aus eigenen Notizen erstellt und gegen die aktuelle Dokumentation von Claude Code und Codex geprüft."
+  disclosure: "Dieser Beitrag wurde mit KI-Unterstützung aus eigenen Notizen erstellt und gegen die aktuelle Dokumentation von Claude Code und Codex geprüft."
   tools:
     - "Claude"
 ---
 
+*Diesen Beitrag gibt es auch auf [Englisch](/blog/hooks-context-compaction-and-cached-tokens).*
+
 Kurze Sessions verzeihen vieles. Ein Agent, der in zehn Minuten eine Funktion schreibt, kommt selten an die Grenzen seines Kontexts, und ob ein Hook ein paar hundert Tokens zu viel injiziert, fällt kaum ins Gewicht.
 
-Lange Sessions dagegen machen jede Nachlässigkeit sichtbar. Nach Stunden der Arbeit ist der Kontext voll mit Tool-Ergebnissen, Testausgaben und verworfenen Ansätzen. Irgendwann muss der Harness verdichten, und genau dann zeigt sich, ob die wichtigen Dinge den Prozess überleben. Dieser Essay betrachtet zwei Kräfte, die in solchen Sessions wirken, und die Rolle, die Hooks dabei spielen: Context Compaction und Prompt Caching.
+Lange Sessions dagegen machen jede Nachlässigkeit sichtbar. Nach Stunden der Arbeit ist der Kontext voll mit Tool-Ergebnissen, Testausgaben und verworfenen Ansätzen. Irgendwann muss der Harness verdichten, und genau dann zeigt sich, ob die wichtigen Dinge den Prozess überleben. Dieser Beitrag betrachtet zwei Kräfte, die in solchen Sessions wirken, und die Rolle, die Hooks dabei spielen: Context Compaction und Prompt Caching.
 
 ## Vergessen als Notwendigkeit
 
@@ -66,7 +67,7 @@ Der Hook muss dabei nicht den gesamten Gesprächsverlauf erneut an das Modell ü
 
 ## Die stille Kraft des Cachings
 
-Die zweite Kraft wirkt unauffälliger. Viele Modellanbieter können den Anfang eines Prompts wiederverwenden, wenn er zwischen zwei Aufrufen identisch bleibt. Das senkt Kosten und Latenz erheblich, setzt aber voraus, dass der Harness den Kontext stabil aufbaut. Hooks können sich darauf sowohl positiv als auch negativ auf [Prompt Caching](/blog/cached-tokens-und-token-effizienz) auswirken.
+Die zweite Kraft wirkt unauffälliger. Viele Modellanbieter können den Anfang eines Prompts wiederverwenden, wenn er zwischen zwei Aufrufen identisch bleibt. Das senkt Kosten und Latenz erheblich, setzt aber voraus, dass der Harness den Kontext stabil aufbaut. Hooks können sich sowohl positiv als auch negativ auf [Prompt Caching](/blog/cached-tokens-und-token-effizienz) auswirken.
 
 | Hook-Verhalten                          | Cache-Auswirkung                         |
 | --------------------------------------- | ---------------------------------------- |
@@ -122,7 +123,7 @@ Das Gegenmodell ist ein Hook, der schweigt, solange alles in Ordnung ist. Bei er
 
 Hinter diesem Satz steckt eine allgemeinere Haltung: Der Kontext gehört dem Modell und der Aufgabe, nicht der Infrastruktur. Ein Hook, der sich nur meldet, wenn er etwas Wichtiges zu sagen hat, respektiert diese Grenze.
 
-Der letzte Essay der Serie stellt die Frage, welche Anforderung in welchen Mechanismus gehört, und um die Engineering-Prinzipien eines produktionsorientierten Agent Harness.
+Der letzte Beitrag der Serie geht der Frage nach, welche Anforderung in welchen Mechanismus gehört, und widmet sich den Engineering-Prinzipien eines produktionsorientierten Agent Harness.
 
 [^claude-hooks]: Anthropic, „Hooks reference“, Claude-Code-Dokumentation. https://code.claude.com/docs/en/hooks
 [^codex-hooks]: OpenAI, „Hooks“, Codex-Dokumentation. https://learn.chatgpt.com/docs/hooks

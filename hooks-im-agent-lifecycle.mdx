@@ -1,6 +1,6 @@
 ---
 title: "Hooks: Wenn der Harness handelt, ohne das Modell zu fragen"
-description: "Essay: Was Hooks sind, an welchen Stellen im Agent Lifecycle sie laufen und warum ein klassischer Script Hook keine LLM-Tokens verbraucht."
+description: "Was Hooks sind, an welchen Stellen im Agent Lifecycle sie laufen und warum ein klassischer Script Hook keine LLM-Tokens verbraucht."
 date: "2026-12-03"
 author: "dome"
 topics:
@@ -14,7 +14,6 @@ tags:
   - Claude Code
   - Codex
   - Tokens
-  - Essay
 featured: false
 draft: false
 language: de
@@ -24,10 +23,12 @@ series:
   order: 2
 ai:
   assisted: true
-  disclosure: "Dieser Essay wurde mit KI-Unterstützung aus eigenen Notizen erstellt und gegen die aktuelle Dokumentation von Claude Code und Codex geprüft."
+  disclosure: "Dieser Beitrag wurde mit KI-Unterstützung aus eigenen Notizen erstellt und gegen die aktuelle Dokumentation von Claude Code und Codex geprüft."
   tools:
     - "Claude"
 ---
+
+*Diesen Beitrag gibt es auch auf [Englisch](/blog/hooks-in-the-agent-lifecycle).*
 
 Ein Skill ist ein Angebot. Das Modell liest eine Beschreibung, entscheidet, ob sie zur Aufgabe passt, und lädt dann die Anleitung. Ob es der Anleitung anschließend Schritt für Schritt folgt, liegt wiederum beim Modell.
 
@@ -106,7 +107,7 @@ Ob eine JSON-Datei syntaktisch korrekt ist, muss niemand ein Sprachmodell fragen
 Hooks verlagern Arbeit aus dem probabilistischen Teil des Systems in den deterministischen. Was eindeutig prüfbar ist, gehört in einen Hook, nicht in eine Anweisung an das Modell.
 </KeyTakeaway>
 
-Der nächste Essay zeigt, wie Skills und Hooks zusammenwirken und wie das konkret in Claude Code und Codex aussieht.
+Der nächste Beitrag zeigt, wie Skills und Hooks zusammenwirken und wie das konkret in Claude Code und Codex aussieht.
 
 [^claude-hooks]: Anthropic, „Hooks reference“, Claude-Code-Dokumentation. https://code.claude.com/docs/en/hooks
 [^codex-hooks]: OpenAI, „Hooks“, Codex-Dokumentation. https://learn.chatgpt.com/docs/hooks

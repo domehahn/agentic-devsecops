@@ -1,0 +1,104 @@
+---
+title: "Agent Skills and Progressive Disclosure"
+description: "How agent skills provide knowledge in modules, why they are loaded in stages and why they are part of the supply chain."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - developer-experience
+  - security
+tags:
+  - Agent Skills
+  - Progressive Disclosure
+  - SKILL.md
+  - Supply Chain
+featured: false
+draft: false
+language: en
+series:
+  slug: agentic-ai-architecture
+  title: "Agentic AI – From Generative Intelligence to Autonomous Software Systems"
+  order: 8
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a series that was split into individual articles from the author's own German text and formatted with AI assistance. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/agent-skills-und-progressive-disclosure).*
+
+<Note>
+This series is a technical synthesis of the article series *0s & 1s – All About Software* (2026), extended with cached tokens, enterprise architecture and DevSecOps aspects.
+</Note>
+
+Agent skills provide reusable instructions, resources and, where needed, executable programs that let an agent handle specialised tasks.
+
+A skill can, for example, describe how to carry out a security review, which quality requirements a software implementation has to meet or how certain documents are to be created.
+
+A typical skill structure follows this layout:
+
+```
+security-review/
+├── SKILL.md
+├── references/
+│   ├── threat-modeling.md
+│   ├── authorization.md
+│   └── security-controls.md
+├── scripts/
+│   └── validate-findings.py
+└── assets/
+    └── report-template.md
+```
+
+The `SKILL.md` file contains metadata and the central instructions.
+
+```
+---
+name: security-review
+description: >
+  Review application changes for security vulnerabilities,
+  authorization weaknesses and trust-boundary violations.
+---
+
+# Security Review
+
+1. Identify the affected trust boundaries.
+2. Review authentication and authorization.
+3. Validate input handling.
+4. Collect reproducible evidence.
+5. Run the deterministic validation script.
+6. Report verified findings.
+```
+
+The main advantage of this structure is progressive disclosure.
+
+### Progressive skill loading
+
+| Level | What is loaded | Trigger |
+| --- | --- | --- |
+| Level 1 – Metadata | Name and description for skill discovery | Always |
+| Level 2 – Instructions | Full `SKILL.md` | Skill is relevant |
+| Level 3 – Resources | Selective access to references, scripts and assets | Additional information needed |
+
+The amount of information grows from level to level, but is only brought into the context when needed.
+
+Instead of embedding all skills in full in the system prompt, a supporting harness can initially provide only their names and descriptions.
+
+Only when a skill is relevant to the current task are its full instructions loaded. Additional references and resources are in turn retrieved only when needed.
+
+This principle reduces unnecessary token consumption and improves maintainability.
+
+Skills do not, however, guarantee deterministic execution. A skill is first and foremost a source of information for a probabilistic model.
+
+Operations whose result must be unambiguous and reproducible should therefore be implemented as executable programs. Calculations, schema validation, policy enforcement, secret scanning and similar checks do not belong solely in natural-language instructions.
+
+From a security perspective, skills are also a supply chain component. Manipulated instructions or embedded scripts can influence an agent's behaviour and trigger actions within its permissions.
+
+Skills should therefore be versioned, reviewed, checked for unwanted capabilities and run under restrictive runtime conditions.
+
+
+## Sources and further reading
+
+- 0s & 1s – All About Software, Part 6: [Agent Skills](https://medium.com/@0s.and.1s/ai-agents-06-agent-skills-66201fd6b3e3)
+- [Agent Skills](https://agentskills.io/)

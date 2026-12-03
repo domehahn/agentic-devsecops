@@ -1,0 +1,83 @@
+---
+title: "Control Outside the Model: The Harness as a Security Boundary"
+description: "Why an agent cannot be a security boundary, why the runtime decides on permitted actions and why prompts cannot replace permissions."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - security
+  - agentic-engineering
+  - devsecops
+tags:
+  - Agent Harness
+  - Security
+  - Least Privilege
+  - Human-in-the-Loop
+  - Hooks
+featured: false
+draft: false
+language: en
+series:
+  slug: the-agent-harness
+  title: "The Agent Harness – The Underestimated Half of Agentic Systems"
+  order: 2
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a German original that was written with AI assistance based on the author's own notes and earlier posts on this blog. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/agent-harness-kontrolle-ausserhalb-des-modells).*
+
+There is one sentence that sums up the security architecture of agentic systems almost completely: **the model proposes an action. The runtime decides whether and how it may be executed.**
+
+The sentence sounds obvious. In practice, it is violated surprisingly often. Whenever a security requirement exists only in the system prompt, whenever a role such as "read-only reviewer" is described only as text, or whenever an agent sees credentials in its context, the decision about permitted actions has been silently delegated to the model. This article explains why that cannot work and why the harness is the only place where control is reliably effective.
+
+## A model cannot be both actor and guard
+
+An LLM processes everything in its context as input. It does not reliably distinguish between instructions from the operator, wishes of the user and text that happens to appear in a web page, an email or a tool response. This is exactly what [indirect prompt injection](/blog/security-and-governance-of-agentic-systems) relies on: a document contains an instruction, and the model follows it because, to the model, it looks no different from any other.
+
+This leads to a structural problem. If the same model that can be influenced by manipulated content also decides whether an action is permitted, the manipulation can override the check along with everything else. A guard that can be deceived by the same source as the actor is no guard.
+
+This does not mean prompts are worthless. Role descriptions, constraints and guardrail models measurably change an agent's behaviour and reduce risk. But they remain probabilities. A security boundary, on the other hand, must hold even when the model is wrong or deceived.
+
+## The boundary runs where actions are executed
+
+The good news is that an agent cannot do anything without the harness. Every file change, every network call and every database query passes through a component that is programmed deterministically. At this point, control can be enforced regardless of what the model believes or proposes.
+
+In the harness, this means concretely:
+
+- **Permissions** are granted technically, not described. A tool that is only supposed to read order information gets read-only credentials and no general database access.
+- **Tools** are cut narrowly to the domain. Instead of a generic shell, there are functions with clear interfaces and validated parameters.
+- **Secrets** stay outside the context. The tool obtains its credentials from a secret store; the model only sees the functional capability.
+- **Hooks** check tool calls before they are executed and can block them. In Claude Code, for example, a `PreToolUse` hook with exit code 2 stops the call, and its reason is returned to the model.[^claude-hooks]
+- **Sandboxing and egress control** limit the damage when all other layers fail.
+
+None of these measures requires the model to cooperate. That is where their value lies.
+
+## Approvals must be bound to specific actions
+
+Human-in-the-loop is often seen as the ultimate safeguard. A human looks at what the agent is about to do and approves it. But here, too, the implementation in the harness decides whether the control works.
+
+An approval is only worth as much as its binding to a specific action with specific parameters. A blanket permission for "all deployments in this session" shifts responsibility without exercising it. Likewise, the harness must ensure that an approved action is not changed afterwards: whoever approves a command with a certain target environment must not find that a different target was substituted between approval and execution.
+
+This is not theoretical hair-splitting. The more an agent does on its own, the more often people are asked for approvals, and the greater the temptation to grant them routinely. A good harness therefore makes approvals rare, precise and well-justified rather than frequent and vague.
+
+## Trust in extensions is also a harness task
+
+Modern harnesses can be extended: with MCP servers, skills, hooks and plugins. Each of these extensions can change an agent's behaviour and trigger actions within its permissions. This makes them part of the software supply chain.
+
+It is interesting that harness vendors are increasingly building this insight into their products. Codex, for example, only runs unmanaged hooks after they have been reviewed and marked as trusted, and binds this trust to a hash. If a hook changes, it has to be reviewed again.[^codex-hooks] This is the same principle we know from signed artefacts and dependency pinning, applied to an agent's extensions.
+
+## Defense in depth instead of one perfect layer
+
+No single measure is complete. A hook that checks file paths can be bypassed via symlinks or shell commands if it is not built carefully. A sandbox does not protect against data exfiltration if egress is open. An approval does not help if the human does not recognise its implications.
+
+The consequence is the same as in any other security architecture: several independent layers, none of which has to be perfect on its own. The difference from classic software is that one of these layers, the model, must on principle not be considered trustworthy. It is a powerful but influenceable actor within the architecture, not its foundation.
+
+<KeyTakeaway>
+Security in agentic systems is not negotiated in the prompt, but enforced in the harness. Everything that must hold even when the model is wrong belongs outside the model.
+</KeyTakeaway>
+
+[^claude-hooks]: Anthropic, "Hooks reference", Claude Code documentation. https://code.claude.com/docs/en/hooks
+[^codex-hooks]: OpenAI, "Hooks", Codex documentation. https://learn.chatgpt.com/docs/hooks

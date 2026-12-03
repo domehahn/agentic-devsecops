@@ -1,0 +1,101 @@
+---
+title: "The Anatomy of an AI Agent and the Agent Loop"
+description: "Identity, responsibility, knowledge and actions of an agent, and why the agent loop needs stop conditions and budgets."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - software-architecture
+tags:
+  - AI Agents
+  - Agent Loop
+  - Tool Calling
+  - Least Privilege
+featured: false
+draft: false
+language: en
+series:
+  slug: agentic-ai-architecture
+  title: "Agentic AI – From Generative Intelligence to Autonomous Software Systems"
+  order: 2
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a series that was split into individual articles from the author's own German text and formatted with AI assistance. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/anatomie-eines-ai-agents-und-agent-loop).*
+
+<Note>
+This series is a technical synthesis of the article series *0s & 1s – All About Software* (2026), extended with cached tokens, enterprise architecture and DevSecOps aspects.
+</Note>
+
+## The anatomy of an AI agent
+
+An AI agent consists of several functional components that together define its ability to act.
+
+### Agent identity and responsibility
+
+An agent's identity describes its functional role within a system. It typically includes a name, a goal, an area of responsibility and domain-specific instructions.
+
+Such a definition can, for example, be declarative:
+
+```
+agent:
+  name: security-reviewer
+
+  role: Application Security Engineer
+
+  goal: Identify and validate security vulnerabilities
+
+  responsibilities:
+    - Analyze source code
+    - Evaluate trust boundaries
+    - Identify authorization weaknesses
+    - Validate remediation measures
+
+  constraints:
+    - No production modifications
+    - Read-only repository access
+    - Evidence-based findings
+```
+
+The definition alone, however, does not create a technically enforced security boundary. Role descriptions and constraints in the prompt influence the model's behaviour, but they have to be backed by permissions inside the runtime.
+
+While the identity describes which role an agent takes on, the responsibility defines its concrete task, the expected results and the criteria for successful execution.
+
+### Agent knowledge
+
+For an agent to make well-founded decisions, it needs suitable sources of knowledge. Besides the knowledge acquired during model training, these include skills, relational and non-relational databases, document collections, APIs, knowledge graphs and retrieval-augmented generation systems.
+
+External knowledge sources make it possible to provide information that was not part of the original model training.
+
+A production agent should retrieve knowledge as needed instead of loading all available information into the context window up front.
+
+### Agent actions
+
+The actual ability to act comes from tools. An agent can, for example, read and edit files, analyse source code, run tests, query databases, create tickets or call external services.
+
+The LLM usually does not carry out these actions itself. It produces a structured description of the desired action, which the agent harness then validates and executes.
+
+This creates an important architectural separation:
+
+**The model proposes an action. The runtime decides whether and how it may be executed.**
+
+## The agent loop as the central execution mechanism
+
+Agentic systems often work iteratively. Unlike a simple chat request, execution does not necessarily end after a single model response.
+
+The agent analyses the given goal, creates a plan or decides on a next step, selects a suitable tool and processes its output. It then evaluates whether the goal has been reached or further iterations are needed.
+
+A coding agent might, for example, run a test after implementing a function, detect an error, revise the implementation and run the test again.
+
+This iterative feedback is the foundation of agentic problem solving. At the same time, it introduces new risks: an agent can get stuck in loops, repeat the same actions, build up unnecessarily large contexts or keep working with faulty intermediate results.
+
+Production agent loops therefore need explicit stop conditions, iteration limits, token budgets, timeout mechanisms and verifiable success criteria.
+
+
+## Sources and further reading
+
+- 0s & 1s – All About Software, Part 1: AI Agents: What are AI Agents?

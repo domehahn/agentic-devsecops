@@ -1,0 +1,170 @@
+---
+title: "Every Rule in Its Place: What Belongs in AGENTS.md, Skills, Hooks and Tools?"
+description: "Which requirement belongs in which mechanism, what the overall model of an agent harness looks like and which engineering principles lie behind it."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - software-architecture
+  - developer-experience
+tags:
+  - Harness Engineering
+  - AGENTS.md
+  - Agent Skills
+  - Hooks
+  - Architecture Principles
+featured: false
+draft: false
+language: en
+series:
+  slug: skills-hooks-and-harness-engineering
+  title: "Skills, Hooks and Harness Engineering"
+  order: 5
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a German original that was written with AI assistance from the author's own notes and checked against the current Claude Code and Codex documentation. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/harness-engineering-was-gehoert-wohin).*
+
+After skills, hooks, compaction and caching, one question remains that sounds simpler than it is: which requirement belongs in which mechanism?
+
+In many projects, this question is never asked explicitly. Rules end up wherever there happens to be room. A formatting guideline lands in `AGENTS.md`, even though a formatter could enforce it reliably. A security rule sits in the system prompt, even though it should be a permission. A set of working instructions is copied into the project instructions and takes up context there in every session, even though it is only needed for one task in twenty. In my view, deliberate assignment is one of the central skills in harness engineering.
+
+## A map of responsibilities
+
+The following assignment follows a simple logic: whatever always applies belongs in the instructions. Whatever describes a domain procedure belongs in a skill. Whatever must happen reliably belongs in a hook or a pipeline. Whatever is strictly forbidden belongs in the permission model.
+
+| Requirement                          | Right mechanism           |
+| ------------------------------------ | ------------------------- |
+| General communication rules          | `AGENTS.md` / `CLAUDE.md` |
+| Project-wide architecture guidelines | Project instructions      |
+| Carrying out a security review       | Skill                     |
+| Approach to refactoring              | Skill                     |
+| Domain implementation strategy       | Skill                     |
+| Ban on certain file operations       | Permissions / hook        |
+| Mandatory access control             | Security runtime          |
+| Automatic formatting                 | Hook                      |
+| JSON schema validation               | Script / hook             |
+| Complex deterministic calculation    | Script / tool             |
+| GitLab integration                   | Tool / MCP                |
+| Database access                      | Tool / MCP                |
+| Persisting decisions                 | State / memory            |
+| Semantic knowledge search            | RAG                       |
+| Independent parallel analysis        | Subagent                  |
+| Mandatory quality gate               | Hook / CI/CD              |
+| End-to-end telemetry                 | Harness instrumentation   |
+| Shared distribution                  | Plugin                    |
+
+<Warning>
+A piece of information should not, without good reason, be stored in `AGENTS.md`, a `SKILL.md`, a system prompt and a hook at the same time. This leads to redundant instructions, higher token consumption and potentially contradictory behaviour.
+</Warning>
+
+## A thought experiment: native configuration instead of a custom runtime
+
+How would you put these principles into practice in an organisation that uses several coding agents? If you want to give teams a consistent way of working with coding agents, you do not necessarily need an additional CLI or a permanently running add-on application. Instead, the native mechanisms of each coding agent can be configured deliberately. Hooks extend this concept without introducing a runtime of their own.
+
+```text title="Target architecture without an additional runtime"
+Installation / Update
+  Installs native configurations, skills and optional hooks
+        │
+        ├──► Codex          AGENTS.md · SKILL.md · hooks.json · hook scripts
+        └──► Claude Code    CLAUDE.md · SKILL.md · settings.json · hook scripts
+                 │
+                 ▼
+Native Agent Harness
+  Skill Discovery · Progressive Disclosure · Hook Execution
+  Context Management · Prompt Caching · Session Persistence
+```
+
+The installed hook scripts are run event-driven by the native harness.
+
+### Which hooks would actually make sense?
+
+| Hook               | Purpose                                 | Priority |
+| ------------------ | --------------------------------------- | -------- |
+| `SessionStart`     | Lean initialisation                     | Medium   |
+| `UserPromptSubmit` | Optional secret detection               | High     |
+| `PreToolUse`       | Checking critical operations            | High     |
+| `PostToolUse`      | Selective deterministic validation      | High     |
+| `PreCompact`       | Preserving important decisions          | High     |
+| `PostCompact`      | Selective context restoration           | High     |
+| `SubagentStop`     | Validating delegated results            | Medium   |
+| `Stop`             | Completion and evidence check           | High     |
+| `SessionEnd`       | Cleanup and optional telemetry          | Low      |
+
+I would not, however, enable all hooks by default. If the goal is more efficient collaboration with coding agents, too many hooks can have the opposite effect.
+
+Existing company guidelines, sandbox settings, approval policies, network settings and secret configurations should remain untouched.
+
+## The big picture
+
+Stepping back, the mechanisms of this series fit together into an overall model. Skills and instructions feed the context engine, hooks form a lifecycle layer of their own, and all of this surrounds a model that itself makes up only a small part of the system.
+
+```text title="Agentic harness – overall system"
+User / IDE / Client
+  ACP / API / CLI
+        │
+        ▼
+┌─ Agent Harness ─────────────────────────────────────────────────────┐
+│ Orchestration Engine    Agent Loop · Planner · Subagents · Checkpoints
+│ Lifecycle Hook Engine   Session · Prompt · Tool · Compaction Hooks
+│ Context Engine          System Prompt · AGENTS.md · Skill Metadata
+│                         Active Skills · Conversation History · Memory Retrieval
+│ Storage Engine          Session Store · Workflow State · Knowledge
+│                         Long-term Memory · Skill Files · Tool Artifacts
+└─────────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+LLM / Inference Engine
+  Context Window (logical input) · KV cache (inference optimisation)
+        │
+        ▼
+Security & Policy Enforcement
+  Authorization · Sandbox · Approval · Egress Control
+        │
+        ▼
+Execution Layer
+  Tools · MCP · A2A · Scripts · APIs · Computer Use
+
+Cross-cutting concerns:
+  Observability · Token Accounting · Cost Management · Evaluation · Security · Governance
+```
+
+## Twelve principles
+
+Condensing the insights of this series yields one guiding principle for each mechanism. For an efficient, production-oriented agent harness, I would aim for the following distribution:
+
+| Mechanism     | Design principle                         |
+| ------------- | ---------------------------------------- |
+| Instructions  | Always loaded, minimal                   |
+| Skills        | Lazy loaded, task-specific               |
+| References    | Loaded on demand                         |
+| Scripts       | Executed, not interpreted unnecessarily  |
+| Hooks         | Event-driven, narrowly scoped            |
+| Tools         | Explicit interfaces, bounded permissions |
+| Memory        | Selective retrieval                      |
+| State         | Explicit persistence                     |
+| Context       | Budget-aware assembly                    |
+| Cache         | Stable prefixes, incremental history     |
+| Security      | Enforced outside the model               |
+| Observability | Instrumented, minimized, measurable      |
+
+The goal is to take as much deterministic work as possible out of the LLM without restricting its ability to solve problems adaptively.
+
+<KeyTakeaway>
+Skills convey knowledge and procedures. Hooks automate lifecycle actions. Tools carry out operations. Memory preserves information. The context engine decides which information the model needs. The harness coordinates the overall system.
+</KeyTakeaway>
+
+This also makes clear why harness engineering is much more than prompt engineering. Prompt engineering asks how best to tell the model something. Harness engineering asks what you need to tell the model at all, and what you are better off never leaving to it.
+
+## Further technical documentation
+
+- [Agent Skills Specification](https://agentskills.io/specification)
+- [Claude Code – Skills](https://code.claude.com/docs/en/skills)
+- [Claude Code – Hooks Reference](https://code.claude.com/docs/en/hooks)
+- [Codex – Skills](https://learn.chatgpt.com/docs/build-skills)
+- [Codex – Hooks](https://learn.chatgpt.com/docs/hooks)
+- [OpenAI – Testing Agent Skills Systematically](https://developers.openai.com/blog/eval-skills)

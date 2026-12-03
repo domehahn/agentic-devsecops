@@ -1,0 +1,102 @@
+---
+title: "The Double Challenge of Scaling"
+description: "Infrastructure scaling and internal agentic scaling, single versus multi-agent, and vertical versus horizontal decomposition."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - platform-engineering
+  - agentic-engineering
+  - software-architecture
+tags:
+  - Scaling
+  - Multi-Agent
+  - Inference
+  - Subagents
+featured: false
+draft: false
+language: en
+series:
+  slug: agentic-ai-architecture
+  title: "Agentic AI – From Generative Intelligence to Autonomous Software Systems"
+  order: 10
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a series that was split into individual articles from the author's own German text and formatted with AI assistance. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/skalierung-agentischer-systeme).*
+
+<Note>
+This series is a technical synthesis of the article series *0s & 1s – All About Software* (2026), extended with cached tokens, enterprise architecture and DevSecOps aspects.
+</Note>
+
+Agentic systems have to be scaled on two different levels.
+
+The first level concerns the classic software infrastructure. The second concerns the internal agentic execution environment.
+
+## Infrastructure scaling
+
+External scaling covers well-known measures from cloud engineering, DevOps and distributed systems.
+
+These include containerisation, horizontal scaling, load balancing, database scaling, message queues, autoscaling, inference servers and resource management.
+
+Self-hosted LLMs add GPU scheduling, VRAM management, model parallelism and the management of internal inference caches.
+
+A generic Redis cache is not automatically the same as the transformer-internal KV cache.
+
+## Internal agentic scaling
+
+Internal scaling, by contrast, concerns the number and complexity of agentic decisions.
+
+A single user request can generate numerous model calls, tool calls, delegations, validations and retry cycles.
+
+The scaling of an agent system therefore cannot be judged solely by incoming HTTP requests. Two user requests of comparable input size can cause completely different resource consumption.
+
+The runtime has to control agent loops, context growth, parallel subagents, inter-agent communication, error cascades and human-in-the-loop interruptions in particular.
+
+## Single agent versus multi-agent
+
+A single-agent system handles a task within one primary agentic execution environment.
+
+A multi-agent system distributes responsibilities across specialised agents.
+
+| | Context | Coordination |
+| --- | --- | --- |
+| **Single agent** | Shared context | Low coordination effort |
+| **Multi-agent** | Specialised contexts | Additional communication effort |
+
+Specialising individual agents can lead to more focused contexts and more controllable responsibilities. Independent tasks can also be processed in parallel.
+
+However, additional costs arise for coordination, context handovers and model calls.
+
+Multi-agent systems are therefore not inherently more efficient than single-agent systems. Tightly interconnected tasks in particular can benefit from a shared context, while splitting them up can lead to information loss and repeated analysis.
+
+The number of agents should be derived from the actual requirements for task decomposition, isolation, parallelisation and responsibilities.
+
+## Vertical and horizontal agent decomposition
+
+The article series uses vertical and horizontal growth to describe different topologies of agentic collaboration.
+
+Here, vertical decomposition means delegating to subordinate specialised agents. Horizontal decomposition means distributing a task across several process stages or peer agents.
+
+### Vertical and horizontal agent topologies
+
+```text
+Vertical delegation                  Horizontal decomposition
+
+      Lead Agent                     Agent A ──► Agent B ──► Agent C
+      ├── Subagent 1                 (process stages or peer agents)
+      └── Subagent 2
+          └── Subagent 2a
+```
+
+Vertical delegation is particularly suited to closely related subproblems. Horizontal decomposition can make sense when responsibilities are to be separated from each other or reused.
+
+Both variants need suitable checkpoints to detect faulty results as early as possible.
+
+
+## Sources and further reading
+
+- 0s & 1s – All About Software, Part 4: [The Double Trouble of Scaling AI Agents](https://medium.com/genaitrail/ai-agents-04-the-double-trouble-of-scaling-ai-agents-36a419cb79a7)

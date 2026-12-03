@@ -1,6 +1,6 @@
 ---
 title: "Kontrolle außerhalb des Modells: Der Harness als Sicherheitsgrenze"
-description: "Essay: Warum ein Agent keine Sicherheitsgrenze sein kann, die Runtime über erlaubte Aktionen entscheidet und Prompts keine Berechtigungen ersetzen."
+description: "Warum ein Agent keine Sicherheitsgrenze sein kann, die Runtime über erlaubte Aktionen entscheidet und Prompts keine Berechtigungen ersetzen."
 date: "2026-12-03"
 author: "dome"
 topics:
@@ -13,24 +13,25 @@ tags:
   - Least Privilege
   - Human-in-the-Loop
   - Hooks
-  - Essay
 featured: false
 draft: false
 language: de
 series:
-  slug: agent-harness-essays
-  title: "Der Agent Harness – Essays über die unterschätzte Hälfte agentischer Systeme"
+  slug: agent-harness
+  title: "Der Agent Harness – Die unterschätzte Hälfte agentischer Systeme"
   order: 2
 ai:
   assisted: true
-  disclosure: "Dieser Essay wurde mit KI-Unterstützung auf Basis eigener Notizen und früherer Beiträge dieses Blogs verfasst."
+  disclosure: "Dieser Beitrag wurde mit KI-Unterstützung auf Basis eigener Notizen und früherer Beiträge dieses Blogs verfasst."
   tools:
     - "Claude"
 ---
 
+*Diesen Beitrag gibt es auch auf [Englisch](/blog/control-outside-the-model).*
+
 Es gibt einen Satz, der die Sicherheitsarchitektur agentischer Systeme fast vollständig zusammenfasst: **Das Modell schlägt eine Aktion vor. Die Runtime entscheidet, ob und wie sie ausgeführt werden darf.**
 
-Der Satz klingt selbstverständlich. In der Praxis wird er erstaunlich oft verletzt. Immer dann, wenn eine Sicherheitsanforderung nur im System Prompt steht, wenn eine Rolle wie „read-only reviewer“ allein als Text beschrieben wird oder wenn ein Agent Credentials im Kontext sieht, hat man die Entscheidung über erlaubte Aktionen stillschweigend an das Modell delegiert. Dieser Essay erklärt, warum das nicht funktionieren kann und warum der Harness die einzige Stelle ist, an der Kontrolle verlässlich wirkt.
+Der Satz klingt selbstverständlich. In der Praxis wird er erstaunlich oft verletzt. Immer dann, wenn eine Sicherheitsanforderung nur im System Prompt steht, wenn eine Rolle wie „read-only reviewer“ allein als Text beschrieben wird oder wenn ein Agent Credentials im Kontext sieht, hat man die Entscheidung über erlaubte Aktionen stillschweigend an das Modell delegiert. Dieser Beitrag erklärt, warum das nicht funktionieren kann und warum der Harness die einzige Stelle ist, an der Kontrolle verlässlich wirkt.
 
 ## Ein Modell kann nicht zugleich Akteur und Wächter sein
 

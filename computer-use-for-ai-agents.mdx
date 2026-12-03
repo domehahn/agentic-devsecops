@@ -1,0 +1,85 @@
+---
+title: "Agentic Computer Use: Vision, Text and Hybrid"
+description: "How agents operate graphical user interfaces, which approaches exist and why a stable API is often still the better choice."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+tags:
+  - Computer Use
+  - Multimodal
+  - Accessibility Tree
+  - Automation
+featured: false
+draft: false
+language: en
+series:
+  slug: agentic-ai-architecture
+  title: "Agentic AI – From Generative Intelligence to Autonomous Software Systems"
+  order: 12
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a series that was split into individual articles from the author's own German text and formatted with AI assistance. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/agentic-computer-use).*
+
+<Note>
+This series is a technical synthesis of the article series *0s & 1s – All About Software* (2026), extended with cached tokens, enterprise architecture and DevSecOps aspects.
+</Note>
+
+Another extension of agentic systems is interaction with graphical user interfaces.
+
+Instead of operating exclusively via APIs or structured tool calls, an agent can operate applications much like a human user.
+
+This makes it possible to automate systems that do not offer a suitable API.
+
+Broadly, three technical approaches can be distinguished.
+
+| Approach | Basis |
+| --- | --- |
+| **Vision-only** | Screenshots and coordinates |
+| **Text-only** | DOM or accessibility tree |
+| **Hybrid** | Visual and structured recognition |
+
+## Vision-based computer use
+
+In the visual approach, the agent takes a screenshot of the current user interface and sends it to a multimodal model.
+
+The model analyses the interface and produces a description of the next action, for example a mouse click on specific screen coordinates.
+
+After execution, the updated state is captured again.
+
+The advantage is that this approach is largely independent of an application's internal implementation.
+
+The downsides are potentially high multimodal inference costs, fragile coordinate detection and dependence on the visual presentation.
+
+## Text-based computer use
+
+The text-based approach uses structured information about the user interface, for example a browser's DOM or an operating system's accessibility tree.
+
+The model receives information about elements, roles, names and possible actions.
+
+This allows it to address specific elements directly without necessarily having to compute screen coordinates.
+
+Efficiency depends on the quality and completeness of the available structured information.
+
+## Hybrid computer use
+
+Hybrid approaches combine screenshots with structured information or visual markers.
+
+A system can, for example, detect interactive elements and assign them unique identifiers. The model then decides, based on these identifiers, which element to operate.
+
+Various computer vision techniques can be used for detection, including object detection and segmentation. These methods are not inherently limited to vision transformers.
+
+Which approach achieves the best success rate, latency and cost efficiency has to be evaluated on concrete tasks.
+
+Computer use extends the range of agentic systems but should not automatically replace structured APIs. Where a stable, authorised API is available, it is often easier to validate and more reliable to automate.
+
+
+## Sources and further reading
+
+- 0s & 1s – All About Software, Part 8: Agentic Computer Use

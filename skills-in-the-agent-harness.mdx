@@ -1,0 +1,147 @@
+---
+title: "Skills in the Agent Harness: Knowledge That Arrives Only When It Is Needed"
+description: "How agent skills are loaded through progressive disclosure, why the description decides whether they are used and what they cost in tokens."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - developer-experience
+  - ai-engineering
+tags:
+  - Agent Skills
+  - Progressive Disclosure
+  - SKILL.md
+  - Context Engineering
+  - Harness Engineering
+featured: false
+draft: false
+language: en
+series:
+  slug: skills-hooks-and-harness-engineering
+  title: "Skills, Hooks and Harness Engineering"
+  order: 1
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a German original that was written with AI assistance from the author's own notes and checked against the current Claude Code and Codex documentation. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/skills-im-agent-harness-progressive-disclosure).*
+
+Anyone who works with coding agents sooner or later comes across two terms that are often mentioned in the same breath: skills and hooks. Both change how an agent works. Both are stored as files in the project. And yet they follow completely different principles.
+
+The shortest distinction is: **skills tell the agent how a task is to be carried out. Hooks define what is executed at certain events in the agent lifecycle.** A skill is an offer to the model, which it may or may not take up. A hook is a rule of the harness that runs whether the model wants it to or not.
+
+This series examines both mechanisms and their consequences for context management, token consumption, determinism and security. It starts with skills, because they make one basic principle of agentic systems especially visible: knowledge is expensive while it sits in the context, and cheap while it sits on disk.
+
+## One harness, many mechanisms
+
+To place skills in context, it helps to look at the landscape they live in. A modern agent harness combines a whole range of mechanisms that differ above all in when they take effect.
+
+| Component                 | Function                                     | Trigger                        |
+| ------------------------- | -------------------------------------------- | ------------------------------ |
+| System prompt             | Top-level instructions                       | Model call                     |
+| `AGENTS.md` / `CLAUDE.md` | Project-specific rules                       | Session, project context       |
+| Skills                    | Reusable domain capabilities                 | Need or explicit invocation    |
+| Hooks                     | Event-driven actions                         | Lifecycle event                |
+| Tools                     | Executable functions                         | Agent or runtime               |
+| MCP                       | Standardised tool and context integration    | Discovery / tool call          |
+| Subagents                 | Delegated task handling                      | Orchestrator or agent          |
+| Memory                    | Stored information and experiences           | Retrieval                      |
+| Guardrails                | Checking and limiting actions                | Checkpoint                     |
+| Plugins                   | Packaging and extending capabilities         | Installation / configuration   |
+
+It is striking that only a few of these mechanisms are always present. Project instructions apply to every session. Skills, on the other hand, are loaded when needed, hooks are triggered by events and memory is retrieved when needed. A skill is therefore first and foremost an **on-demand instruction component**, a hook an **event-driven execution mechanism**.
+
+## How a skill finds its way into the context
+
+The principle behind skills is called **progressive disclosure**. An agent does not load all installed skills into its context window in full, but opens up their content step by step. Both Claude Code and Codex work this way.[^claude-skills][^codex-skills]
+
+You can picture the process as a library catalogue. At the start of the session, the model sees only the index cards: the name and short description of each skill. Only when a task matches an index card is the book taken from the shelf, meaning the full `SKILL.md` is read. And only when the book refers to an appendix is that opened as well.
+
+| Phase | When | What happens |
+| --- | --- | --- |
+| 1. Skill discovery | At session start | The harness discovers installed skills and reads their metadata. |
+| 2. Metadata injection | Low initial token cost | Only names, descriptions and, where applicable, paths enter the model context. |
+| 3. Skill selection | Implicit or explicit invocation | The model recognises a matching skill, or the user invokes it explicitly. |
+| 4. Skill activation | Skill is relevant | The full `SKILL.md` is read and added to the context. |
+| 5. Resource loading | Only when needed | `references/`, `scripts/` and `assets/` are read or run only when they are needed. |
+
+A typical skill looks unspectacular. It consists of a little YAML frontmatter and instructions in Markdown:
+
+```markdown title="security-review/SKILL.md"
+---
+name: security-review
+description: >
+  Review code changes for vulnerabilities,
+  authorization issues and trust-boundary
+  violations. Use for application security
+  reviews and security-critical changes.
+---
+
+# Security Review
+
+1. Identify affected trust boundaries.
+2. Review authentication and authorization.
+3. Inspect input validation.
+4. Execute the security validation script.
+5. Report evidence-based findings.
+
+## Resources
+
+- references/security-controls.md
+- scripts/validate-security.py
+```
+
+At session start, the model needs only the first few lines of this. The actual workflow, the references and the validation script stay on the file system until they are needed.
+
+## The description is a router
+
+This process leads to an insight that is often underestimated in practice. Because the model initially sees only the description, the description decides whether a skill is ever used at all. It is not documentation for humans, but part of **skill routing**.
+
+A vague description such as "Helps with security" causes the skill to be activated for the wrong tasks, or not for the right ones. The Agent Skills specification therefore explicitly recommends that a description say both what a skill does and when it should be used, and include keywords by which an agent can recognise matching tasks.[^agentskills] Whoever writes skills is therefore always also writing routing rules in natural language.
+
+## Where a skill actually "is"
+
+A common misconception is that a skill is somehow taught to the model. The opposite is true. A skill neither changes model weights nor requires training. It exists in different places depending on its state:
+
+| State                                | Location                         |
+| ------------------------------------ | -------------------------------- |
+| Installed skill                      | File system                      |
+| Discovered skill metadata            | Harness / skill registry         |
+| Metadata provided to the model       | Context window                   |
+| Activated `SKILL.md`                 | Context window / session history |
+| References not needed                | File system                      |
+| Executable skill scripts             | File system / sandbox            |
+| Script results                       | Tool response / session history  |
+| Already computed context             | LLM KV cache, if available       |
+
+A skill is therefore nothing more than well-organised text and code that the harness brings into the context at the right moment. Loading it does not require a vector database either; a file system and a good description are enough.
+
+## What progressive disclosure actually saves
+
+A simple example calculation shows how big the difference is. Suppose 30 skills are installed in a project. Each has about 100 tokens of metadata and 2,000 tokens of instructions. The current task needs two of them.
+
+```text title="Calculation"
+Loading all skills in full:    30 × (100 + 2,000)          = 63,000 tokens
+Progressive disclosure:        30 × 100 + 2 × 2,000        =  7,000 tokens
+Context tokens saved:          63,000 − 7,000              = 56,000 tokens
+Context reduction:             56,000 / 63,000             ≈ 88.9 %
+```
+
+This is a simplified model without references, tool schemas or conversation history. The order of magnitude nevertheless shows why progressive disclosure is not a detail but the precondition for offering many skills at all.
+
+But even these savings have limits. With very many skills, the metadata alone becomes a burden. Codex therefore limits the initial skill list to 2 % of the context window (or 8,000 characters if the window size is unknown). If the budget is exceeded, Codex first shortens the descriptions and, for large skill collections, may leave individual skills out of the initial list entirely.[^codex-skills] Shortened descriptions, however, make worse routers.
+
+This leads to a rule that argues against the urge to collect: **more skills do not automatically make an agent more capable.** Beyond a certain point, they make it less precise.
+
+<KeyTakeaway>
+Skills are knowledge on demand. Their value depends less on their size than on the precision of their description, and on installing only the skills that are actually needed.
+</KeyTakeaway>
+
+The next article turns to the counterpart: hooks, which are not selected by the model but triggered by the harness.
+
+[^agentskills]: Agent Skills Specification. https://agentskills.io/specification
+[^claude-skills]: Anthropic, "Skills", Claude Code documentation. https://code.claude.com/docs/en/skills
+[^codex-skills]: OpenAI, "Build skills", Codex documentation. https://learn.chatgpt.com/docs/build-skills

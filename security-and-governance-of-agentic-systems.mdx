@@ -1,0 +1,149 @@
+---
+title: "Security and Governance of Agentic Systems"
+description: "Excessive agency, prompt injection, memory poisoning, supply chain and HITL: the central risks of autonomous agents."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - security
+  - devsecops
+  - agentic-engineering
+tags:
+  - Prompt Injection
+  - Excessive Agency
+  - Supply Chain Security
+  - Secret Management
+  - Human-in-the-Loop
+featured: false
+draft: false
+language: en
+series:
+  slug: agentic-ai-architecture
+  title: "Agentic AI – From Generative Intelligence to Autonomous Software Systems"
+  order: 13
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a series that was split into individual articles from the author's own German text and formatted with AI assistance. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/security-und-governance-agentischer-systeme).*
+
+<Note>
+This series is a technical synthesis of the article series *0s & 1s – All About Software* (2026), extended with cached tokens, enterprise architecture and DevSecOps aspects.
+</Note>
+
+Introducing autonomous and semi-autonomous capabilities fundamentally changes the security architecture of AI applications.
+
+A classic LLM can generate wrong information. An agent can additionally carry out wrong or unwanted actions within its available permissions.
+
+This increases the potential extent of damage.
+
+## Excessive agency
+
+Excessive agency refers, among other things, to a state in which an agent has more capabilities, permissions or autonomy than it needs to fulfil its task.
+
+An agent that is only supposed to retrieve order information, for example, does not need unrestricted write access to every table of a production database.
+
+Permissions must be enforced at the technical level. Least privilege, read-only credentials, row-level security, tenant separation and domain-restricted tools are the central control mechanisms.
+
+Prompt instructions alone cannot reliably replace such authorisation.
+
+## Prompt injection
+
+Prompt injection attempts to influence a model's behaviour through manipulated input or external content.
+
+In direct prompt injection, the manipulation comes straight from user input. In indirect prompt injection, such instructions may be contained in web pages, emails, documents, MCP tool responses or skill files, for example.
+
+Indirect prompt injection is particularly relevant for agentic systems, because agents process external content and can trigger further actions based on it.
+
+### Indirect prompt injection and trust boundaries
+
+```text title="Trust boundary"
+Untrusted data source (document · web page · MCP response)
+                │
+                ▼
+LLM / agent – processes data and proposes an action
+                │
+                ▼
+┌──────── Independent security boundary ────────┐
+│ Authorization · Input Validation · Egress     │
+│ Control · Policy Enforcement · Sandboxing ·   │
+│ Approval Gate                                 │
+└───────────────────────────────────────────────┘
+        │                         │
+        ▼                         ▼
+ Authorised action         Blocked action
+```
+
+System prompts and guardrail models can help reduce risk. They are not, however, a complete security boundary.
+
+Independent authorisation mechanisms that do not rely solely on the judgement of the same, potentially manipulated LLM are particularly important.
+
+## Sensitive information disclosure
+
+Agents can retrieve confidential information from databases, RAG systems, tool responses or memory components.
+
+Insufficient separation between public, internal and tenant-specific information can lead to data leaks.
+
+The necessary access controls must take place as early as possible in the retrieval and tool pipeline. A model should never receive information it is not authorised to process.
+
+## Data poisoning and memory poisoning
+
+The quality of agentic decisions depends heavily on the integrity of their information sources.
+
+Manipulated documents, faulty knowledge bases or deliberately planted false memories can influence later decisions.
+
+Persistent memory systems are particularly critical, because a faulty piece of information, once stored, can affect several workflow runs.
+
+Knowledge and memory therefore need traceable provenance, controlled write permissions and suitable validation processes.
+
+## Supply chain security
+
+Agentic systems integrate numerous external components. These include models, inference engines, frameworks, SDKs, MCP servers, agent skills, embedding models and container images.
+
+Each of these components can be a potential attack surface.
+
+A suitable supply chain security strategy includes, among other things, software bills of materials, dependency scanning, artefact signatures, version control, provenance attestations and controlled update processes.
+
+For MCP servers and agent skills, their offered capabilities, permissions and potential network destinations must also be considered.
+
+Merely checking a model's weights or relying on a vendor's reputation does not provide complete proof of security.
+
+## System prompt leakage and secret management
+
+System prompts must not be treated as secure storage for secrets.
+
+API keys, database passwords, access tokens and other credentials belong neither in system instructions nor in skill files or the model context.
+
+Instead, tools should obtain their credentials from a secret store within a controlled runtime.
+
+The model only needs the description of the capability and the non-secret parameters it requires.
+
+## Model and training data quality
+
+Faulty, inconsistent or manipulated training data can impair a model's reliability.
+
+Application developers, however, have only limited influence on the original training process of many models.
+
+Production applications therefore have to provide additional mechanisms for grounding, structured validation, functional tests and independent verification of results.
+
+An LLM can produce wrong answers even with high-quality training data. Data quality alone does not eliminate hallucinations.
+
+## Human-in-the-loop
+
+Human-in-the-loop (HITL) brings human decisions into critical checkpoints.
+
+A human user can, for example, review and approve a proposed production change, the execution of a risky action or a functionally relevant decision.
+
+For HITL to be effective, the approval must be bound to a specific action and its parameters. A generic approval for all future agent actions would not be sufficient control.
+
+In addition, the harness must ensure that an approved action is not silently altered afterwards.
+
+
+## Sources and further reading
+
+- 0s & 1s – All About Software, Part 10: Generative & Agentic AI Security Best Practices
+- [OWASP GenAI Security Project](https://genai.owasp.org/)
+- [NIST AI Risk Management Framework](https://www.nist.gov/itl/ai-risk-management-framework)
+- [SLSA Framework](https://slsa.dev/)

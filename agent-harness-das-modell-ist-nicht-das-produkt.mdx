@@ -1,6 +1,6 @@
 ---
 title: "Das Modell ist nicht das Produkt: Warum der Agent Harness entscheidet"
-description: "Essay: Warum dasselbe LLM als Chatbot scheitert und als Coding Agent glänzt, und weshalb die eigentliche Ingenieursarbeit im Harness liegt."
+description: "Warum dasselbe LLM als Chatbot scheitert und als Coding Agent glänzt, und weshalb die eigentliche Ingenieursarbeit im Harness liegt."
 date: "2026-12-03"
 author: "dome"
 topics:
@@ -9,26 +9,27 @@ topics:
 tags:
   - Agent Harness
   - Harness Engineering
-  - Essay
   - LLM
   - Architektur
 featured: true
 draft: false
 language: de
 series:
-  slug: agent-harness-essays
-  title: "Der Agent Harness – Essays über die unterschätzte Hälfte agentischer Systeme"
+  slug: agent-harness
+  title: "Der Agent Harness – Die unterschätzte Hälfte agentischer Systeme"
   order: 1
 ai:
   assisted: true
-  disclosure: "Dieser Essay wurde mit KI-Unterstützung auf Basis eigener Notizen und früherer Beiträge dieses Blogs verfasst."
+  disclosure: "Dieser Beitrag wurde mit KI-Unterstützung auf Basis eigener Notizen und früherer Beiträge dieses Blogs verfasst."
   tools:
     - "Claude"
 ---
 
+*Diesen Beitrag gibt es auch auf [Englisch](/blog/the-model-is-not-the-product).*
+
 Wenn über Agentic AI gesprochen wird, dreht sich die Diskussion fast immer um Modelle. Welches Modell plant besser, welches schreibt saubereren Code, welches hat das größere Context Window? Diese Fragen sind berechtigt, aber sie verdecken eine unbequeme Beobachtung: Dasselbe Modell kann in einem Produkt brillieren und in einem anderen kläglich scheitern. Der Unterschied liegt dann nicht im Modell, sondern in allem, was um das Modell herum gebaut wurde.
 
-Dieses „Drumherum“ hat einen Namen: den **Agent Harness**. Diese Essay-Serie handelt von ihm. Sie vertritt eine einfache These: **Der Harness ist die unterschätzte Hälfte agentischer Systeme, und in vielen Fällen ist er die wichtigere.**
+Dieses „Drumherum“ hat einen Namen: den **Agent Harness**. Diese Serie handelt von ihm. Sie vertritt eine einfache These: **Der Harness ist die unterschätzte Hälfte agentischer Systeme, und in vielen Fällen ist er die wichtigere.**
 
 ## Ein Modell allein handelt nicht
 
@@ -48,7 +49,7 @@ In der zweiten erhält es zusätzlich Lesezugriff auf ein Repository, die Mögli
 
 In der dritten hat es dieselben Werkzeuge, aber keine Abbruchbedingung, keine Berechtigungsgrenzen und einen Kontext, der mit jedem Durchlauf ungefiltert wächst. Dieses System ist nicht klüger als das zweite. Es ist teurer, langsamer und gefährlicher.
 
-Das Modell war in allen drei Fällen identisch. Was sich verändert hat, sind Werkzeuge, Ausführungslogik, Kontextsteuerung und Kontrollmechanismen. Genau darin liegt die These dieses Essays: **Fähigkeit ist eine Eigenschaft des Gesamtsystems, nicht des Modells.**
+Das Modell war in allen drei Fällen identisch. Was sich verändert hat, sind Werkzeuge, Ausführungslogik, Kontextsteuerung und Kontrollmechanismen. Genau darin liegt die These dieses Beitrags: **Fähigkeit ist eine Eigenschaft des Gesamtsystems, nicht des Modells.**
 
 ## Der Harness als Laufzeitumgebung
 
@@ -68,7 +69,7 @@ Für Teams, die agentische Systeme produktiv betreiben wollen, ist diese Verschi
 
 ## Worum es in dieser Serie geht
 
-Die folgenden Essays betrachten den Harness aus vier Blickwinkeln:
+Die folgenden Beiträge betrachten den Harness aus vier Blickwinkeln:
 
 1. **Kontrolle:** Warum Sicherheit außerhalb des Modells durchgesetzt werden muss und was das für Berechtigungen, Hooks und Freigaben bedeutet.
 2. **Kontext:** Warum das Context Window die knappste Ressource eines Agenten ist und der Harness über seine Nutzung entscheidet.

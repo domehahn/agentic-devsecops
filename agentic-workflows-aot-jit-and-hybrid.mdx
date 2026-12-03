@@ -1,0 +1,109 @@
+---
+title: "Agentic Workflows: AOT, JIT and Hybrid Architectures"
+description: "Pre-planned, dynamic and hybrid workflows compared: how much freedom an agent should get at runtime."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - software-architecture
+tags:
+  - Workflows
+  - Orchestration
+  - Governance
+  - Human-in-the-Loop
+featured: false
+draft: false
+language: en
+series:
+  slug: agentic-ai-architecture
+  title: "Agentic AI – From Generative Intelligence to Autonomous Software Systems"
+  order: 4
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a series that was split into individual articles from the author's own German text and formatted with AI assistance. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/agentic-workflows-aot-jit-hybrid).*
+
+<Note>
+This series is a technical synthesis of the article series *0s & 1s – All About Software* (2026), extended with cached tokens, enterprise architecture and DevSecOps aspects.
+</Note>
+
+One of the central decisions when building agentic systems concerns how much freedom an agent gets during execution.
+
+The underlying article series distinguishes between ahead-of-time (AOT), just-in-time (JIT) and hybrid workflows. Here, these terms describe different forms of workflow planning, not the classic compiler techniques of the same name.
+
+## Ahead-of-time workflows
+
+In an AOT workflow, the basic execution structure is fixed during development.
+
+The steps, transitions, tools and checkpoints involved are defined in advance.
+
+An example from enterprise security is the regular check of a compliance framework for changes. A workflow can retrieve the current version, compare it with a locally stored version, classify changes and produce a report.
+
+### AOT – pre-planned workflow
+
+```text
+Trigger ──► Fetch framework ──► Compare with local version ──► Classify changes ──► Report
+```
+
+The advantages are a more controllable execution structure, easier testing, clear responsibilities and more predictable resource consumption.
+
+A deterministic workflow, however, does not guarantee deterministic model responses. Even within a fixed process step, an LLM can produce different results.
+
+## Just-in-time workflows
+
+A JIT workflow is constructed dynamically during execution. The agent analyses the user's goal and decides situationally on task decomposition, tool selection, order and necessary intermediate steps.
+
+This architecture is particularly suited to open-ended problems, complex research tasks and coding tasks whose solution path is not fully known in advance.
+
+### JIT – dynamic workflow planning
+
+```text
+User goal ──► Agent plans ──► Tool / subagent ──► Evaluate result ─┐
+                  ▲                                                │
+                  └──────── next step is decided at runtime ───────┘
+                            until the goal is reached
+```
+
+This flexibility, however, increases the complexity of the runtime environment. The number of model calls, the communication overhead and token consumption are harder to estimate in advance.
+
+In addition, wrong decisions can affect the rest of the workflow. JIT workflows therefore need effective limits on their freedom of action.
+
+## Hybrid workflows
+
+Hybrid architectures combine a predefined process structure with dynamic agentic decision-making within individual process steps.
+
+### Hybrid – controlled process with agentic autonomy
+
+| Step | Character | Content |
+| --- | --- | --- |
+| 1. Deterministic entry control | Controlled | Authentication · policy · input validation |
+| 2. Dynamic analysis and planning | Agentic | LLM · tools · research · subagents |
+| 3. Deterministic quality gate | Controlled | Tests · schema validation · security controls |
+| 4. Agentic error correction | Agentic | Situational problem solving within defined limits |
+| 5. Approval and execution | Controlled | Authorization · HITL · audit evidence |
+
+An incident response system could, for example, first classify a security incident using deterministic rules. Specialised agents can then analyse logs, investigate causes and develop suitable remediation measures.
+
+The actual execution of critical changes, however, remains bound to technically enforced approvals.
+
+Hybrid architectures are particularly interesting for enterprise applications because they combine agentic flexibility with governance, auditability and controllable execution.
+
+| Property                     | AOT      | Hybrid               | JIT              |
+| ---------------------------- | -------- | -------------------- | ---------------- |
+| Predictability of the flow   | High     | Medium to high       | Lower            |
+| Adaptability                 | Limited  | High                 | Very high        |
+| Auditability                 | Easier   | Readily achievable   | More effort      |
+| Resource planning            | Easier   | Moderate             | Complex          |
+| Open-ended problem solving   | Limited  | High                 | Very high        |
+| Governance effort            | Lower    | Medium               | High             |
+
+The categories are not absolute quality levels. Fixed workflows can also solve complex problems, while dynamic workflows do not necessarily deliver better results.
+
+
+## Sources and further reading
+
+- 0s & 1s – All About Software, Part 3: [Pre-planned (AOT) Vs. Dynamic (JIT) Workflows](https://medium.com/codetodeploy/ai-agents-03-pre-planned-aot-vs-dynamic-jit-workflows-7dfca1c01f62)

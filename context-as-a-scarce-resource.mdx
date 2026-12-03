@@ -1,0 +1,80 @@
+---
+title: "Context as a Scarce Resource: What the Harness Shows the Model"
+description: "Why the context window is an agent's scarcest resource and the harness has to decide, like a curator, what the model sees."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+tags:
+  - Agent Harness
+  - Context Engineering
+  - Progressive Disclosure
+  - Prompt Caching
+  - Context Compaction
+featured: false
+draft: false
+language: en
+series:
+  slug: the-agent-harness
+  title: "The Agent Harness – The Underestimated Half of Agentic Systems"
+  order: 3
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a German original that was written with AI assistance based on the author's own notes and earlier posts on this blog. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/agent-harness-kontext-als-knappe-ressource).*
+
+A model sees the world exclusively through its context window. What is not in it does not exist for the next inference. What is in it competes for attention, costs money and influences the result, whether it is relevant or not.
+
+This gives rise to perhaps the most important task of the agent harness: with every single model call, it decides what the model gets to see. This article argues that this decision is not an implementation side issue but a core competence, comparable to the work of a curator.
+
+## Bigger windows do not solve the problem
+
+Context windows grow with every model generation. It is tempting to assume that this settles the question: if everything fits, there is no need to choose.
+
+This assumption overlooks three things. First, every token in the context costs computing time again with every call and, for API-based models, money. In an agent loop with dozens of iterations, this multiplies. Second, a full window is not the same as a well-filled one. A model that has to find the one decisive requirement among a thousand irrelevant lines works worse than one that is presented with exactly that requirement. Third, agentic sessions grow faster than windows: tool results, test output and intermediate states accumulate until even large windows are no longer enough.
+
+A large context window is therefore a relief, but not a strategy.
+
+## The harness as curator
+
+The answer is active selection. A good harness treats the context as a budget that is reallocated with every request. Several patterns have become established for this, described in more detail in earlier posts on this blog.
+
+**Progressive disclosure** loads knowledge only when it is needed. With [agent skills](/blog/agent-skills-and-progressive-disclosure), the model initially sees only names and descriptions; the full instructions only arrive when a skill is activated. The Agent Skills specification recommends around a hundred tokens per skill for the metadata and fewer than five thousand for the instructions.[^agentskills]
+
+**Persistence without presence** separates what is stored from what is shown. A [session can span hundreds of thousands of tokens](/blog/agent-memory-storing-sessions-and-context), while the model sees only a condensed selection: summaries of older sections, relevant memories and the current history.
+
+**Compaction** condenses the context when it becomes too large. This carries a real risk, because a summary can lose exactly the decision that matters later. Harnesses such as Claude Code and Codex therefore offer lifecycle events before and after compaction through which important information can be saved and restored.[^claude-hooks][^codex-hooks]
+
+## Stability is a property of the context
+
+A less obvious aspect is order. Many prompt caching methods rely on the beginning of a prompt staying identical between two calls. The inference engine can then reuse parts that have already been computed, which lowers cost and latency.[^prompt-caching]
+
+For the harness, this means: it should place stable content such as instructions and tool definitions at the beginning and dynamic content at the end. A timestamp at the very top of the prompt, a tool list in changing order or a hook that prepends a new status block to every message can destroy reuse without anything essential having changed in the content.
+
+This shows why context engineering has to live in the harness and not in the model. Whether two prompts share the same prefix is a question of deterministic prompt assembly. The model has no influence on it.
+
+## The right metric
+
+If the context is a budget, you need a metric to measure how it is used. The obvious candidates would be the cache hit ratio or the number of tokens per call. Both fall short.
+
+An agent with a high cache rate that drags along unnecessarily large contexts can be more expensive than one with a smaller context and less reuse. An agent with few tokens per call that needs twice as many iterations for it saves nothing. The meaningful measure is resource consumption **per successfully completed task**. It combines efficiency with quality of results and prevents you from optimising one figure while the actual goal suffers.
+
+## Context as responsibility
+
+In the end, choosing the context is also a question of responsibility. What is in the context can resurface in answers, logs or summaries. Personal data, trade secrets or credentials that a model does not strictly need should never reach it in the first place.
+
+The harness is the only component that can control this. It knows where a piece of information comes from, which permissions the current user has and which data the task requires. Good context engineering is therefore not only efficient but also a contribution to privacy and security.
+
+<KeyTakeaway>
+The harness decides what the model knows. Whoever makes this decision deliberately gains quality, saves costs and reduces risks at the same time.
+</KeyTakeaway>
+
+[^agentskills]: Agent Skills Specification, section "Progressive disclosure". https://agentskills.io/specification
+[^claude-hooks]: Anthropic, "Hooks reference", Claude Code documentation. https://code.claude.com/docs/en/hooks
+[^codex-hooks]: OpenAI, "Hooks", Codex documentation. https://learn.chatgpt.com/docs/hooks
+[^prompt-caching]: Anthropic, "Prompt caching", Claude documentation. https://platform.claude.com/docs/en/build-with-claude/prompt-caching

@@ -1,0 +1,92 @@
+---
+title: "An Enterprise Reference Architecture for Agentic AI"
+description: "Layers, cross-cutting concerns and 15 architecture principles that separate probabilistic decisions from hard controls."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - software-architecture
+  - agentic-engineering
+  - platform-engineering
+tags:
+  - Reference Architecture
+  - Enterprise
+  - Architecture Principles
+  - Policy Enforcement
+featured: false
+draft: false
+language: en
+series:
+  slug: agentic-ai-architecture
+  title: "Agentic AI – From Generative Intelligence to Autonomous Software Systems"
+  order: 14
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a series that was split into individual articles from the author's own German text and formatted with AI assistance. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/enterprise-referenzarchitektur-agentic-ai).*
+
+<Note>
+This series is a technical synthesis of the article series *0s & 1s – All About Software* (2026), extended with cached tokens, enterprise architecture and DevSecOps aspects.
+</Note>
+
+From the components described so far, an overarching reference architecture can be derived.
+
+<Architecture>
+Enterprise agentic AI reference architecture: the LLM plans and proposes, the harness executes, and the policy layer decides independently whether an action is permitted.
+</Architecture>
+
+```text title="Enterprise Agentic AI Reference Architecture"
+┌─ Experience Layer ── IDE · Chat · Web Application · API Client
+├─ API & Identity Gateway ── Authentication · Tenant Isolation · Rate Limiting
+├─ Agent Orchestration Layer
+│    Workflow Engine · Dynamic Planner · Agent Registry
+│    Durable Execution · Budget Controller · Human-in-the-Loop
+├─ Context Engine
+│    Context Assembly · Progressive Skills · Knowledge / RAG
+│    Memory · Prompt Caching
+├─ Model Gateway
+│    Model Routing · Provider Adapter · Structured Output
+│    Inference · Token Accounting
+├─ Policy Enforcement Layer
+│    Authorization · Tool Allowlisting · Secret Isolation
+│    Egress Control · Sandboxing · Action Validation
+├─ Execution & Integration Layer ── MCP · A2A · API · Computer Use
+└─ Enterprise Systems ── Repositories · Databases · Cloud · Business Applications
+
+Cross-cutting concerns (across all layers):
+  Observability & Tracing · Security & Governance · State & Checkpointing
+  Evaluation & Assurance · Cost & Token Monitoring · Supply Chain Security
+```
+
+The architecture separates probabilistic decisions from deterministically enforced control mechanisms.
+
+The LLM can plan, analyse and propose suitable actions. The agent harness takes care of execution, state management and coordination. The security layer independently decides whether an action is permitted.
+
+This separation is particularly relevant for production applications. An error in a model decision must not necessarily lead to a violation of organisational or technical security requirements.
+
+## Architecture principles of production agentic AI systems
+
+Looking at the various components yields fundamental engineering principles.
+
+| Principle                       | Architectural consequence                                                |
+| ------------------------------- | ------------------------------------------------------------------------ |
+| Bounded autonomy                | Agents get clearly defined limits for their actions.                     |
+| Least privilege                 | Tools have only the permissions they need.                               |
+| Deterministic enforcement       | Security rules are enforced outside the LLM.                             |
+| Progressive disclosure          | Context and skills are loaded as needed.                                 |
+| Cache-aware context engineering | Reusable prompt prefixes stay as stable as possible.                     |
+| Durable execution               | Workflows can be interrupted and resumed in a controlled way.            |
+| Explicit state management       | Execution state is managed independently of the model.                   |
+| Evidence-based validation       | Results are assessed on verifiable evidence.                             |
+| Cost-aware orchestration        | Token, tool and iteration budgets limit resource consumption.            |
+| Defense in depth                | Several independent protection mechanisms reduce risk.                   |
+| Observability by design         | Runs are traceable and measurable.                                       |
+| Provenance management           | The origin and integrity of knowledge and artefacts are considered.      |
+| Separation of concerns          | Models, tools, policies and orchestration stay functionally separate.    |
+| Model portability               | Vendor dependencies are controlled and abstracted.                       |
+| Human accountability            | Critical decisions remain attributable within the organisation.          |
+
+These principles are not meant to make every agent as complex as possible. On the contrary: a production architecture should integrate only those agentic capabilities that deliver demonstrable functional value.
