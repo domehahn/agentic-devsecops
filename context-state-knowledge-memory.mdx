@@ -1,0 +1,107 @@
+---
+title: "Context, State, Knowledge und Memory in agentischen Systemen"
+description: "Vier Informationsarten, die ein Agent Harness sauber trennen muss, und warum Memory eine potenziell fehlerhafte Quelle ist."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+  - software-architecture
+tags:
+  - Context Engineering
+  - State Management
+  - Memory
+  - RAG
+featured: false
+draft: false
+language: de
+series:
+  slug: agentic-ai-architektur
+  title: "Agentic AI – Von generativer Intelligenz zu autonomen Softwaresystemen"
+  order: 6
+ai:
+  assisted: true
+  disclosure: "Dieser Beitrag ist Teil einer Serie, die aus einem eigenen Essay mit KI-Unterstützung in einzelne Artikel aufgeteilt und formatiert wurde."
+  tools:
+    - "Claude"
+---
+
+<Note>
+Diese Serie ist eine technische Synthese der Artikelreihe *0s & 1s – All About Software* (2026), ergänzt um Cached Tokens, Enterprise-Architektur und DevSecOps-Aspekte.
+</Note>
+
+Eine grundlegende Herausforderung moderner Agent Harnesses besteht darin, verschiedene Arten von Informationen korrekt voneinander zu trennen.
+
+Context, State, Knowledge und Memory werden in agentischen Systemen häufig gemeinsam betrachtet, erfüllen jedoch unterschiedliche Funktionen.
+
+| | Leitfrage | Beispiele |
+| --- | --- | --- |
+| **Context** | Was muss das Modell jetzt wissen? | Prompts, Instruktionen, History, Tool-Ergebnisse |
+| **State** | Wo befindet sich der Workflow? | Status, Checkpoints, ausgeführte Aktionen |
+| **Knowledge** | Welches Wissen steht zur Verfügung? | Dokumentation, Richtlinien, Datenbanken, RAG |
+| **Memory** | Was soll über die aktuelle Interaktion hinaus erhalten bleiben? | Erfahrungen, Präferenzen, Erkenntnisse |
+
+## Context
+
+Der Context umfasst die Informationen, welche dem LLM für eine konkrete Inferenz zur Verfügung gestellt werden.
+
+Hierzu gehören System Instructions, Agent-Rollen, Aufgabenbeschreibungen, Tool-Schemas, Gesprächsverläufe, abgerufene Dokumente und bisherige Zwischenergebnisse.
+
+Das Context Window stellt eine begrenzte Ressource dar. Selbst Modelle mit sehr großen Context Windows profitieren nicht zwangsläufig davon, wenn sämtliche verfügbaren Informationen ungefiltert übermittelt werden.
+
+Context Engineering beschreibt daher die gezielte Auswahl, Strukturierung und Bereitstellung relevanter Informationen.
+
+## State
+
+Der State beschreibt den aktuellen Ausführungszustand eines Workflows.
+
+Während der Context primär für die Modellinferenz benötigt wird, ist der State Bestandteil der technischen Ausführungslogik.
+
+Ein persistenter Workflow State könnte folgendermaßen aussehen:
+
+```
+{
+  "workflow_id": "wf-1042",
+  "status": "awaiting_approval",
+  "current_stage": "security_review",
+  "completed_stages": [
+    "analysis",
+    "implementation",
+    "testing"
+  ],
+  "checkpoint": "cp-004",
+  "iterations": 12,
+  "approval_required": true
+}
+```
+
+Dieser Zustand kann unabhängig vom Modell gespeichert und später wiederhergestellt werden.
+
+State Management ist insbesondere für Fehlerbehandlung, Wiederaufnahme, Human-in-the-Loop-Prozesse und die Vermeidung mehrfacher Seiteneffekte relevant.
+
+## Knowledge
+
+Knowledge bezeichnet die dem Agenten zur Verfügung stehende Wissensbasis.
+
+Dazu gehören beispielsweise Unternehmensrichtlinien, Architekturdokumentationen, fachliche Spezifikationen, Datenbankinhalte oder regulatorische Anforderungen.
+
+Im Unterschied zu einer automatisch erzeugten Memory sollte organisatorisches Knowledge eine nachvollziehbare Herkunft besitzen und einem kontrollierten Aktualisierungsprozess unterliegen.
+
+## Memory
+
+Memory ermöglicht einem Agenten, Informationen über einzelne Modellaufrufe oder Workflow-Ausführungen hinweg zu erhalten.
+
+Hierbei kann zwischen kurzfristigen Zwischenergebnissen, langfristigen Erfahrungen, Benutzerpräferenzen und entitätsbezogenen Informationen unterschieden werden.
+
+Ein Coding Agent könnte beispielsweise frühere Architekturentscheidungen oder bereits erfolgreich angewandte Fehlerbehebungsstrategien erneut nutzen.
+
+Memory muss jedoch als potenziell fehlerhafte Informationsquelle behandelt werden. Automatisch extrahierte Erkenntnisse können falsche Annahmen enthalten, veraltet sein oder durch manipulierte Eingaben beeinflusst werden.
+
+Produktive Memory-Systeme benötigen deshalb Herkunftsinformationen, Retention Policies, Zugriffskontrollen, Validierungsmechanismen und Möglichkeiten zur Korrektur oder Löschung.
+
+Die in der Artikelreihe beschriebenen konkreten CrewAI-Implementierungen veranschaulichen diese Konzepte. Details zu verwendeten Datenbanken, Persistenz und Memory-Extraktion sind jedoch versionsabhängig und sollten nicht als allgemeine Eigenschaften sämtlicher Agent Harnesses verstanden werden.
+
+
+## Quellen und weiterführende Links
+
+- 0s & 1s – All About Software, Teil 9: Context, State, Knowledge & Memory of an Agentic Harness

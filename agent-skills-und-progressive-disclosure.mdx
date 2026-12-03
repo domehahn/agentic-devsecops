@@ -1,0 +1,102 @@
+---
+title: "Agent Skills und Progressive Disclosure"
+description: "Wie Agent Skills Wissen modular bereitstellen, warum sie stufenweise geladen werden und weshalb sie Teil der Supply Chain sind."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - developer-experience
+  - security
+tags:
+  - Agent Skills
+  - Progressive Disclosure
+  - SKILL.md
+  - Supply Chain
+featured: false
+draft: false
+language: de
+series:
+  slug: agentic-ai-architektur
+  title: "Agentic AI – Von generativer Intelligenz zu autonomen Softwaresystemen"
+  order: 7
+ai:
+  assisted: true
+  disclosure: "Dieser Beitrag ist Teil einer Serie, die aus einem eigenen Essay mit KI-Unterstützung in einzelne Artikel aufgeteilt und formatiert wurde."
+  tools:
+    - "Claude"
+---
+
+<Note>
+Diese Serie ist eine technische Synthese der Artikelreihe *0s & 1s – All About Software* (2026), ergänzt um Cached Tokens, Enterprise-Architektur und DevSecOps-Aspekte.
+</Note>
+
+Agent Skills stellen wiederverwendbare Instruktionen, Ressourcen und gegebenenfalls ausführbare Programme bereit, mit denen ein Agent spezialisierte Aufgaben bearbeiten kann.
+
+Ein Skill kann beispielsweise beschreiben, wie ein Security Review durchzuführen ist, welche Qualitätsanforderungen bei einer Softwareimplementierung berücksichtigt werden müssen oder wie bestimmte Dokumente zu erstellen sind.
+
+Eine typische Skill-Struktur orientiert sich an folgendem Aufbau:
+
+```
+security-review/
+├── SKILL.md
+├── references/
+│   ├── threat-modeling.md
+│   ├── authorization.md
+│   └── security-controls.md
+├── scripts/
+│   └── validate-findings.py
+└── assets/
+    └── report-template.md
+```
+
+Die Datei `SKILL.md` enthält Metadaten und zentrale Instruktionen.
+
+```
+---
+name: security-review
+description: >
+  Review application changes for security vulnerabilities,
+  authorization weaknesses and trust-boundary violations.
+---
+
+# Security Review
+
+1. Identify the affected trust boundaries.
+2. Review authentication and authorization.
+3. Validate input handling.
+4. Collect reproducible evidence.
+5. Run the deterministic validation script.
+6. Report verified findings.
+```
+
+Der wesentliche Vorteil dieser Struktur liegt im Progressive Disclosure.
+
+### Progressive Skill Loading
+
+| Stufe | Was geladen wird | Auslöser |
+| --- | --- | --- |
+| Level 1 – Metadata | Name und Beschreibung zur Skill-Erkennung | immer |
+| Level 2 – Instructions | Vollständige `SKILL.md` | Skill ist relevant |
+| Level 3 – Resources | Selektiver Zugriff auf Referenzen, Skripte und Assets | Zusätzliche Informationen erforderlich |
+
+Der Informationsumfang wächst von Stufe zu Stufe, wird aber nur bei Bedarf in den Kontext geholt.
+
+Anstatt sämtliche Skills vollständig in den System Prompt zu integrieren, kann ein unterstützender Harness zunächst lediglich deren Namen und Beschreibungen bereitstellen.
+
+Erst wenn ein Skill für die aktuelle Aufgabe relevant ist, werden seine vollständigen Instruktionen geladen. Zusätzliche Referenzen und Ressourcen werden wiederum nur bei Bedarf abgerufen.
+
+Dieses Prinzip reduziert unnötigen Token-Verbrauch und verbessert die Wartbarkeit.
+
+Skills garantieren allerdings keine deterministische Ausführung. Ein Skill ist zunächst eine Informationsquelle für ein probabilistisches Modell.
+
+Operationen, deren Ergebnis eindeutig und reproduzierbar sein muss, sollten deshalb durch ausführbare Programme implementiert werden. Berechnungen, Schema-Validierungen, Policy Enforcement, Secret Scanning und vergleichbare Prüfungen gehören nicht ausschließlich in natürlichsprachliche Anweisungen.
+
+Aus Security-Sicht stellen Skills zudem eine Supply-Chain-Komponente dar. Manipulierte Instruktionen oder eingebettete Skripte können das Verhalten eines Agenten beeinflussen und Aktionen innerhalb seiner Berechtigungen auslösen.
+
+Skills sollten deshalb versioniert, überprüft, auf unerwünschte Fähigkeiten untersucht und unter restriktiven Laufzeitbedingungen ausgeführt werden.
+
+
+## Quellen und weiterführende Links
+
+- 0s & 1s – All About Software, Teil 6: [Agent Skills](https://medium.com/@0s.and.1s/ai-agents-06-agent-skills-66201fd6b3e3)
+- [Agent Skills](https://agentskills.io/)
