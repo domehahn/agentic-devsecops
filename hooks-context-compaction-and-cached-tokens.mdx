@@ -1,0 +1,129 @@
+---
+title: "The Memory of Long Sessions: Hooks, Compaction and Cached Tokens"
+description: "How hooks preserve important information across context compaction and why badly built hooks ruin prompt caching and the token budget."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+  - platform-engineering
+tags:
+  - Hooks
+  - Context Compaction
+  - Prompt Caching
+  - Tokens
+  - Context Engineering
+featured: false
+draft: false
+language: en
+series:
+  slug: skills-hooks-and-harness-engineering
+  title: "Skills, Hooks and Harness Engineering"
+  order: 4
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a German original that was written with AI assistance from the author's own notes and checked against the current Claude Code and Codex documentation. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/hooks-context-compaction-und-cached-tokens).*
+
+Short sessions forgive a lot. An agent that writes a function in ten minutes rarely reaches the limits of its context, and whether a hook injects a few hundred tokens too many hardly matters.
+
+Long sessions, on the other hand, expose every bit of carelessness. After hours of work, the context is full of tool results, test output and discarded approaches. At some point the harness has to condense, and that is exactly when it becomes clear whether the important things survive the process. This article looks at two forces at work in such sessions and the role hooks play in them: context compaction and prompt caching.
+
+## Forgetting as a necessity
+
+When the active context becomes too large, the harness compresses older parts of the conversation. This is necessary, because without condensing, the session would simply come to an end at some point. But every summary is a selection, and every selection can leave out the wrong thing. An architecture decision from the first hour, an acceptance criterion, an explicit restriction from the user: all of this can disappear in a summary, even though it becomes decisive later.
+
+Hooks can be used to preserve relevant information outside the context window and to provide it again when needed. Both Claude Code and Codex offer the `PreCompact` and `PostCompact` events for this.[^claude-hooks][^codex-hooks]
+
+### Context preservation with hooks
+
+```text title="Context preservation"
+Active context        Instructions, history, decisions, active skills
+      │
+      ▼
+PreCompact Hook       Saves selected relevant information ───────► Persistent store
+      │                                                            (decisions,
+      ▼                                                             state, constraints)
+Compaction            Context is condensed                                │
+      │                                                                   │
+      ▼                                                                   │
+PostCompact Hook      Provides the needed information again ◄─────────────┘
+      │
+      ▼
+Optimised context     Fewer tokens while keeping selected important information
+```
+
+<Note>
+This is one possible architecture pattern, not a persistence feature that every hook automatically has.
+</Note>
+
+The idea behind it is simple: what really matters should not depend on whether an automatic summary considers it important. Things that could be persisted include architecture decisions, open tasks, acceptance criteria, tests already run and references to active skills.
+
+The hook does not need to send the entire conversation history to the model again. Ideally, it provides only the information needed to continue.
+
+## The quiet force of caching
+
+The second force is less conspicuous. Many model providers can reuse the beginning of a prompt if it stays identical between two calls. This reduces cost and latency considerably, but requires the harness to build the context in a stable way. Hooks can have both a positive and a negative effect on [prompt caching](/blog/cached-tokens-and-token-efficiency).
+
+| Hook behaviour                            | Cache effect                             |
+| ----------------------------------------- | ---------------------------------------- |
+| Local validation without context change   | Neutral                                  |
+| Logging without model interaction         | Neutral                                  |
+| Stable additional instructions            | Potentially cache-friendly               |
+| Dynamic metadata at the prompt start      | Potentially cache-hostile                |
+| Incremental context additions             | Existing prefix can be preserved         |
+| Rebuilding the entire context             | Potential cache misses                   |
+| Repeated extensive test results           | Growing context consumption              |
+| Compact error reports                     | Lower token consumption                  |
+
+The table shows a pattern: hooks that return nothing to the model are invisible to caching. Problems arise when hooks change the context, especially at its beginning. A common architecture mistake would be to create a hook that injects an extensive, dynamically generated system status into the context on every `UserPromptSubmit`. This can not only enlarge the context but also impair the reuse of already computed prompt prefixes.
+
+### The well-meaning hook
+
+How quickly this gets expensive is shown by a hook that actually means well. It wants to give the model a complete picture on every tool call and therefore sends:
+
+- The full Git status.
+- All test results.
+- All security findings.
+- The complete project structure.
+- The current timestamp.
+- The entire policy documentation.
+
+```text title="Calculation"
+30 triggers × 5,000 tokens = 150,000 additional context tokens per session
+```
+
+Because the growing history is sent again with every further model call, cumulative input consumption can turn out to be considerably higher still.
+
+### The restrained hook
+
+The counter-model is a hook that stays silent as long as everything is fine. When validation succeeds, it produces no additional model context. Only in case of failure does it send a compact, actionable report:
+
+```json title="Compact error report"
+{
+  "status": "failed",
+  "validator": "security-policy",
+  "violations": 1,
+  "finding": {
+    "rule": "SEC-001",
+    "file": "src/auth.py",
+    "line": 42,
+    "message": "Missing authorization check"
+  }
+}
+```
+
+<KeyTakeaway>
+**Success is silent, failure is actionable.** I would establish this principle as the default for local validation hooks.
+</KeyTakeaway>
+
+Behind this sentence lies a more general attitude: the context belongs to the model and the task, not to the infrastructure. A hook that only speaks up when it has something important to say respects this boundary.
+
+The last article of the series asks which requirement belongs in which mechanism, and turns to the engineering principles of a production-oriented agent harness.
+
+[^claude-hooks]: Anthropic, "Hooks reference", Claude Code documentation. https://code.claude.com/docs/en/hooks
+[^codex-hooks]: OpenAI, "Hooks", Codex documentation. https://learn.chatgpt.com/docs/hooks

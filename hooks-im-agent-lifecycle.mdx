@@ -28,6 +28,8 @@ ai:
     - "Claude"
 ---
 
+*Diesen Beitrag gibt es auch auf [Englisch](/blog/hooks-in-the-agent-lifecycle).*
+
 Ein Skill ist ein Angebot. Das Modell liest eine Beschreibung, entscheidet, ob sie zur Aufgabe passt, und lädt dann die Anleitung. Ob es der Anleitung anschließend Schritt für Schritt folgt, liegt wiederum beim Modell.
 
 Hooks funktionieren grundlegend anders. Sie fragen das Modell nicht. Der Harness löst einen Hook automatisch aus, sobald ein bestimmtes Ereignis im Agent Lifecycle eintritt und die konfigurierten Bedingungen erfüllt sind. Das macht Hooks zum vielleicht wichtigsten Werkzeug, um Verlässlichkeit in ein System zu bringen, dessen Kern probabilistisch arbeitet.

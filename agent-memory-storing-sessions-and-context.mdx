@@ -1,0 +1,359 @@
+---
+title: "Agent Memory: How AI Agents Store Sessions, Context and Past Conversations"
+description: "Session store, workflow state, long-term memory and KV cache: how an agent harness stores context and makes past conversations retrievable again."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+  - software-architecture
+tags:
+  - Memory
+  - Sessions
+  - Context Engineering
+  - PostgreSQL
+  - pgvector
+  - LangGraph
+featured: false
+draft: false
+language: en
+series:
+  slug: agentic-ai-architecture
+  title: "Agentic AI – From Generative Intelligence to Autonomous Software Systems"
+  order: 7
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a German original that was written and formatted with AI assistance from the author's own notes. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/agent-memory-sessions-und-context-speichern).*
+
+AI agents usually use **several different storage mechanisms** to preserve the context of a session, access earlier interactions and continue ongoing tasks.
+
+One distinction is particularly important: the LLM itself normally has no persistent session storage. The **agent harness** takes care of storing, managing and re-supplying the context.
+
+<Note>
+This article goes deeper into the previous part of the series, [Context, State, Knowledge and Memory](/blog/context-state-knowledge-and-memory), and shows how these concepts are technically stored and retrieved.
+</Note>
+
+## The storage architecture of an AI agent
+
+Broadly, five storage layers can be distinguished. With every request, the harness combines them into an active context for the model.
+
+```text title="Storage layers of an AI agent"
+User / Client
+  Session ID · Conversation ID · User ID
+        │
+        ▼
+Agent Harness / Context Engine
+  ├─ Working Memory     Active execution context                    RAM
+  ├─ Session Memory     Conversation history and tool results       PostgreSQL / Redis
+  ├─ Workflow State     Checkpoints and execution state             PostgreSQL / SQLite
+  ├─ Long-term Memory   Persistent insights and experiences         Vector DB / SQL
+  └─ Knowledge Storage  Documents and organisational knowledge      Object Store / Search Index
+        │
+        ▼
+Context Assembly – selects and combines relevant information
+        │
+        ▼
+LLM Inference
+  Context Window (current input) · KV cache (inference memory)
+        │
+        ▼
+Response / Tool Call ──► stored again in the session store
+```
+
+The generated responses and relevant tool results are then stored in the session store again.
+
+## Which database is used for what?
+
+| Technology     | Purpose                                                    | Persistent                         |
+| -------------- | ---------------------------------------------------------- | ---------------------------------- |
+| RAM            | Active agent context during execution                      | No                                 |
+| Redis / Valkey | Session cache, short-term state, fast data access          | Configurable                       |
+| PostgreSQL     | Conversation history, session state, checkpoints           | Yes                                |
+| SQLite         | Local agent sessions, coding agents, prototypes            | Yes, file-based                    |
+| MongoDB        | Unstructured conversation history                          | Yes                                |
+| pgvector       | Semantic search within memories                            | Yes                                |
+| Qdrant         | Knowledge retrieval and long-term memory                   | Yes                                |
+| ChromaDB       | Vector-based knowledge storage                             | Yes, when configured as persistent |
+| LanceDB        | Vector-based agent memory                                  | Yes, when configured as persistent |
+| S3 / MinIO     | Documents, large tool results, artefacts                   | Yes                                |
+| GPU VRAM       | KV cache during model inference                            | Usually temporary                  |
+
+<KeyTakeaway>
+You do not need a vector database just to persist a conversation. A classic relational database such as PostgreSQL is entirely sufficient for that.
+</KeyTakeaway>
+
+A vector database becomes interesting when information should be retrieved not only chronologically but also by its semantic relevance.
+
+## How does an agent remember within a session?
+
+Suppose a developer uses a coding agent and first writes:
+
+> My backend uses FastAPI, PostgreSQL and Kubernetes.
+
+A few messages later they ask:
+
+> How should I configure my database connections?
+
+The model can respond to this because the harness retrieves the previous messages from the session store and gives them to the model again as context.
+
+### Session-based request lifecycle
+
+```text title="Two requests in the same session"
+Request 1
+  User:      My backend uses FastAPI and PostgreSQL.
+  Assistant: Understood, for this stack ...
+        │
+        ▼
+PostgreSQL Session Store (session_id: session-001)
+  Message 1: User
+  Message 2: Assistant
+        │
+        ▼
+Request 2
+  User: How do I configure my DB connections?
+        │
+        ▼
+Context Assembly
+  System Instructions
+  + Conversation history from PostgreSQL
+  + Current user request
+        │
+        ▼
+LLM Response
+  For your FastAPI backend with PostgreSQL, I would configure a connection
+  pool via SQLAlchemy ...
+```
+
+In this case the model does not remember on its own. The information it needs is supplied to it again at the next inference.
+
+With some APIs, the model provider manages the conversation history on the server side. The basic architectural principle, however, stays the same.
+
+## How do well-known agent frameworks do it?
+
+| Framework             | Session and state persistence                                             |
+| --------------------- | ------------------------------------------------------------------------- |
+| LangGraph             | InMemorySaver, SQLite, PostgreSQL, Redis integration                      |
+| OpenAI Agents SDK     | SQLite, SQLAlchemy (e.g. PostgreSQL), Redis, MongoDB and other backends   |
+| CrewAI                | Framework-specific state, knowledge and memory components                 |
+| Custom agent harness  | Freely definable storage abstraction                                      |
+
+LangGraph explicitly distinguishes between a **checkpointer** for the current conversation thread and a **store** for persistent information across multiple threads.[^langgraph]
+
+The OpenAI Agents SDK also manages conversation history automatically via sessions: before each run, the stored history is loaded; afterwards, inputs, responses and tool results are saved.[^openai-sessions]
+
+### Example: LangGraph with PostgreSQL
+
+```python title="agent_with_postgres.py"
+import os
+
+from langchain.agents import create_agent
+from langgraph.checkpoint.postgres import PostgresSaver
+
+with PostgresSaver.from_conn_string(os.environ["DATABASE_URL"]) as checkpointer:
+    checkpointer.setup()  # creates the checkpoint tables
+
+    agent = create_agent(
+        model=model,
+        tools=tools,
+        checkpointer=checkpointer,
+    )
+
+    config = {"configurable": {"thread_id": "session-001"}}
+
+    agent.invoke(
+        {"messages": [{"role": "user", "content": "My backend uses FastAPI."}]},
+        config,
+    )
+
+    # Same thread_id: the agent knows the previous message.
+    agent.invoke(
+        {"messages": [{"role": "user", "content": "How do I configure my DB connections?"}]},
+        config,
+    )
+```
+
+Via the `thread_id`, the harness can restore the previous workflow context. This allows the agent to access the persistent state even after the application restarts.[^langchain-memory]
+
+The example assumes an already configured model, tools and a PostgreSQL database (`pip install -U langgraph-checkpoint-postgres "psycopg[binary]"`).
+
+## What happens with very long sessions?
+
+This is where actual **context engineering** comes into play.
+
+Suppose a session now contains 500,000 tokens. That does not mean all 500,000 tokens have to be sent to the model with every new request.
+
+The full conversation history can remain in persistent storage while the agent loads only an optimised subset into the context window.
+
+### Persistent storage vs. active context window
+
+Illustrative example: through context selection, retrieval and compaction, 500,000 stored tokens become 50,000 tokens of active model context.
+
+| Part of the active context            | Tokens     |
+| ------------------------------------- | ---------- |
+| System instructions                   | 5,000      |
+| Summary of older messages             | 10,000     |
+| Relevant memories                     | 10,000     |
+| Recent conversation history           | 20,000     |
+| Current task and tools                | 5,000      |
+| **Total**                             | **50,000** |
+
+There are several techniques for this:
+
+| Technique                     | How it works                                                                 |
+| ----------------------------- | ---------------------------------------------------------------------------- |
+| Sliding window                | Only the most recent messages are loaded.                                    |
+| Context compaction            | Older content is condensed.                                                  |
+| Summarization                 | Conversation histories are summarised.                                       |
+| Semantic retrieval            | Relevant older information is searched for.                                  |
+| Selective tool result loading | Only the tool results that are needed are loaded.                            |
+| Hierarchical memory           | Information is stored at several levels of detail.                           |
+| Context offloading            | Large content stays in external storage and is read when needed.             |
+
+A good harness combines several of these techniques without losing important requirements, decisions or security rules through compression.
+
+## What is the difference between Redis and the KV cache?
+
+This matters especially in connection with [cached tokens](/blog/cached-tokens-and-token-efficiency). Although both technologies are called caches, they serve completely different purposes.
+
+| | Redis / Valkey | LLM KV cache |
+| --- | --- | --- |
+| Level | Application-level cache | Inference-level cache |
+| Content | Session history, JSON objects, tool results, workflow state, distributed locks | Key and value tensors, attention representations, computed prompt prefixes |
+| Purpose | Fast data access for the harness | Prefill optimisation |
+| Managed by | Agent harness | Inference engine |
+
+<Warning>
+Storing the entire session history in Redis does **not automatically** get you cached tokens billed by the model provider.
+</Warning>
+
+For that, the inference engine has to be able to reuse the prompt prefix. Cached input tokens also remain part of the context window.[^prompt-caching]
+
+## Example: storage architecture for a multi-tenant platform
+
+For a multi-tenant platform on Kubernetes with PostgreSQL and a custom agent harness, I would start with the leanest possible, provider-neutral architecture. You don't need a separate database for every kind of memory.
+
+```text title="Agent memory architecture"
+Application
+  Authenticated User · Tenant Context · Session ID
+        │
+        ▼
+Privacy & Security Gateway
+  Data Minimization · Pseudonymization · Tenant Isolation · Policy Enforcement
+        │
+        ▼
+Agent Harness
+  Context Engine · Session Manager · Memory Manager
+  Workflow Engine · Token Budget · Context Compaction
+        │
+        ├──► PostgreSQL (source of truth)
+        │      Sessions · Messages · Checkpoints · Memory · Token Usage
+        │      + pgvector for semantic retrieval
+        │
+        ├──► Valkey / Redis (optional, fast storage with TTL policies)
+        │      Active Sessions · Context Cache · Rate Limits
+        │      Distributed Locks · Temporary Results
+        │
+        ▼
+Model Gateway
+  Provider Adapter · Prompt Caching · Usage Accounting
+        │
+        ▼
+LLM Provider / BYOM
+  Only authorised and privacy-checked context
+```
+
+### Recommended technology stack
+
+| Component                | Technology                            |
+| ------------------------ | ------------------------------------- |
+| Persistent session store | PostgreSQL                            |
+| Workflow state store     | PostgreSQL                            |
+| Conversation history     | PostgreSQL JSONB                      |
+| Semantic memory          | pgvector                              |
+| Short-term cache         | Valkey, optional                      |
+| Artifact storage         | S3-compatible object store            |
+| Context management       | Custom context engine                 |
+| Secret management        | Vault / Kubernetes secret integration |
+| Observability            | OpenTelemetry                         |
+| Model integration        | Provider-neutral model gateway        |
+
+This lets you start entirely without an additional vector database and without Redis. Both components should only be added or split out when actual requirements justify it.
+
+## What could the data model look like?
+
+For a custom agent harness, I would plan the following logical table structure:
+
+```text title="Simplified logical data model"
+tenants ─┬─< sessions ─┬─< messages
+         │             ├─< checkpoints
+         │             ├─< tool_results ──► artifacts (Object Store)
+         │             └─< token_usage
+         │
+         └─< memories ──── memory_embeddings (pgvector)
+```
+
+Memory entries can exist independently of individual sessions. A session entry could, for example, contain the following metadata:
+
+```json title="session.json"
+{
+  "session_id": "sess_8a3f21",
+  "tenant_scope": "tenant_ref_402",
+  "status": "active",
+  "context_version": 14,
+  "memory_enabled": true,
+  "context_summary": "...",
+  "token_usage": {
+    "input_tokens": 42000,
+    "cached_input_tokens": 35000,
+    "output_tokens": 3200
+  }
+}
+```
+
+I would keep the original, authorised conversation history separate from the context actually sent to the LLM.
+
+Especially when no real names or identifying customer data may enter the AI harness, this separation has to happen before anything is stored in agent memory.
+
+<Warning>
+Pseudonymisation alone is no guarantee of complete anonymisation. Not only prompts but also embeddings, checkpoints, tool results, summaries and telemetry data must be considered.
+</Warning>
+
+## The different memory types in detail
+
+| Memory type         | Example                                                 | Storage               |
+| ------------------- | ------------------------------------------------------- | --------------------- |
+| Working memory      | Current model interaction                               | RAM                   |
+| Conversation memory | Previous messages                                       | PostgreSQL            |
+| Episodic memory     | What happened during an earlier run?                    | PostgreSQL / pgvector |
+| Semantic memory     | Which relevant facts are known?                         | pgvector / Vector DB  |
+| Procedural memory   | How is a task carried out?                              | Skills / Git          |
+| Workflow memory     | Which steps have already been executed?                 | PostgreSQL            |
+| User memory         | Which preferences were stored?                          | PostgreSQL            |
+| Entity memory       | Which information belongs to an entity?                 | PostgreSQL / Graph DB |
+| Inference memory    | Which prompt computations can be reused?                | KV cache              |
+
+## The key architectural principle
+
+In a custom harness, I would distinguish between three central components:
+
+- **Memory manager:** decides which information is stored, updated, retrieved and deleted.
+- **Context engine:** decides which information the model actually needs for the current task.
+- **Storage engine:** handles technical persistence and data access.
+
+This keeps the storage technologies interchangeable without having to change the entire agentic execution logic.
+
+<KeyTakeaway>
+PostgreSQL stores what the agent knows. The context engine decides what the agent needs to know right now. The KV cache optimises how efficiently the model processes that knowledge.
+</KeyTakeaway>
+
+As a starting point, I therefore recommend PostgreSQL with the optional pgvector extension. Valkey can be added later for performance optimisation.
+
+[^langgraph]: LangChain, "Persistence", LangGraph documentation. https://docs.langchain.com/oss/python/langgraph/persistence
+[^openai-sessions]: OpenAI, "Sessions", OpenAI Agents SDK. https://openai.github.io/openai-agents-python/sessions/
+[^langchain-memory]: LangChain, "Short-term memory", LangChain documentation. https://docs.langchain.com/oss/python/langchain/short-term-memory
+[^prompt-caching]: Anthropic, "Prompt caching", Claude documentation. https://platform.claude.com/docs/en/build-with-claude/prompt-caching

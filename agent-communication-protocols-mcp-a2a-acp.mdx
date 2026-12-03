@@ -1,0 +1,118 @@
+---
+title: "Agentic Communication Protocols: MCP, A2A and ACP"
+description: "How MCP, A2A and ACP connect different layers of agentic systems, and when classic APIs remain the better choice."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - software-architecture
+  - platform-engineering
+tags:
+  - MCP
+  - A2A
+  - ACP
+  - APIs
+  - Interoperability
+featured: false
+draft: false
+language: en
+series:
+  slug: agentic-ai-architecture
+  title: "Agentic AI – From Generative Intelligence to Autonomous Software Systems"
+  order: 3
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a series that was split into individual articles from the author's own German text and formatted with AI assistance. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/agentic-communication-protocols-mcp-a2a-acp).*
+
+<Note>
+This series is a technical synthesis of the article series *0s & 1s – All About Software* (2026), extended with cached tokens, enterprise architecture and DevSecOps aspects.
+</Note>
+
+As agents are increasingly integrated into heterogeneous software landscapes, the need for standardised communication interfaces grows.
+
+MCP, A2A and ACP address different architectural layers. They are not fundamentally competing protocols; they can complement each other within one overall system.
+
+```text title="Complementary communication protocols"
+          IDE / Client
+               │  ACP
+               ▼
+       Coding Agent (Harness + LLM)
+        │ MCP               │ A2A
+        ▼                   ▼
+  Tools & context     Security Agent / Research Agent
+  (repos, data)       (own harness, own model)
+```
+
+Example architecture with complementary communication protocols. Not every internal agent communication needs A2A.
+
+## Model Context Protocol (MCP)
+
+The Model Context Protocol standardises communication between AI applications and externally provided capabilities or context sources.
+
+A central function is the dynamic discovery of tools. An MCP client can, for example, retrieve a server's available tools via the JSON-RPC method `tools/list`.
+
+A tool is described primarily by its name, description and input schema. An output schema can be provided in addition.
+
+The agent harness passes the relevant tool definitions to the LLM. The model decides which tool seems suitable for the current task and generates the required parameters.
+
+The runtime then validates the call and sends it to the MCP server, for example via `tools/call`.
+
+MCP is not limited to remote network servers. Local MCP servers can also be connected, for example via `stdio`. Besides tools, the protocol includes further capabilities such as resources and prompts.
+
+MCP thus reduces the effort of custom integrations. It does not, however, guarantee the trustworthiness of a server or the safety of a tool. Tool descriptions, provided content and returned results must be treated according to their trust boundary.
+
+## Agent-to-Agent Protocol (A2A)
+
+While MCP primarily standardises access to tools and context sources, A2A addresses interoperable collaboration between independent agents.
+
+An agent can discover another agent's capabilities, delegate tasks and receive results. Agent cards describe, among other things, the capabilities offered and the supported interaction modes.
+
+An agent addressed via A2A may internally use a different model, a different harness or a completely different implementation.
+
+This allows, for example, a coding agent to work together with an independent security agent, an architecture agent and a research agent.
+
+The advantage lies in decoupling the systems involved. Other agents do not need to know an agent's internal implementation details.
+
+A2A should not, however, automatically be used for every communication within a framework. Local function calls, message queues or typed workflow interfaces can be more efficient and simpler when no cross-protocol interoperability is needed.
+
+## Agent Client Protocol (ACP)
+
+The Agent Client Protocol addresses standardised communication between agents and user applications, especially between coding agents and development environments.
+
+This covers initialising an agent, creating and managing sessions, sending user instructions, streaming agent updates and integrating permission requests.
+
+A development environment therefore does not have to implement entirely custom communication logic for every agent.
+
+ACP can, for example, enable uniform interaction between an IDE and different coding agents. Displaying agent updates should not be mistaken for full access to a model's internal reasoning processes.
+
+## Classic APIs
+
+Classic APIs remain an essential part of agentic architectures.
+
+Not every integration needs MCP, not every communication needs A2A and not every client needs ACP.
+
+REST, gRPC, GraphQL, event streaming and traditional message queues remain relevant, especially for clearly defined, deterministic and performance-critical interfaces.
+
+| Interface       | Primary purpose                             |
+| --------------- | ------------------------------------------- |
+| MCP             | Agent to tool or context source             |
+| A2A             | Interoperable agent-to-agent communication  |
+| ACP             | Client-to-agent interaction                 |
+| REST / gRPC     | General service communication               |
+| Event streaming | Asynchronous event processing               |
+| Message queue   | Decoupled task execution                    |
+
+A good architecture uses the simplest protocol that meets its functional and non-functional requirements.
+
+
+## Sources and further reading
+
+- 0s & 1s – All About Software, Part 2: [Agentic Communication Protocols](https://medium.com/@0s.and.1s/agentic-ai-part-ii-agent-communication-protocols-71fdbb84186e)
+- [Model Context Protocol](https://modelcontextprotocol.io/)
+- [Agent-to-Agent Protocol](https://a2a-protocol.org/)
+- [Agent Client Protocol](https://agentclientprotocol.com/)

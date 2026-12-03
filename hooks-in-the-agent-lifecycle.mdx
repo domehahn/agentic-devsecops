@@ -1,0 +1,113 @@
+---
+title: "Hooks: When the Harness Acts Without Asking the Model"
+description: "What hooks are, where in the agent lifecycle they run and why a classic script hook consumes no LLM tokens."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - devsecops
+  - platform-engineering
+tags:
+  - Hooks
+  - Agent Lifecycle
+  - Harness Engineering
+  - Claude Code
+  - Codex
+  - Tokens
+featured: false
+draft: false
+language: en
+series:
+  slug: skills-hooks-and-harness-engineering
+  title: "Skills, Hooks and Harness Engineering"
+  order: 2
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a German original that was written with AI assistance from the author's own notes and checked against the current Claude Code and Codex documentation. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/hooks-im-agent-lifecycle).*
+
+A skill is an offer. The model reads a description, decides whether it fits the task and then loads the instructions. Whether it then follows those instructions step by step is, again, up to the model.
+
+Hooks work fundamentally differently. They do not ask the model. The harness triggers a hook automatically as soon as a certain event occurs in the agent lifecycle and the configured conditions are met. This makes hooks perhaps the most important tool for bringing reliability into a system whose core works probabilistically.
+
+## What a hook is
+
+Technically, a hook is usually unspectacular: a shell script, a Python program or, depending on the harness, a call to an MCP tool. Besides command hooks, Claude Code also supports HTTP, MCP tool, prompt and agent hooks, among others.[^claude-hooks] What matters is not the technology but the timing: a hook runs exactly when a defined event occurs.
+
+This makes hooks suitable for everything that must happen reliably rather than merely should happen. They can check user requests before they reach the model. They can validate tool parameters and block unauthorised file changes. They can format code after every change, run a quality gate before completion, persist session data, send telemetry or restore important information after context compaction.
+
+These are all tasks you could describe to a model, but whose execution you would rather not leave to it. Hooks thus become a central instrument of **harness engineering**.
+
+## The moments in an agent's life
+
+To understand where hooks come in, it helps to look at the lifecycle of an agentic session. It consists of phases in which the harness works and phases in which the model works. The hooks sit at the transitions.
+
+```text title="Simplified agent lifecycle"
+◆ SessionStart        Initialise the session, provide environment information
+◆ UserPromptSubmit    Check user input or add context
+  Context Assembly    Instructions, history, memory and skill metadata
+  LLM Inference       Reasoning, skill selection and tool selection
+◆ PreToolUse          Check a tool call, allow or block it
+  Tool Execution      Read a file, change code, call an API
+◆ PostToolUse         Validate, format or log the result
+  LLM Inference       Evaluate results and decide on further actions
+◆ Stop                Check completion, request further work if needed
+  Response            Result to the user
+◆ SessionEnd          Close the session and clean up resources
+
+◆ = hook event    unmarked = agent runtime
+```
+
+The picture is simplified. In a real session, model inference and tool calls often repeat dozens of times, and the hooks between them repeat along with them.
+
+Besides these basic events, there are others that matter for advanced scenarios. Here it also becomes clear that harnesses pursue similar concepts but differ in the details:
+
+| Hook                 | Function                                       | Claude Code | Codex |
+| -------------------- | ---------------------------------------------- | ----------- | ----- |
+| `PreCompact`         | Before context compaction                      | Yes         | Yes   |
+| `PostCompact`        | After context compaction                       | Yes         | Yes   |
+| `SubagentStart`      | Start of a subagent                            | Yes         | Yes   |
+| `SubagentStop`       | Completion of a subagent                       | Yes         | Yes   |
+| `PermissionRequest`  | Permission decision                            | Yes         | Yes   |
+| `PostToolUseFailure` | Handling a failed tool call                    | Yes         | No    |
+| `TaskCompleted`      | Completion of a task                           | Yes         | No    |
+| `Interrupt`          | Interruption of a run                          | No          | Yes   |
+
+Based on the documentation as of December 2026.[^claude-hooks][^codex-hooks] Claude Code also offers numerous other events, for example around configuration changes, worktrees or model switches. Anyone writing hooks for several harnesses should therefore not assume that an event exists everywhere.
+
+## The economics of hooks
+
+One of the most interesting properties of hooks concerns their cost. **A classic script hook needs no LLM tokens for its actual execution.** It runs as an ordinary program alongside the model, not inside it.
+
+Tokens only arise when a hook interacts with the model: when it injects additional context, returns an error message to the model, calls a model itself for an assessment or triggers another pass through the agent loop.
+
+| Hook action                             | LLM token consumption                    |
+| --------------------------------------- | ---------------------------------------- |
+| Run a Python script                     | No                                       |
+| Validate a Git diff                     | No                                       |
+| Check a JSON schema                     | No                                       |
+| Write a PostgreSQL entry                | No                                       |
+| Run a security scanner                  | No                                       |
+| Send metrics to OpenTelemetry           | No                                       |
+| Return an exit code                     | Usually none for the code itself         |
+| Inject additional context               | Yes                                      |
+| Send an error message to the model      | Yes                                      |
+| Perform an LLM-based assessment         | Yes                                      |
+| Trigger another agent loop              | Yes, indirectly                          |
+
+This leads to a simple but consequential design decision. A check can be implemented in two ways. Either you let the model read the rules, look at the code, interpret the rules and formulate a verdict. That costs input, output and possibly reasoning tokens, and the verdict remains a probability. Or you let a hook run a validation script that answers with an exit code: allowed or blocked. That costs no model inference and delivers the same result every time.
+
+Nobody needs to ask a language model whether a JSON file is syntactically correct. A parser knows it with certainty and instantly. The more such checks move from the model into hooks, the cheaper, faster and more reliable the overall system becomes.
+
+<KeyTakeaway>
+Hooks shift work from the probabilistic part of the system into the deterministic part. Whatever can be checked unambiguously belongs in a hook, not in an instruction to the model.
+</KeyTakeaway>
+
+The next article shows how skills and hooks work together and what that looks like in Claude Code and Codex.
+
+[^claude-hooks]: Anthropic, "Hooks reference", Claude Code documentation. https://code.claude.com/docs/en/hooks
+[^codex-hooks]: OpenAI, "Hooks", Codex documentation. https://learn.chatgpt.com/docs/hooks

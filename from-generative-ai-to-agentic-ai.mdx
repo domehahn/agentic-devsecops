@@ -1,0 +1,90 @@
+---
+title: "From Generative AI to Agentic AI"
+description: "Why agentic AI is less a new class of models than a new architecture and execution paradigm built around the LLM."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+  - software-architecture
+tags:
+  - Agentic AI
+  - Generative AI
+  - LLM
+  - Agent Harness
+featured: false
+draft: false
+language: en
+series:
+  slug: agentic-ai-architecture
+  title: "Agentic AI – From Generative Intelligence to Autonomous Software Systems"
+  order: 1
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a series that was split into individual articles from the author's own German text and formatted with AI assistance. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/agentic-ai-von-generative-ai-zu-agentic-ai).*
+
+<Note>
+This series is a technical synthesis of the article series *0s & 1s – All About Software* (2026), extended with cached tokens, enterprise architecture and DevSecOps aspects.
+</Note>
+
+## What this series is about
+
+The shift from generative AI to agentic AI changes not only how artificial intelligence is used, but also the fundamental architecture of intelligent software systems. Classic generative AI primarily produces content from a given input. Agentic AI extends these capabilities with goal-directed planning, tool use, state management, communication and autonomous or semi-autonomous execution.
+
+This development leads to a new class of software systems whose challenges go far beyond integrating a large language model (LLM). Communication protocols such as the Model Context Protocol (MCP), Agent-to-Agent (A2A) and the Agent Client Protocol (ACP), different orchestration models, agent skills, context management, prompt caching and specialised observability mechanisms are the central building blocks of this architecture.
+
+At the same time, new requirements emerge for scalability, reproducibility, cost efficiency, information security and governance. In the enterprise in particular, the challenge is to combine the problem-solving ability of non-deterministic models with the controllable properties of traditional software architectures.
+
+This series examines the technical foundations and architectural relationships of modern agentic systems and builds from them a comprehensive understanding of how to run them in production.
+
+
+## From generative AI to agentic AI
+
+The development of generative artificial intelligence so far has been shaped largely by large language models. These models generate text, source code, structured data and other media. Fundamentally, they work by calculating probabilities for the next tokens based on a given context.
+
+A classic LLM, however, has no direct access to external systems, no persistent execution state and no environment in which it could carry out complex tasks on its own.
+
+Agentic AI extends this paradigm.
+
+A simplified conceptual description reads:
+
+```text title="Agentic AI – simplified"
+Agentic AI = LLM + Tools + Autonomy + Authorization
+```
+
+For a production-oriented architecture, this definition has to be extended:
+
+```text title="Agentic system – production-oriented"
+Agentic System = LLM + Harness
+               + Tools + Context
+               + State + Memory
+               + Policies + Observability
+```
+
+The LLM provides the probabilistic decision-making and processing component. The agent harness, on the other hand, allows the model to operate within a technically controlled environment.
+
+### Generative AI vs. agentic AI
+
+| | Generative AI | Agentic AI |
+| --- | --- | --- |
+| Starting point | User input | User goal |
+| Processing | LLM | Agent harness + LLM |
+| Building blocks | – | Planning, tools, memory, state, policies, evaluation |
+| Flow | Primarily input → output | Agent loop until the goal is reached |
+| Result | Generated answer | Achieved goal |
+
+The decisive difference therefore does not necessarily lie in the model used, but in how it is embedded in a software architecture.
+
+The same LLM can serve as a classic chatbot, as a coding agent, as a research agent or as part of a complex multi-agent system. The different capabilities come from the tools, instructions, execution mechanisms and permissions provided in each case.
+
+Agentic AI is therefore less a new class of models and more a new architecture and execution paradigm.
+
+
+## Sources and further reading
+
+- 0s & 1s – All About Software, Part 1: AI Agents: What are AI Agents?

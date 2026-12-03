@@ -1,0 +1,114 @@
+---
+title: "The Agent Harness as Fundamental Infrastructure"
+description: "ROOTS as an organising model: orchestration, tools, RAG and the cloud and model layer of a production agent harness."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - platform-engineering
+  - ai-engineering
+tags:
+  - Agent Harness
+  - ROOTS
+  - RAG
+  - Durable Execution
+  - Frameworks
+featured: false
+draft: false
+language: en
+series:
+  slug: agentic-ai-architecture
+  title: "Agentic AI – From Generative Intelligence to Autonomous Software Systems"
+  order: 5
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a series that was split into individual articles from the author's own German text and formatted with AI assistance. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/agent-harness-als-fundamentale-infrastruktur).*
+
+<Note>
+This series is a technical synthesis of the article series *0s & 1s – All About Software* (2026), extended with cached tokens, enterprise architecture and DevSecOps aspects.
+</Note>
+
+The agent harness is the software infrastructure that equips an LLM with the ability to retrieve knowledge, perform actions, manage state and work on tasks across multiple interactions.
+
+It therefore plays a role comparable to a runtime or an execution environment.
+
+The article series summarises its central components under the acronym ROOTS.
+
+| | Building block | Purpose |
+| --- | --- | --- |
+| **R** | Retrieval-augmented generation | Knowledge retrieval and context-specific information |
+| **O** | Observability | Tracing, monitoring, evaluation and cost control |
+| **O** | Orchestration | Workflow control, state management and agent coordination |
+| **T** | Tools | Controlled interaction with internal and external systems |
+| **S** | Skills | Reusable domain and procedural capabilities |
+
+<Note>
+ROOTS is a conceptual organising model from the article series, not a binding industry standard.
+</Note>
+
+Security, governance, model integration and infrastructure must also be taken into account.
+
+## Orchestration layer
+
+The orchestration layer manages the entire lifecycle of a task. It defines or constructs workflow graphs, coordinates individual agents, delegates tasks, processes results and controls transitions.
+
+It must support both sequential and parallel execution. Depending on the use case, centralised, hierarchical or decentralised communication structures can be used.
+
+A particularly important capability is durable execution. Long-running processes must be able to be interrupted, saved and resumed later without re-running all previous actions.
+
+Checkpoints, persistent state, idempotency keys and controlled retry mechanisms serve this purpose.
+
+## Tools layer
+
+The tools layer provides the connection to the outside world. It includes internal functions, database access, APIs, MCP servers and other integrations.
+
+Every tool needs a defined interface, verifiable input parameters and a clear scope of permissions.
+
+Tools should be as narrowly scoped to the domain as possible. Instead of giving an agent unrestricted database access, for example, a dedicated function can provide only authorised order information.
+
+## RAG layer
+
+Retrieval-augmented generation extends the available model context with relevant external information.
+
+A typical RAG pipeline consists of capturing and processing data, building a search index and providing relevant content at runtime.
+
+### RAG – knowledge pipeline
+
+```text title="RAG pipeline"
+Ingestion Pipeline
+  Loading ─► Parsing ─► Chunking ─► Embedding ─► Indexing ─► Storage
+                                                               │
+                                                               ▼
+Knowledge Index
+  Vector Search · Keyword Search · Metadata
+                                                               │
+                                                               ▼
+Retrieval Pipeline
+  Query Processing ─► Retrieval ─► Re-ranking ─► Context Assembly ─► LLM / Agent
+```
+
+Not every RAG architecture needs embeddings, a vector database or fixed chunks. Lexical search, hybrid retrieval methods and structured data queries can also be suitable approaches.
+
+What matters is the quality and authorisation of the information provided.
+
+## Cloud and model layer
+
+The harness must be able to communicate with suitable models. This creates dependencies on tool calling, structured outputs, context windows, prompt caching, multimodal capabilities and inference costs.
+
+Frameworks such as LangGraph, CrewAI, Mastra, the OpenAI Agents SDK, Google ADK or the Microsoft Agent Framework provide different abstractions for these tasks.
+
+When choosing a framework, its feature set and popularity should not be the only criteria. Integration into existing technology stacks, data storage, portability, security controls, operational effort and potential vendor lock-in are just as relevant.
+
+A provider-neutral adapter can reduce dependencies. Full interchangeability of different models, however, cannot be taken for granted, because their capabilities and behaviour differ.
+
+
+## Sources and further reading
+
+- 0s & 1s – All About Software, Part 7: Agentic Harness (Frameworks)
+- [LangGraph](https://github.com/langchain-ai/langgraph)
+- [CrewAI](https://github.com/crewAIInc/crewAI)

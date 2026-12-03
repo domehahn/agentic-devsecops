@@ -1,0 +1,83 @@
+---
+title: "The Model Is Not the Product: Why the Agent Harness Decides"
+description: "Why the same LLM fails as a chatbot and shines as a coding agent, and why the real engineering work lies in the harness."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - software-architecture
+tags:
+  - Agent Harness
+  - Harness Engineering
+  - LLM
+  - Architecture
+featured: false
+draft: false
+language: en
+series:
+  slug: the-agent-harness
+  title: "The Agent Harness – The Underestimated Half of Agentic Systems"
+  order: 1
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a German original that was written with AI assistance based on the author's own notes and earlier posts on this blog. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/agent-harness-das-modell-ist-nicht-das-produkt).*
+
+When people talk about agentic AI, the discussion almost always revolves around models. Which model plans better, which writes cleaner code, which has the larger context window? These questions are legitimate, but they hide an uncomfortable observation: the same model can shine in one product and fail miserably in another. The difference then lies not in the model, but in everything built around it.
+
+This "everything around it" has a name: the **agent harness**. This series is about it. It argues a simple thesis: **the harness is the underestimated half of agentic systems, and in many cases it is the more important one.**
+
+## A model alone does not act
+
+Viewed soberly, a large language model is a function. It receives a sequence of tokens and calculates probabilities for the next ones. It has no file access, no network access, no state between two calls and no idea whether a proposed action is permitted.
+
+Everything an agent "can do" beyond that is the work of the harness. It provides tools and executes them. It decides which information is in the context at the next inference. It stores the history so that the agent seems to remember. It repeats the call when a test fails, and stops when a budget is exhausted.
+
+In the [first part of the agentic AI series](/blog/from-generative-ai-to-agentic-ai), this was captured in a simplified equation: an agentic system consists of LLM, harness, tools, context, state, memory, policies and observability. What is remarkable about this list is that only a single component is the model. All the others are classic software architecture.
+
+## The same intelligence, different capabilities
+
+A thought experiment makes this clear. Take a powerful model and put it into three environments.
+
+In the first, it receives a user question and returns an answer. That is a chatbot. It can talk about code, but it cannot run code.
+
+In the second, it additionally gets read access to a repository, the ability to run tests and a loop that asks again after each test run whether the goal has been reached. That is a coding agent. It can find bugs that it could only guess at in the first scenario.
+
+In the third, it has the same tools, but no stop condition, no permission boundaries and a context that grows unfiltered with every pass. This system is not smarter than the second. It is more expensive, slower and more dangerous.
+
+The model was identical in all three cases. What changed were the tools, the execution logic, the context control and the control mechanisms. That is precisely the thesis of this article: **capability is a property of the overall system, not of the model.**
+
+## The harness as a runtime environment
+
+A helpful analogy is that of an operating system. A processor can compute, but only the operating system manages memory, schedules processes, controls access rights and mediates between programs and hardware. Nobody would judge the quality of a computer by its clock speed alone.
+
+The agent harness plays a comparable role for the model. It manages the context the way an operating system manages main memory. It orchestrates tool calls and subagents the way a scheduler orchestrates processes. It enforces permissions the model itself does not know about. And it logs what happens so that people can trace it.
+
+The analogy has limits. An operating system works deterministically; a model does not. That is exactly why the harness becomes more important, not less: it is the place where non-determinism and reliable software meet.
+
+## Why the focus on models is misleading
+
+There are understandable reasons why attention is nevertheless focused on models. Models can be compared using benchmarks. They are released in versions with clear names. Progress is visible and easy to communicate.
+
+Harness quality, on the other hand, is hard to measure. It shows in things that do not happen: in the agent that does not get lost in a loop, in the tool call that is blocked before it does damage, in the context that stays workable despite a long session. Good infrastructure is invisible as long as it works.
+
+For teams that want to run agentic systems in production, this shift of perspective is crucial. Anyone who just waits for the next model is giving away the bigger lever. A better model in a bad harness remains inefficient and risky. A solid harness, on the other hand, benefits from every better model you put into it.
+
+## What this series is about
+
+The following articles look at the harness from four angles:
+
+1. **Control:** why security must be enforced outside the model, and what that means for permissions, hooks and approvals.
+2. **Context:** why the context window is an agent's scarcest resource and the harness decides how it is used.
+3. **State:** why long-running agents inherit the properties of distributed systems, from checkpoints to idempotency.
+4. **Discipline:** why harness engineering is becoming an engineering discipline of its own and what that changes for software teams.
+
+None of these angles is new. Access control, resource management, state management and process quality are basic topics of software engineering. What is new is that they now have to be built around a component that makes probabilistic decisions. That does not change the principles, but it changes their weight.
+
+<KeyTakeaway>
+An agent is only as good as the environment its model works in. Anyone who wants to improve agentic systems should look at the harness first, and only then at the model.
+</KeyTakeaway>

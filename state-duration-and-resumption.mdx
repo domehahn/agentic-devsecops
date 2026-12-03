@@ -1,0 +1,85 @@
+---
+title: "State, Duration and Resumption: The Harness as a Distributed System"
+description: "Why long-running agents inherit the problems of distributed systems and checkpoints, idempotency and observability become mandatory."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - platform-engineering
+  - agentic-engineering
+  - software-architecture
+tags:
+  - Agent Harness
+  - Durable Execution
+  - State Management
+  - Observability
+  - Idempotency
+featured: false
+draft: false
+language: en
+series:
+  slug: the-agent-harness
+  title: "The Agent Harness – The Underestimated Half of Agentic Systems"
+  order: 4
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a German original that was written with AI assistance based on the author's own notes and earlier posts on this blog. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/agent-harness-zustand-dauer-wiederaufnahme).*
+
+A chatbot answers a question and is done. An agent, by contrast, often works on a task for minutes, sometimes hours. It calls tools, waits for results, delegates to subagents, pauses for human approval and then continues.
+
+As soon as execution takes time, the nature of the problem changes. A request-response pattern becomes a long-running process with intermediate states, side effects and sources of failure. This article argues that an agent harness thereby inevitably becomes a distributed system, and that it should adopt the proven answers of that field rather than reinvent them.
+
+## What happens when something breaks mid-run?
+
+Imagine an agent preparing a migration. It has already changed three files, started a test run and created a ticket. Then the process breaks off: a deployment, a timeout, a container restart.
+
+Without saved state, the only option is to start over. The agent changes the files again, starts the tests again and, in the worst case, creates a second ticket. For harmless tasks, this is annoying. For actions with real side effects, such as payments, deployments or messages to customers, it is unacceptable.
+
+The problem is well known from distributed systems. So are the answers.
+
+## State belongs to the harness, not to the model
+
+The first answer is a clear separation. The **workflow state**, meaning where a run currently is, which steps are complete and which approvals are pending, is technical information. It belongs in a database, not in the model's context.
+
+This distinction is often blurred in practice because frameworks conveniently combine both. LangGraph, for example, deliberately separates a checkpointer, which saves the state of a single thread, from a store for information that applies across threads.[^langgraph] The distinction is not academic: one serves resumption, the other memory. They have different lifetimes, access rights and deletion requirements.
+
+## Checkpoints and durable execution
+
+The second answer is checkpoints. A harness that persists its state after every relevant step can continue from the last saved point after an interruption instead of starting from scratch.
+
+The concept is called **durable execution** and is not an invention of the AI world. Workflow engines have used it for years. What is new is that a step can now also be a model inference whose result would turn out differently the second time. That is exactly why it is important to store the results of model calls rather than regenerate them on resumption. A repeated call is not only expensive but can lead to a different decision.
+
+## Idempotency for side effects
+
+The third answer concerns actions with external effects. Even with checkpoints, there remains a time window in which an action has been executed but not yet saved as complete. If the process fails at exactly that moment, the action is triggered a second time on resumption.
+
+The proven countermeasure is **idempotency keys**: every action gets a unique identifier, and the target system recognises a repetition as such. For an agent, this means tools with side effects should be built so that executing them twice has no double effect. This is the task of the harness and the tool layer, not the model, because the model does not know whether it has already triggered an action.
+
+## Interruptions are the normal case
+
+In classic workflows, interruptions are error cases. In agentic systems, they are part of the design. An agent waiting for human approval has not failed but is pausing on purpose, possibly for hours.
+
+A harness must be able to handle this without blocking resources. The state is saved, the process may end, and upon approval execution continues at exactly that point. Whoever does not plan for this either builds agents that cannot wait for humans or infrastructure that pays for waiting agents.
+
+## Without observability, everything remains guesswork
+
+Finally, the harness inherits another topic from distributed systems: traceability. When an agent run consists of dozens of model calls, tool calls and delegations, an HTTP status code is not enough to understand what happened.
+
+An agent run should therefore be treated as one coherent trace in which every model call, every tool call and every policy check is a span of its own. Standards such as OpenTelemetry provide a proven foundation for this.[^otel] Only then can the questions that matter in operations be answered: where is the agent slow? Where does it repeat itself? Which step caused the wrong result?
+
+At the same time, such traces contain prompts, tool results and intermediate states. Observability must therefore go hand in hand with data minimisation, redaction and retention periods. This, too, is a familiar tension that only becomes sharper with agents.
+
+## Adopt what has proven itself
+
+The good news of this article is that hardly any of these problems are new. State management, checkpoints, idempotency, resumption and tracing are part of the toolkit of distributed systems. Anyone building an agent harness should use this toolkit deliberately instead of treating the agent as a special case to which the old rules do not apply.
+
+<KeyTakeaway>
+A long-running agent is a distributed process with a non-deterministic step. The harness must make it as robust as we would expect of any other production workflow engine.
+</KeyTakeaway>
+
+[^langgraph]: LangChain, "Persistence", LangGraph documentation. https://docs.langchain.com/oss/python/langgraph/persistence
+[^otel]: OpenTelemetry. https://opentelemetry.io/

@@ -1,0 +1,81 @@
+---
+title: "Harness Engineering as a Discipline: What Changes for Software Teams"
+description: "Why harness engineering is becoming an engineering discipline of its own, how roles shift and why evidence matters more than trust."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - devsecops
+  - developer-experience
+tags:
+  - Harness Engineering
+  - Agentic DevSecOps
+  - Evidence-Driven Development
+  - Coding Agents
+featured: false
+draft: false
+language: en
+series:
+  slug: the-agent-harness
+  title: "The Agent Harness – The Underestimated Half of Agentic Systems"
+  order: 5
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a German original that was written with AI assistance based on the author's own notes and earlier posts on this blog. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/agent-harness-harness-engineering-als-disziplin).*
+
+The previous articles in this series looked at the agent harness from three directions: as a security boundary, as a curator of context and as a distributed system. This concluding article asks a question that goes beyond the technology: who actually builds these harnesses, and what does that mean for the work of software teams?
+
+My thesis is: **harness engineering is becoming an engineering discipline of its own**, comparable to platform engineering or site reliability engineering. And it changes not only who builds which systems, but also how we evaluate the work of agents.
+
+## From prompt to infrastructure
+
+In the beginning there was prompt engineering. If you wanted good results, you wrote better instructions. That made sense as long as a model answered a question and was done.
+
+With agents, the lever shifts. The quality of a result now depends on which tools are available, how context is selected, when checks run, how state is saved and where approvals apply. These are no longer questions of wording but questions of architecture.
+
+This development also shows in the tools themselves. Coding agents such as Claude Code and Codex now come with mechanisms that resemble classic infrastructure: [skills with progressive disclosure](/blog/agent-skills-and-progressive-disclosure), lifecycle hooks, plugins, trust checks for extensions, subagents. Whoever configures and combines these mechanisms is already doing harness engineering, often without calling it that.
+
+## The question "what goes where?"
+
+One of the central skills of this discipline is a seemingly simple decision: which requirement belongs in which mechanism?
+
+A communication rule belongs in the project instructions. A domain procedure belongs in a skill. A mandatory check belongs in a hook or a CI/CD pipeline. An access restriction belongs in the permission model. Whoever gets this assignment wrong ends up with systems that are either expensive and unreliable, because deterministic checks are left to the model, or rigid and hard to maintain, because every detail is hard-wired.
+
+This trade-off is the core of the discipline. It requires an understanding of model behaviour, software architecture and security at the same time. Precisely this combination makes harness engineering more than a specialisation of prompt engineering.
+
+## Evidence instead of claims
+
+Perhaps the most important change concerns how results are evaluated. An agent that reports a task as done delivers a claim. A model can be wrong with great conviction.
+
+A mature harness therefore does not rely on the agent's statement but on evidence: passing tests, successful builds, completed security scans, documented policy decisions. The agent is given freedom in how it solves the problem, but acceptance of the result follows objective criteria.
+
+This principle, which can be called **evidence-driven development**, fits seamlessly with established DevSecOps practices. The CI/CD pipeline becomes the agent's incorruptible counterpart. It checks what the agent produced exactly as it checks what a human produced. Agentic AI therefore does not replace proven engineering processes; it makes them more important.
+
+## Agents as part of the supply chain
+
+Another consequence concerns how we understand artefacts. Agent instructions, skills, hooks, MCP servers and tool permissions determine what an agent can do. They are therefore part of the software supply chain and should be treated as such: versioned, reviewed, distributed traceably and with clear ownership.
+
+In many teams today, such configurations are scattered across personal directories, copied files and undocumented settings. Harness engineering also means applying the same care here as with infrastructure code.
+
+## Portability without illusion
+
+Finally, there is the question of dependency. The concepts of different harnesses are similar: project instructions, skills, hooks, MCP, subagents. The Agent Skills specification shows that at least the format of skills can be standardised across vendors.[^agentskills]
+
+At the same time, configuration, available events and permission semantics are not fully portable. A harness engineer should therefore decide deliberately which parts to abstract and which to bind to a specific harness. Full interchangeability is rarely realistic; controlled dependency, on the other hand, is.
+
+## An outlook
+
+It is likely that models will keep getting better. It is just as likely that these improvements will not make the harness superfluous but shift its significance. A more capable model can use more autonomy responsibly, but only if the environment limits, observes and verifies that autonomy.
+
+The future of agentic systems therefore lies not in model engineering alone, but in the interplay of model engineering, context engineering and harness engineering, embedded in the software and security engineering processes we already know.
+
+<KeyTakeaway>
+Harness engineering is the discipline of turning a powerful model into a reliable system. It combines architecture, security and operations and is thus becoming a core competence for every team that runs agents in production.
+</KeyTakeaway>
+
+[^agentskills]: Agent Skills Specification. https://agentskills.io/specification

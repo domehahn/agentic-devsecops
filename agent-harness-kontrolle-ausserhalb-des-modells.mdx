@@ -27,6 +27,8 @@ ai:
     - "Claude"
 ---
 
+*Diesen Beitrag gibt es auch auf [Englisch](/blog/control-outside-the-model).*
+
 Es gibt einen Satz, der die Sicherheitsarchitektur agentischer Systeme fast vollständig zusammenfasst: **Das Modell schlägt eine Aktion vor. Die Runtime entscheidet, ob und wie sie ausgeführt werden darf.**
 
 Der Satz klingt selbstverständlich. In der Praxis wird er erstaunlich oft verletzt. Immer dann, wenn eine Sicherheitsanforderung nur im System Prompt steht, wenn eine Rolle wie „read-only reviewer“ allein als Text beschrieben wird oder wenn ein Agent Credentials im Kontext sieht, hat man die Entscheidung über erlaubte Aktionen stillschweigend an das Modell delegiert. Dieser Beitrag erklärt, warum das nicht funktionieren kann und warum der Harness die einzige Stelle ist, an der Kontrolle verlässlich wirkt.

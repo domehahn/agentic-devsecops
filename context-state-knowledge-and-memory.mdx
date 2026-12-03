@@ -1,0 +1,109 @@
+---
+title: "Context, State, Knowledge and Memory in Agentic Systems"
+description: "Four kinds of information an agent harness has to keep cleanly apart, and why memory is a potentially faulty source."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+  - software-architecture
+tags:
+  - Context Engineering
+  - State Management
+  - Memory
+  - RAG
+featured: false
+draft: false
+language: en
+series:
+  slug: agentic-ai-architecture
+  title: "Agentic AI – From Generative Intelligence to Autonomous Software Systems"
+  order: 6
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a series that was split into individual articles from the author's own German text and formatted with AI assistance. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/context-state-knowledge-memory).*
+
+<Note>
+This series is a technical synthesis of the article series *0s & 1s – All About Software* (2026), extended with cached tokens, enterprise architecture and DevSecOps aspects.
+</Note>
+
+A fundamental challenge of modern agent harnesses is to keep different kinds of information properly separated.
+
+Context, state, knowledge and memory are often discussed together in agentic systems, but they serve different functions.
+
+| | Guiding question | Examples |
+| --- | --- | --- |
+| **Context** | What does the model need to know right now? | Prompts, instructions, history, tool results |
+| **State** | Where is the workflow? | Status, checkpoints, executed actions |
+| **Knowledge** | What knowledge is available? | Documentation, policies, databases, RAG |
+| **Memory** | What should persist beyond the current interaction? | Experiences, preferences, insights |
+
+## Context
+
+Context comprises the information given to the LLM for a specific inference.
+
+This includes system instructions, agent roles, task descriptions, tool schemas, conversation histories, retrieved documents and previous intermediate results.
+
+The context window is a limited resource. Even models with very large context windows do not necessarily benefit when all available information is passed in unfiltered.
+
+Context engineering therefore describes the deliberate selection, structuring and provision of relevant information.
+
+## State
+
+State describes the current execution status of a workflow.
+
+While context is primarily needed for model inference, state is part of the technical execution logic.
+
+A persistent workflow state could look like this:
+
+```
+{
+  "workflow_id": "wf-1042",
+  "status": "awaiting_approval",
+  "current_stage": "security_review",
+  "completed_stages": [
+    "analysis",
+    "implementation",
+    "testing"
+  ],
+  "checkpoint": "cp-004",
+  "iterations": 12,
+  "approval_required": true
+}
+```
+
+This state can be stored independently of the model and restored later.
+
+State management is particularly relevant for error handling, resumption, human-in-the-loop processes and avoiding repeated side effects.
+
+## Knowledge
+
+Knowledge refers to the knowledge base available to the agent.
+
+This includes, for example, company policies, architecture documentation, functional specifications, database contents or regulatory requirements.
+
+Unlike automatically generated memory, organisational knowledge should have a traceable origin and be subject to a controlled update process.
+
+## Memory
+
+Memory allows an agent to retain information across individual model calls or workflow runs.
+
+A distinction can be made between short-term intermediate results, long-term experiences, user preferences and entity-related information.
+
+A coding agent could, for example, reuse earlier architecture decisions or bug-fixing strategies that have already worked.
+
+Memory, however, must be treated as a potentially faulty source of information. Automatically extracted insights can contain wrong assumptions, be outdated or be influenced by manipulated input.
+
+Production memory systems therefore need provenance information, retention policies, access controls, validation mechanisms and ways to correct or delete entries.
+
+The concrete CrewAI implementations described in the article series illustrate these concepts. Details about the databases used, persistence and memory extraction, however, depend on the version and should not be read as general properties of all agent harnesses.
+
+
+## Sources and further reading
+
+- 0s & 1s – All About Software, Part 9: Context, State, Knowledge & Memory of an Agentic Harness

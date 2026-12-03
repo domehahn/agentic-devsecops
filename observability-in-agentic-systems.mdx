@@ -1,0 +1,109 @@
+---
+title: "Observability in Agentic Systems"
+description: "Tracing, agentic metrics and LOMEO: how to make agent runs measurable without collecting sensitive data uncontrolled."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - platform-engineering
+  - agentic-engineering
+  - devsecops
+tags:
+  - Observability
+  - OpenTelemetry
+  - Tracing
+  - Metrics
+  - Evaluation
+featured: false
+draft: false
+language: en
+series:
+  slug: agentic-ai-architecture
+  title: "Agentic AI – From Generative Intelligence to Autonomous Software Systems"
+  order: 11
+ai:
+  assisted: true
+  disclosure: "This article is the English translation of a series that was split into individual articles from the author's own German text and formatted with AI assistance. The translation was also created with AI assistance."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/observability-in-agentischen-systemen).*
+
+<Note>
+This series is a technical synthesis of the article series *0s & 1s – All About Software* (2026), extended with cached tokens, enterprise architecture and DevSecOps aspects.
+</Note>
+
+Traditional application monitoring remains necessary with agentic AI. CPU utilisation, memory, databases, network connections, HTTP error rates and response times are still important operational metrics.
+
+This information, however, is not enough to fully assess agentic systems.
+
+A workflow can complete technically successfully with HTTP 200 and still be functionally wrong. Likewise, an agent can fulfil its task correctly while consuming a disproportionate amount of resources.
+
+Agentic observability therefore extends classic telemetry with the internal execution structure.
+
+## Distributed tracing
+
+An agent run should be treated as one coherent trace, in which model calls, tool calls, delegations and policy checks are recorded as individual spans.
+
+### Example of an agentic execution trace
+
+Illustrative workflow with a total duration of 12 seconds:
+
+```text title="Agent run – 12 s"
+Span                  Duration 0s      4s      8s      12s
+Agent Run             12s     ████████████████████████
+├─ LLM · Planning      2s     ████
+├─ MCP · Read files    1s         ██
+├─ LLM · Analysis      3s           ██████
+├─ Subagent · Review   2s                 ████
+├─ Tool · Run tests    3s                     ██████
+├─ Policy Gate         1s                           ██
+└─ LLM · Finalization  2s                             ████
+```
+
+Such a view makes it possible to identify slow components, unnecessary repetitions and inefficient delegations.
+
+OpenTelemetry can serve as the basis of a standardised telemetry architecture. Specialised systems such as LangSmith or MLflow can also be used to analyse and evaluate agentic runs.
+
+## Agentic metrics
+
+| Metric                   | Meaning                                       |
+| ------------------------ | --------------------------------------------- |
+| Task success rate        | Share of successfully completed tasks         |
+| Cost per successful task | Cost efficiency of successful runs            |
+| Total input tokens       | Cumulative input size                         |
+| Cached input tokens      | Reused input tokens                           |
+| Cache hit ratio          | Share of reused input tokens                  |
+| Output tokens            | Generated tokens                              |
+| Tool call count          | Number of tool calls executed                 |
+| Tool failure rate        | Share of failed tool calls                    |
+| Agent loop count         | Number of agentic iterations                  |
+| Context growth rate      | Growth of the context                         |
+| Guardrail violation rate | Detected rule violations                      |
+| HITL rate                | Share of required human interventions         |
+| Time to first token      | Latency until the first model output          |
+| End-to-end latency       | Total duration of the task                    |
+| Retry rate               | Frequency of repeated execution               |
+
+The combination of technical and functional metrics is particularly relevant.
+
+A system with low latency and low cost is not necessarily efficient if a significant share of its results is wrong.
+
+## Evaluation and continuous optimisation
+
+Observability is the foundation of a continuous improvement process.
+
+The article series describes this with the acronym LOMEO: Logging for Monitoring, Evaluation and Optimization.
+
+First, relevant events and execution data are captured. They are then evaluated for quality, cost, performance and security. The insights feed into the optimisation of prompts, skills, tool schemas, workflow structures and model configurations.
+
+Comprehensive observability must not be confused with uncontrolled data collection. Prompts, tool results and agent memory can contain personal data, trade secrets or credentials.
+
+Logging therefore needs data minimisation, redaction, access controls and defined retention periods.
+
+
+## Sources and further reading
+
+- 0s & 1s – All About Software, Part 5: [The Double Trouble of Monitoring AI Agents](https://medium.com/genaitrail/ai-agents-05-the-double-trouble-of-monitoring-ai-agents-165c39d54d36)
+- [OpenTelemetry](https://opentelemetry.io/)
+- [MLflow](https://mlflow.org/)
