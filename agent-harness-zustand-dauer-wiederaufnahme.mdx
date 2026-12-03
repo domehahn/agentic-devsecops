@@ -1,6 +1,6 @@
 ---
 title: "Zustand, Dauer und Wiederaufnahme: Der Harness als verteiltes System"
-description: "Essay: Warum lang laufende Agenten die Probleme verteilter Systeme erben und Checkpoints, Idempotenz und Observability zur Pflicht werden."
+description: "Warum lang laufende Agenten die Probleme verteilter Systeme erben und Checkpoints, Idempotenz und Observability zur Pflicht werden."
 date: "2026-12-03"
 author: "dome"
 topics:
@@ -13,24 +13,23 @@ tags:
   - State Management
   - Observability
   - Idempotenz
-  - Essay
 featured: false
 draft: false
 language: de
 series:
-  slug: agent-harness-essays
-  title: "Der Agent Harness – Essays über die unterschätzte Hälfte agentischer Systeme"
+  slug: agent-harness
+  title: "Der Agent Harness – Die unterschätzte Hälfte agentischer Systeme"
   order: 4
 ai:
   assisted: true
-  disclosure: "Dieser Essay wurde mit KI-Unterstützung auf Basis eigener Notizen und früherer Beiträge dieses Blogs verfasst."
+  disclosure: "Dieser Beitrag wurde mit KI-Unterstützung auf Basis eigener Notizen und früherer Beiträge dieses Blogs verfasst."
   tools:
     - "Claude"
 ---
 
 Ein Chatbot beantwortet eine Frage und ist fertig. Ein Agent dagegen arbeitet oft minutenlang, manchmal stundenlang an einer Aufgabe. Er ruft Werkzeuge auf, wartet auf Ergebnisse, delegiert an Subagents, pausiert für eine menschliche Freigabe und setzt danach fort.
 
-Sobald Ausführung Zeit braucht, verändert sich die Natur des Problems. Aus einem Request-Response-Muster wird ein lang laufender Prozess mit Zwischenzuständen, Seiteneffekten und Fehlerquellen. Dieser Essay argumentiert, dass ein Agent Harness damit unweigerlich zu einem verteilten System wird und dass er die bewährten Antworten dieses Fachgebiets übernehmen sollte, statt sie neu zu erfinden.
+Sobald Ausführung Zeit braucht, verändert sich die Natur des Problems. Aus einem Request-Response-Muster wird ein lang laufender Prozess mit Zwischenzuständen, Seiteneffekten und Fehlerquellen. Dieser Beitrag argumentiert, dass ein Agent Harness damit unweigerlich zu einem verteilten System wird und dass er die bewährten Antworten dieses Fachgebiets übernehmen sollte, statt sie neu zu erfinden.
 
 ## Was passiert, wenn mitten im Lauf etwas abbricht?
 
@@ -74,7 +73,7 @@ Gleichzeitig enthalten solche Traces Prompts, Tool-Ergebnisse und Zwischenständ
 
 ## Bewährtes übernehmen
 
-Die gute Nachricht dieses Essays ist, dass kaum eines dieser Probleme neu ist. Zustandsverwaltung, Checkpoints, Idempotenz, Wiederaufnahme und Tracing gehören zum Handwerkszeug verteilter Systeme. Wer einen Agent Harness baut, sollte dieses Handwerkszeug bewusst einsetzen, statt den Agenten als Sonderfall zu behandeln, für den die alten Regeln nicht gelten.
+Die gute Nachricht dieses Beitrags ist, dass kaum eines dieser Probleme neu ist. Zustandsverwaltung, Checkpoints, Idempotenz, Wiederaufnahme und Tracing gehören zum Handwerkszeug verteilter Systeme. Wer einen Agent Harness baut, sollte dieses Handwerkszeug bewusst einsetzen, statt den Agenten als Sonderfall zu behandeln, für den die alten Regeln nicht gelten.
 
 <KeyTakeaway>
 Ein lang laufender Agent ist ein verteilter Prozess mit einem nichtdeterministischen Schritt. Der Harness muss ihn so robust machen, wie wir es von jeder anderen produktiven Workflow-Engine erwarten würden.
