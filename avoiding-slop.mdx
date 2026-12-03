@@ -1,0 +1,86 @@
+---
+title: "Avoiding Slop: Context, Boundaries and Evidence"
+description: "Why no single measure stops slop, and how precise requests, focused context, clear boundaries and verifiable results work together."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+tags:
+  - AI Slop
+  - Context Engineering
+  - Quality Gates
+  - Evidence-Driven Development
+featured: false
+draft: false
+language: en
+series:
+  slug: understanding-ai-slop
+  title: "AI Slop – Why It Happens and How to Avoid It"
+  order: 4
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance from the author's own thinking."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/slop-vermeiden).*
+
+If slop arises from an asymmetry, cheap production and expensive checking, then there are two ways to reduce it: make production better or make checking cheaper. The most effective measures do both. This article groups them into four areas: task, context, limits and evidence.
+
+## First: the task
+
+The cheapest measure against slop is a better task. It costs minutes and saves hours.
+
+A good task answers four questions before the model has to answer them with assumptions: **What exactly** should be produced? **For whom** and for what purpose? **How** will you know it is good? And **what should not** happen?
+
+"Write a summary of the project" answers none of them. "Write half a page for the management team on the status of project X: three risks with figures from the attached report, one decision that is needed by Friday, no technical details" answers all of them. The result is shorter, more concrete and easier to check, because you know what to measure it against.
+
+The same applies to coding agents. "Improve the error handling" invites the unrequested rewrite. "The function `parseInvoice` crashes on empty line items. Fix that, add a test for the case and change nothing outside `invoice.ts`" leaves hardly any room for slop.
+
+One particularly effective sentence in any task is: **Ask if anything is unclear.** Models tend to fill gaps rather than ask. Explicit permission to ask noticeably shifts that behaviour.
+
+## Second: the context
+
+A model can only be as specific as the context it receives. Generic results are often simply the consequence of generic input.
+
+This is not about *more* context but about the *right* context. The project's conventions, the existing helper functions, the audience of the text, the data a statement is meant to rest on. And just as important: leaving out everything that doesn't help. A context in which the decisive requirement sits between old conversations and irrelevant files produces the same slop as an empty one.
+
+For coding agents, this is a matter of configuration. Short project instructions with the few rules that always apply. Skills for specialist knowledge that is only sometimes needed. A new session for a new task. The [series on configuring coding agents](/blog/coding-agents-tokens-and-slop-basics) describes this for the individual tools.
+
+## Third: the limits
+
+Slop grows into the space you leave it. Limits are therefore not distrust but design.
+
+**Scope limits** define what may change. "Only this file", "only this function", "at most half a page". They prevent the unrequested rewrite and the bloated report.
+
+**Form limits** define what the result looks like. A template, a schema, an example. They stop the model from choosing the most likely form, which is usually the longest.
+
+**Tool limits** define what an agent can do. A review agent that may only read cannot rewrite code. An agent without network access cannot install a library nobody wanted.
+
+The most effective limits are the non-negotiable ones. A rule in an instruction file is a request. A hook that blocks a change to a protected file is a limit.
+
+## Fourth: the evidence
+
+The last and most important measure makes checking cheaper by replacing claims with proof.
+
+A result delivered with its evidence can be checked faster than one that is merely claimed. "All tests passed" requires trust. A link to the green CI run requires a click. "The figures come from the quarterly report" requires looking it up. A quote with a page number requires a glance.
+
+For agents, this can be put into rules that belong in almost every project:
+
+- Report results with the actual output, not with a summary.
+- Name what you did not check.
+- If you make an assumption, say so.
+
+And for organisations, the counterpart applies: quality gates that automatically check what can be checked automatically. Tests, type checks, linters, schema validation, link checkers. They cost no human attention and no model tokens, and they catch a considerable share of slop before a person ever sees it.
+
+## Less is a strategy
+
+Across all four areas runs an attitude that can be taken almost literally: **produce less.** Shorter texts, smaller diffs, fewer variants. Every additional line has to be checked. A model configured for brevity produces less filler. An agent committed to minimal changes produces fewer unrequested rewrites.
+
+That is counterintuitive at a time when production costs nothing. But that is exactly why restraint has become valuable. Producing less leaves more time to check what was produced.
+
+<KeyTakeaway>
+What helps against slop is a precise task, the right context, clear limits and results with evidence. The best single measure is often the simplest: produce less and back up what you produce.
+</KeyTakeaway>

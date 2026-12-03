@@ -1,0 +1,104 @@
+---
+title: "How Skills Help and When They Don't: Writing Good Skills"
+description: "What skills are good for in practice, how to recognise a good skill, which mistakes are common and when a skill is the wrong tool."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+tags:
+  - Agent Skills
+  - Context Engineering
+  - Evaluation
+  - Quality Gates
+featured: false
+draft: false
+language: en
+series:
+  slug: skills-hooks-and-harness-engineering
+  title: "Skills, Hooks and Harness Engineering"
+  order: 4
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance and checked against the Agent Skills specification and the current Claude Code and Codex documentation."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/gute-skills-schreiben).*
+
+It is easy to write a skill. It is hard to write one that helps. Between the two lies the difference between a folder full of well-meant instructions that the model ignores or applies wrongly, and a small collection of skills that makes a team noticeably faster and more reliable.
+
+This article asks where skills deliver their value, what makes a good skill and when it is better not to write one at all.
+
+## Where skills help
+
+Skills do not help everywhere equally. They pay off most where three conditions meet: a task repeats, it follows local rules the model cannot know, and mistakes are expensive.
+
+**Consistency.** Without a skill, an agent does the same task slightly differently each time, depending on what happens to be in the context. With a skill, it follows the same procedure. For code reviews, migrations, releases or reports, this uniformity is not a lack of creativity but a mark of quality.
+
+**Token efficiency.** An agent that first has to work out a project's architecture by reading many files spends tokens doing so. A skill that describes the most important directories, conventions and entry points saves that exploration. The Claude Code documentation names exactly this example: a skill with an overview of the codebase gives the agent context immediately instead of letting it spend tokens on exploration.[^claude-costs]
+
+**Reliability through scripts.** Where a skill delegates unambiguous steps to scripts, part of the work becomes deterministic. That lowers not only costs but also the error rate.
+
+**Knowledge transfer.** A skill is readable. New team members learn the same thing from it as the agent. And when a process changes, there is exactly one place to update.
+
+## What makes a good skill
+
+Practice suggests a few properties that good skills share.
+
+**One task, one skill.** A skill called `backend-helper` that covers database migrations, API design and logging is hard to route and hard to maintain. Three focused skills are better than a catch-all.
+
+**A description that routes.** The description decides whether a skill is found. It names the task, the triggers and the words users would use to describe the task. "Helps with releases" is too vague. "Prepares a release: updates the changelog, bumps the version and checks that the build is green. Use when the user asks for a release, a tag or a version bump" works.
+
+**Only the unknown.** A good skill does not explain what a changelog is or how to write tests. It describes what applies in *this* context. Everything else is noise that costs tokens and dilutes the important instructions.
+
+**Concrete stop conditions.** "Stop if any test fails" is worth more than three paragraphs about quality awareness. Agents follow concrete rules more reliably than general attitudes.
+
+**Examples instead of descriptions.** An example of good output is often shorter and clearer than any description. Templates in `assets/` replace whole paragraphs.
+
+**Determinism where possible.** Anything that can be calculated or checked belongs in a script: version numbers, schema validation, formatting, counts. The model should decide what to do, not redo the arithmetic.
+
+## Common mistakes
+
+The patterns that regularly go wrong are just as revealing.
+
+| Mistake                                   | Consequence                                        |
+| ----------------------------------------- | -------------------------------------------------- |
+| Vague description                         | Skill is not loaded, or loaded for the wrong tasks |
+| Huge `SKILL.md`                           | High cost on every activation, diluted instructions |
+| General knowledge instead of local knowledge | Tokens without added value                      |
+| Rules that are actually mandatory         | Agent can ignore them; they belong in a hook or CI |
+| Too many overlapping skills               | Blurry routing, truncated descriptions             |
+| Unreviewed skills from third-party sources | Supply-chain risk                                 |
+
+The fourth point deserves particular attention. A skill is a recommendation to a probabilistic model. If a rule must not be broken, such as "never commit secrets", it does not belong (only) in a skill but in a hook, a permission or a pipeline. A skill can explain why the rule exists; it cannot enforce it.
+
+The last point is often underestimated. A skill can contain scripts that the agent runs with its own permissions. A skill from a third-party repository should therefore be treated like any other dependency: read it, review it, version it.
+
+## When not to write a skill
+
+Not all knowledge belongs in a skill. Some cases argue against one.
+
+**When it always applies.** A rule that is relevant to every task, such as the language of commit messages, belongs in the project instructions. As a skill, it would only be loaded when the agent thinks of it.
+
+**When it is needed only once.** A one-off migration rarely justifies a skill. A good task description is enough.
+
+**When the model already knows how.** A skill that explains how to write a README rarely makes the result better. It only makes it more expensive.
+
+**When it has to be enforced.** Then a hook, a permission or a quality gate is the right tool.
+
+## Testing skills
+
+Finally, what holds for any code holds for skills: you only know whether it works once you test it. A simple test consists of a handful of typical tasks, run with and without the skill. Is the skill loaded when it should be? Is it *not* loaded when it shouldn't be? Is the result better, and by how many tokens more or less expensive?
+
+OpenAI describes in an article how skills can be evaluated systematically.[^openai-evals] You don't have to build a whole evaluation infrastructure straight away. But a skill that has never been checked against a real task is a hope, not a tool.
+
+<KeyTakeaway>
+A good skill is small, focused and local. It describes what the model cannot know, delegates the unambiguous to scripts and leaves the binding to hooks. Treating skills like code, that is reviewing, testing and versioning them, gives you agents that reliably behave the way the team works.
+</KeyTakeaway>
+
+That completes the picture of skills. The next article turns to their counterpart: hooks, which are not selected by the model but triggered by the harness.
+
+[^claude-costs]: Anthropic, "Manage costs effectively", Claude Code documentation. https://code.claude.com/docs/en/costs
+[^openai-evals]: OpenAI, "Testing Agent Skills Systematically". https://developers.openai.com/blog/eval-skills

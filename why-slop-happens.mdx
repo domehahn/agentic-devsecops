@@ -1,0 +1,78 @@
+---
+title: "Why Slop Happens: Cheap Generation, Expensive Verification"
+description: "Slop is not a model failure but the result of an asymmetry: generating becomes almost free while verifying stays expensive. Add vague requests, missing context and missing feedback."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+tags:
+  - AI Slop
+  - Generative AI
+  - Quality
+  - Context Engineering
+featured: false
+draft: false
+language: en
+series:
+  slug: understanding-ai-slop
+  title: "AI Slop – Why It Happens and How to Avoid It"
+  order: 2
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance from the author's own thinking."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/warum-slop-entsteht).*
+
+It is tempting to blame slop on the model. The model hallucinates, the model writes too much, the model doesn't understand the context. That explanation is convenient because it moves the problem somewhere nobody has to answer for. But it is incomplete. This article argues that slop arises mainly from an imbalance, and that this imbalance lies in the organisation, not in the weights of a neural network.
+
+## The asymmetry
+
+Until a few years ago, producing and checking were roughly equally expensive. Anyone who wanted to write a ten-page report needed hours for it. Anyone checking it also needed time, though less, and could rely on the author having already thought things through while writing. Writing itself was a form of checking.
+
+Generative AI has dissolved that relationship. A ten-page report is created in seconds. Checking it takes as long as ever, if anything longer, because the reviewer can no longer assume that someone considered every sentence. **Producing has become almost free; checking has not.**
+
+Where two activities differ in cost, behaviour shifts. More is produced than checked. Not out of malice, but because it is the obvious thing to do: the result looks good, time is short, and someone will surely read it. Slop is what falls through that gap.
+
+## Plausibility is not correctness
+
+The second cause does lie in the model, but differently than one might think. Language models generate likely continuations. A likely text is one that looks the way texts of that kind usually look. A likely report has an introduction, a structure and a summary. Likely code has error handling, comments and tests.
+
+So the model optimises for the form that good work typically has. Whether the content is right is a different question, which the model can only answer as well as it has, and can verify, the necessary information. **Plausibility is the product; correctness is a by-product that depends on context and verification.**
+
+Something uncomfortable follows: the better models get, the more convincing their slop becomes. The outward signals of bad work are the first to disappear.
+
+## Vague tasks get filled with assumptions
+
+The third cause is the task. "Write a summary of the project" leaves almost everything open: for whom, how long, with what goal, on what basis. A person would ask. A model fills the gaps with the most likely, that is, the most general. The result is a summary that would fit any project.
+
+With coding agents this effect is particularly clear. "Improve the error handling" leads to try-catch blocks in places that don't need them, to logging nobody reads, and to rewrites nobody ordered. The agent did what the task suggested. The task was the problem.
+
+## Context is missing or drowning
+
+The fourth cause is context, in two directions.
+
+**Too little context** leads to generic results. An agent that doesn't know a project's conventions writes code according to general conventions. It invents helper functions that already exist because it doesn't know they exist.
+
+**Too much context** leads to the same result by another route. If the one decisive requirement sits among a thousand lines of irrelevant information, it is easily overlooked. An overloaded context is not a well-informed context.
+
+Both are a matter of design. What a model sees is decided by the person or the harness that assembles the context.
+
+## No feedback, no learning
+
+The fifth cause is missing feedback. A person who hands in a flawed report finds out about it, at best through a follow-up question, at worst through the consequences. A model learns nothing if nobody tells it. An agent that writes code without running the tests doesn't know whether its code works. It reports success anyway, because success is the most likely continuation of a work report.
+
+Feedback is therefore not just a quality tool but the precondition for an agent to tell "looks done" from "is done".
+
+## Responsibility evaporates
+
+The last cause is the subtlest. When a person writes a text, they stand behind it. When a model writes a text and a person forwards it, responsibility becomes unclear. The sender thinks the text is only a draft anyway. The recipient thinks the sender checked it. In the end nobody checked it, and nobody feels responsible.
+
+This evaporated responsibility may be the most important reason why slop spreads in organisations. The last article in this series is devoted to it.
+
+<KeyTakeaway>
+Slop arises where producing is cheap and checking is expensive, where models optimise for plausibility, tasks stay vague, context is missing or drowning, feedback is absent and responsibility belongs to nobody. Almost all of these causes lie outside the model.
+</KeyTakeaway>

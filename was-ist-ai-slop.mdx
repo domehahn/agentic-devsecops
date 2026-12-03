@@ -1,0 +1,81 @@
+---
+title: "Was ist Slop? Über Inhalte, die nach Arbeit aussehen"
+description: "Warum „Slop“ das Wort des Jahres 2025 wurde, was AI Slop von schlechter Arbeit unterscheidet und warum er dort am teuersten ist, wo er am wenigsten auffällt."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+tags:
+  - AI Slop
+  - Generative AI
+  - Qualität
+  - Workslop
+featured: false
+draft: false
+language: de
+series:
+  slug: ai-slop
+  title: "AI Slop – Warum er entsteht und wie man ihn vermeidet"
+  order: 1
+ai:
+  assisted: true
+  disclosure: "Dieser Beitrag wurde mit KI-Unterstützung aus eigenen Überlegungen verfasst."
+  tools:
+    - "Claude"
+---
+
+*Diesen Beitrag gibt es auch auf [Englisch](/blog/what-is-ai-slop).*
+
+Im Dezember 2025 wählte Merriam-Webster „slop“ zum Wort des Jahres und definierte es als „digitale Inhalte von geringer Qualität, die meist in großer Menge mithilfe künstlicher Intelligenz erzeugt werden“.[^mw] Das Wort war nicht neu. Es bezeichnete ursprünglich Schweinefutter, später allgemein wertlosen Brei. Neu war, wie selbstverständlich es plötzlich auf eine ganze Kategorie von Inhalten passte: generierte Bilder ohne Anlass, Artikel ohne Autor, Produktbeschreibungen ohne Produktkenntnis, Social-Media-Beiträge, die niemand geschrieben hat und kaum jemand liest.
+
+Diese Serie handelt von Slop. Nicht vom Internet-Phänomen allein, sondern von der Form, die in Unternehmen und Softwareteams entsteht, wenn generative KI zum Alltagswerkzeug wird. Sie beginnt mit einer Frage, die einfacher klingt, als sie ist: Was genau ist Slop?
+
+## Nicht einfach schlechte Arbeit
+
+Schlechte Arbeit hat es immer gegeben. Ein hastig geschriebener Bericht, ein unübersichtlicher Code, eine E-Mail, die mehr Fragen aufwirft, als sie beantwortet. Slop ist etwas anderes, und der Unterschied liegt nicht in der Qualität allein.
+
+Schlechte menschliche Arbeit sieht meist auch schlecht aus. Rechtschreibfehler, Lücken, holprige Formulierungen sind Signale, an denen der Empfänger erkennt, dass er genauer hinsehen sollte. Slop dagegen sieht gut aus. Er ist grammatikalisch korrekt, sauber gegliedert, selbstbewusst im Ton. Er hat Überschriften, Aufzählungen und eine Zusammenfassung. Er trägt alle äußeren Merkmale sorgfältiger Arbeit, ohne dass diese Sorgfalt stattgefunden hat.
+
+Das ist die eigentliche Definition, die mich interessiert: **Slop ist Inhalt, der nach Arbeit aussieht, ohne dass die Arbeit getan wurde.** Die Form ist da, das Denken fehlt.
+
+## Workslop: wenn Slop im Büro ankommt
+
+Im September 2025 gaben Forschende der Stanford University gemeinsam mit BetterUp Labs dem Phänomen in der Harvard Business Review einen eigenen Namen: **Workslop**. Gemeint sind KI-generierte Memos, Berichte und E-Mails, die gut aussehen, die Aufgabe aber nicht wirklich voranbringen. In ihrer Befragung von 1.150 Büroangestellten in den USA gaben 40 Prozent an, im vergangenen Monat solche Inhalte erhalten zu haben. Pro Fall verbrachten sie im Schnitt fast zwei Stunden damit, ihn zu entschlüsseln, zu korrigieren oder neu zu machen.[^axios]
+
+Diese Zahl ist bemerkenswert, weil sie die Kostenrechnung umdreht. Der Absender spart Zeit, der Empfänger zahlt sie zurück, oft mit Zinsen. Slop ist damit kein Produktivitätsgewinn, sondern eine **Verschiebung von Arbeit**: vom Erzeuger zum Prüfer, vom Autor zum Leser, vom Entwickler zum Reviewer.
+
+## Woran man Slop erkennt
+
+Slop hat wiederkehrende Merkmale, auch wenn keines davon für sich allein beweiskräftig ist.
+
+**Allgemeinheit statt Bezug.** Der Text könnte in jedem Unternehmen, zu jedem Projekt, an jeden Empfänger geschrieben sein. Er enthält keine Namen, keine Zahlen, keine Details, die nur hier gelten.
+
+**Vollständigkeit statt Relevanz.** Alles wird erwähnt, nichts wird gewichtet. Fünf Risiken, sieben Empfehlungen, drei Ausblicke, und keiner davon erklärt, was jetzt zu tun ist.
+
+**Sicherheit ohne Grundlage.** Behauptungen werden im selben Ton vorgetragen wie Fakten. Ob eine Zahl stimmt, ob ein Test lief, ob eine Funktion existiert, lässt sich dem Text nicht ansehen.
+
+**Länge ohne Dichte.** Einleitungen, die die Frage wiederholen. Zusammenfassungen, die den Inhalt wiederholen. Übergänge, die ankündigen, was folgt.
+
+**Ergebnis ohne Spur.** Es gibt keinen Hinweis darauf, wie das Ergebnis zustande kam, was geprüft wurde und was nicht.
+
+## Slop im Code
+
+In der Softwareentwicklung nimmt Slop eine eigene Gestalt an. Ein Pull Request, der kompiliert, gut formatiert ist und eine ausführliche Beschreibung hat, kann trotzdem Slop sein: wenn er Funktionen dupliziert, die es schon gibt, wenn seine Tests nur prüfen, dass der Code läuft, nicht dass er richtig rechnet, wenn er Dateien umbaut, die niemand anfassen wollte, oder wenn die Beschreibung Ergebnisse meldet, die nie gemessen wurden.
+
+Code-Slop ist besonders tückisch, weil Code eine scheinbar objektive Prüfung kennt: Er läuft oder er läuft nicht. Slop läuft meistens. Er ist nur nicht das, was gebraucht wurde. Diese Serie widmet ihm einen eigenen Beitrag.
+
+## Warum das Thema mehr ist als ein Ärgernis
+
+Man könnte Slop als Begleiterscheinung einer neuen Technologie abtun, die sich mit besseren Modellen von selbst erledigt. Ich glaube das nicht, aus zwei Gründen.
+
+Erstens ist Slop kein reines Modellproblem. Ein sehr gutes Modell, das einen vagen Auftrag ohne Kontext erhält und dessen Ergebnis niemand prüft, erzeugt sehr guten Slop. Die Ursachen liegen im Zusammenspiel von Auftrag, Kontext, Prüfung und Verantwortung. Darum wird es im nächsten Beitrag gehen.
+
+Zweitens sinken mit jeder Modellgeneration die Kosten der Erzeugung, nicht aber die Kosten der Prüfung. Wenn ein Bericht in Sekunden entsteht, aber eine Stunde braucht, um geprüft zu werden, verschiebt sich das Gleichgewicht immer weiter zugunsten des Erzeugens. Ohne bewusste Gegenmaßnahmen wächst der Anteil ungeprüfter Inhalte in jeder Organisation, die generative KI einsetzt.
+
+<KeyTakeaway>
+Slop ist Inhalt, der nach Arbeit aussieht, ohne dass die Arbeit getan wurde. Er ist nicht einfach schlecht, sondern überzeugend unvollständig, und er verschiebt Aufwand vom Erzeuger zum Empfänger.
+</KeyTakeaway>
+
+[^mw]: TechCrunch, „Merriam-Webster names ‘slop’ the word of the year“, 15. Dezember 2025. https://techcrunch.com/2025/12/15/merriam-webster-names-slop-the-word-of-the-year/
+[^axios]: Axios, „AI ‘workslop’ sabotages productivity, study finds“, 24. September 2025. https://www.axios.com/2025/09/24/ai-workslop-workplace-efficiency-study

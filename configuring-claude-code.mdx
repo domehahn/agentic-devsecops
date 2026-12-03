@@ -1,0 +1,110 @@
+---
+title: "Configuring Claude Code: CLAUDE.md, Skills, Effort and Subagents"
+description: "How to set up Claude Code so it uses little context and delivers reliable results: from CLAUDE.md through skills and hooks to /usage."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+  - platform-engineering
+tags:
+  - Claude Code
+  - Tokens
+  - Agent Skills
+  - Hooks
+featured: false
+draft: false
+language: en
+series:
+  slug: configuring-coding-agents
+  title: "Configuring Coding Agents – Fewer Tokens, Less Slop"
+  order: 2
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance and checked against the official documentation of the tools mentioned (as of December 2026)."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/claude-code-konfigurieren).*
+
+Claude Code offers more levers than most coding agents. That is both a blessing and a curse: you can control very precisely what ends up in the context, but you can also pack a great deal into it without noticing. This part goes through the most important settings in the order in which they take effect. Everything refers to the official documentation as of December 2026.[^costs]
+
+## 1. Keep CLAUDE.md lean
+
+The `CLAUDE.md` in the project root is loaded at the start of every session and stays in the context. The documentation recommends keeping it **under 200 lines** and including only the essentials.[^costs]
+
+It should contain what the model cannot know and needs for almost every task:
+
+```markdown title="CLAUDE.md"
+# Project
+
+- Build: `pnpm build` · Test: `pnpm test` · Lint: `pnpm lint`
+- Source in `src/`, tests next to the code as `*.test.ts`.
+- Use the existing `logger` from `src/lib/log.ts`, never `console.log`.
+- Keep changes minimal. Do not refactor code you were not asked to touch.
+
+# Compact instructions
+
+When compacting, keep open tasks, decisions and failing test names.
+```
+
+It should not contain detailed guides for individual workflows, long architecture write-ups or rules that a linter already enforces. If the repository already has an `AGENTS.md`, you can import it in `CLAUDE.md` with `@AGENTS.md` instead of duplicating content.
+
+The "Compact instructions" section is an underrated lever. It tells Claude Code what to keep when compacting. The same control is available ad hoc with `/compact Focus on code changes and test results`.
+
+## 2. Move specialist knowledge into skills
+
+Anything that only applies to certain tasks belongs in a skill under `.claude/skills/<name>/SKILL.md`. The documentation explicitly names this move as a saving: instructions for PR reviews or database migrations in `CLAUDE.md` cost tokens even when you are doing something completely different. Skills are only loaded when needed.[^costs]
+
+A particularly effective skill is a **codebase overview**: architecture, key directories, naming conventions. It spares the agent the exploration that would otherwise cost many file reads.
+
+## 3. Choose the right model and the right effort
+
+Thinking tokens are billed as output and can amount to tens of thousands of tokens per request. For simple tasks the effort can be lowered with `/effort`; on models with a fixed thinking budget, the environment variable `MAX_THINKING_TOKENS` caps the budget.[^costs]
+
+Model choice matters just as much. The documentation recommends Sonnet for most coding tasks and Opus for complex architectural decisions. For simple subagent tasks, `model: haiku` can be set in the subagent configuration. Running Opus as the default means paying the price of an architectural decision for every rename.
+
+## 4. Use MCP sparingly
+
+In Claude Code, MCP tool definitions are deferred by default: until a tool is actually needed, only names and server instructions are in the context. Even so, where a CLI exists, such as `gh`, `aws` or `gcloud`, it is more context-efficient than an MCP server. Unused servers can be disabled via `/mcp`. `/context` shows what is filling the context.[^costs]
+
+## 5. Delegate verbose work to subagents and hooks
+
+Test runs, log analysis and documentation research produce a lot of text. In the main session, that text stays in the context for the rest of the work. A subagent works in its own context and returns only a summary.
+
+Hooks are cheaper still, because they need no model calls at all. The documentation shows a `PreToolUse` hook that rewrites test commands so that only the last 100 lines of output come back.[^costs] The same principle works for logs: a hook that only lets `ERROR` lines through turns tens of thousands of tokens into a few hundred.
+
+## 6. Context hygiene day to day
+
+The most effective measures are habits, not settings:
+
+- **`/clear` between unrelated tasks.** Old context costs on every further message. Name the session with `/rename` first and return later with `/resume`.
+- **Plan mode for complex tasks.** Switch to plan mode with Shift+Tab. Claude explores and proposes an approach before any code is written. That prevents expensive detours.
+- **Correct early.** Press Escape when the direction is wrong; use `/rewind` to go back to an earlier state.
+- **Specific tasks.** "Add input validation to the login function in `auth.ts`" instead of "improve the codebase".
+- **Provide verification targets.** Tests, expected output, screenshots. An agent that can check itself produces less slop.
+
+## 7. Measure instead of guessing
+
+`/usage` shows the current session's consumption, the prompt cache hit rate and, on subscription plans, a breakdown by skills, subagents, plugins and MCP servers, along with recommendations such as "Trim CLAUDE.md". Many of these recommendations can be applied directly from the view.[^costs] `/insights` produces a report on working patterns, such as recurring misunderstandings.
+
+## Against slop: rules and limits
+
+Quality follows the same split as cost:
+
+| Goal                                      | Mechanism in Claude Code           |
+| ----------------------------------------- | ---------------------------------- |
+| No unrequested refactorings               | One line in `CLAUDE.md`            |
+| Formatting and lint after every change    | `PostToolUse` hook                 |
+| No changes to protected files             | `PreToolUse` hook or permissions   |
+| Tests before finishing                    | `Stop` hook                        |
+| Consistent review procedure               | Skill                              |
+
+A hook that stays silent on success and returns a short, concrete message on failure is the cheapest quality tool Claude Code offers.
+
+<KeyTakeaway>
+Claude Code becomes cheap and reliable through a short CLAUDE.md, specialist knowledge in skills, appropriate effort, sparing use of MCP, delegation to subagents and hooks, and the habit of starting fresh between tasks. `/usage` shows where it pays off.
+</KeyTakeaway>
+
+[^costs]: Anthropic, "Manage costs effectively", Claude Code documentation. https://code.claude.com/docs/en/costs

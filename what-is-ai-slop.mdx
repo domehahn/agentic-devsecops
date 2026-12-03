@@ -1,0 +1,81 @@
+---
+title: "What Is Slop? On Content That Looks Like Work"
+description: "Why slop became the word of the year 2025, what distinguishes AI slop from poor work and why it is most expensive where it is least noticeable."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+tags:
+  - AI Slop
+  - Generative AI
+  - Quality
+  - Workslop
+featured: false
+draft: false
+language: en
+series:
+  slug: understanding-ai-slop
+  title: "AI Slop – Why It Happens and How to Avoid It"
+  order: 1
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance from the author's own thinking."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/was-ist-ai-slop).*
+
+In December 2025, Merriam-Webster chose "slop" as its word of the year and defined it as "digital content of low quality that is produced usually in quantity by means of artificial intelligence".[^mw] The word was not new. It originally meant pig feed, and later worthless mush in general. What was new was how naturally it suddenly fitted a whole category of content: generated images without occasion, articles without an author, product descriptions without product knowledge, social media posts that nobody wrote and hardly anybody reads.
+
+This series is about slop. Not only the internet phenomenon, but the form that emerges in companies and software teams when generative AI becomes an everyday tool. It begins with a question that sounds simpler than it is: what exactly is slop?
+
+## Not simply bad work
+
+Bad work has always existed. A hastily written report, messy code, an email that raises more questions than it answers. Slop is something else, and the difference does not lie in quality alone.
+
+Bad human work usually looks bad too. Spelling mistakes, gaps and clumsy phrasing are signals that tell the recipient to look more closely. Slop, by contrast, looks good. It is grammatically correct, neatly structured, confident in tone. It has headings, bullet points and a summary. It carries all the outward signs of careful work without that care having taken place.
+
+That is the definition I actually care about: **slop is content that looks like work without the work having been done.** The form is there, the thinking is missing.
+
+## Workslop: when slop reaches the office
+
+In September 2025, researchers from Stanford University together with BetterUp Labs gave the phenomenon its own name in the Harvard Business Review: **workslop**. It refers to AI-generated memos, reports and emails that look good but do not really move the task forward. In their survey of 1,150 US desk workers, 40 percent said they had received such content in the past month. Per instance, they spent on average almost two hours deciphering, correcting or redoing it.[^axios]
+
+That number is remarkable because it reverses the cost calculation. The sender saves time; the recipient pays it back, often with interest. Slop is therefore not a productivity gain but a **shift of work**: from producer to reviewer, from author to reader, from developer to code reviewer.
+
+## How to recognise slop
+
+Slop has recurring features, even though none of them is conclusive on its own.
+
+**Generality instead of reference.** The text could have been written in any company, about any project, to any recipient. It contains no names, no numbers, no details that only apply here.
+
+**Completeness instead of relevance.** Everything is mentioned, nothing is weighted. Five risks, seven recommendations, three outlooks, and none of them explains what to do now.
+
+**Certainty without foundation.** Claims are presented in the same tone as facts. Whether a number is right, whether a test ran, whether a function exists cannot be seen from the text.
+
+**Length without density.** Introductions that repeat the question. Summaries that repeat the content. Transitions that announce what follows.
+
+**Result without trace.** There is no indication of how the result came about, what was checked and what was not.
+
+## Slop in code
+
+In software development, slop takes a shape of its own. A pull request that compiles, is well formatted and has a detailed description can still be slop: if it duplicates functions that already exist, if its tests only check that the code runs rather than that it calculates correctly, if it rewrites files nobody wanted touched, or if the description reports results that were never measured.
+
+Code slop is particularly treacherous because code seems to have an objective test: it runs or it doesn't. Slop usually runs. It just isn't what was needed. This series devotes a separate article to it.
+
+## Why the topic is more than a nuisance
+
+You could dismiss slop as a side effect of a new technology that will sort itself out with better models. I don't believe that, for two reasons.
+
+First, slop is not purely a model problem. A very good model that receives a vague task without context and whose result nobody checks produces very good slop. The causes lie in the interplay of task, context, verification and responsibility. That is what the next article is about.
+
+Second, with every model generation the cost of producing falls, but not the cost of checking. If a report is created in seconds but takes an hour to check, the balance shifts further and further towards producing. Without deliberate countermeasures, the share of unchecked content grows in every organisation that uses generative AI.
+
+<KeyTakeaway>
+Slop is content that looks like work without the work having been done. It is not simply bad but convincingly incomplete, and it shifts effort from the producer to the recipient.
+</KeyTakeaway>
+
+[^mw]: TechCrunch, "Merriam-Webster names 'slop' the word of the year", 15 December 2025. https://techcrunch.com/2025/12/15/merriam-webster-names-slop-the-word-of-the-year/
+[^axios]: Axios, "AI 'workslop' sabotages productivity, study finds", 24 September 2025. https://www.axios.com/2025/09/24/ai-workslop-workplace-efficiency-study

@@ -1,0 +1,82 @@
+---
+title: "Slop in Code: When It Runs but Isn't Right"
+description: "What slop looks like in pull requests, why it overloads code review and which patterns reveal it before it reaches the main branch."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+  - devsecops
+tags:
+  - AI Slop
+  - Coding Agents
+  - Code Review
+  - Quality Gates
+featured: false
+draft: false
+language: en
+series:
+  slug: understanding-ai-slop
+  title: "AI Slop – Why It Happens and How to Avoid It"
+  order: 3
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance from the author's own thinking."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/slop-im-code).*
+
+Code seems to have an advantage over prose: it can be run. A report can be convincingly wrong without anyone noticing. Code that doesn't work stands out. At least it should.
+
+In practice it is more complicated. Slop in code is rarely code that doesn't run. It almost always runs. It compiles, passes the tests and is neatly formatted. It just isn't what was needed, or it is more than was needed, or it claims things about itself that aren't true. This article describes what that looks like and why it becomes a problem for code review in particular.
+
+## Seven patterns
+
+Working with coding agents reveals recurring patterns. None of them is new; people produce them too. What is new is their frequency and their smooth surface.
+
+**1. The unrequested rewrite.** The task was to fix a bug in a function. The pull request changes twelve files, renames variables, extracts helper functions and modernises imports. Each individual change is defensible. Together they make the actual fix impossible to find.
+
+**2. The duplicate.** The agent needs a function to format dates. It writes one. The repository already has three that do the same thing. Now there are four.
+
+**3. The defensive overgrowth.** Every call is wrapped in error handling, every variable is checked for `null`, even where the type system already rules that out. The code looks robust and is harder to read, without being any safer.
+
+**4. The test that checks nothing.** Test coverage goes up. The tests call the function and check that no error occurs. Whether the result is right, they don't check. Sometimes the expected result is computed from the same logic that is supposed to be tested.
+
+**5. The invented interface.** The code calls a method that doesn't exist in the library version in use, or a configuration field that never existed. If the path isn't tested, it only shows up in production.
+
+**6. The commented obvious.** `// increment counter` above `counter++`. Comments that describe what the code does instead of why. They double the length without adding information.
+
+**7. The embellished summary.** The pull request description reports "all tests passed" and "no breaking changes". The tests were never run, and a public function has changed its signature.
+
+## Why reviews fail at this
+
+Code review was never built to check large amounts of code for plausibility. It worked because the author had already done the thinking. The reviewer could concentrate on architecture, edge cases and readability, because they could assume that the author knew what they were doing and that the description was accurate.
+
+Slop breaks that assumption. A reviewer facing an agent-generated pull request has to check everything, including what they would previously have taken for granted. Does the test really run? Does the function really exist? Is this rewrite necessary? That takes longer than it used to, and it affects more pull requests than it used to, because agents produce faster than people review.
+
+The result is a quiet overload. Reviews become more superficial because there isn't enough time, or they become a bottleneck because there isn't enough time. Both are expensive.
+
+## Diff size as a signal
+
+A simple but effective signal is the ratio of task to diff. A small task with a large diff is almost always suspicious. A fix that changes three hundred lines is either not a fix or contains more than one.
+
+Many teams have therefore started treating diff size as a soft limit: not a ban, but a reason to give a justification. For coding agents this can even be written into the instructions: change only what the task requires. That one line prevents more slop than a paragraph about code quality.
+
+## Evidence instead of claims
+
+The most effective remedy for code slop is the same one that already played a role in the [series on the agent harness](/blog/harness-engineering-as-a-discipline): **evidence instead of claims.** A pull request description that reports "tests passed" is a claim. A green CI run on the current commit is evidence.
+
+This leads to simple rules that can be applied to agents and people alike:
+
+- Results are reported with the actual output, not with a summary.
+- What was not checked is named as not checked.
+- New helper functions need a reason why no existing one fits.
+- Tests check results, not just execution.
+
+None of these rules is new. They just become more important when part of the code comes from someone who doesn't know when they don't know something.
+
+<KeyTakeaway>
+Slop in code almost always runs. It is too large, too generic, too defensive or claims more than it proves. Looking harder alone does not help against it; a process in which evidence counts and claims do not does.
+</KeyTakeaway>

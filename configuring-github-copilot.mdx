@@ -1,0 +1,107 @@
+---
+title: "Configuring GitHub Copilot: Instructions, Skills and Custom Agents"
+description: "Which files GitHub Copilot reads, how path-specific instructions save context and when prompt files, skills or custom agents are the right tool."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+  - platform-engineering
+tags:
+  - GitHub Copilot
+  - Tokens
+  - AGENTS.md
+  - Agent Skills
+featured: false
+draft: false
+language: en
+series:
+  slug: configuring-coding-agents
+  title: "Configuring Coding Agents – Fewer Tokens, Less Slop"
+  order: 4
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance and checked against the official documentation of the tools mentioned (as of December 2026)."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/github-copilot-konfigurieren).*
+
+GitHub Copilot is not a single tool but a family: the agent in VS Code and other IDEs, the coding agent on GitHub, the Copilot CLI and Copilot code review. They largely share the same configuration files, but not all of them support every feature equally. This part describes which files exist, what they are for and how to use them so that the context stays small and the results stay reliable. It is based on GitHub's official overview as of December 2026.[^cheatsheet]
+
+## The files at a glance
+
+| File                                          | Purpose                                       |
+| --------------------------------------------- | --------------------------------------------- |
+| `.github/copilot-instructions.md`             | Repository-wide instructions                  |
+| `.github/instructions/*.instructions.md`      | Instructions for specific paths               |
+| `AGENTS.md`                                   | Vendor-neutral agent instructions             |
+| `.github/skills/<name>/SKILL.md`              | Skills (also `.claude/skills` and `.agents/skills`) |
+| `.github/prompts/*.prompt.md`                 | Reusable, manually started prompts            |
+| `.github/agents/<name>.md`                    | Custom agents with their own rules and tools  |
+| `.github/hooks/*.json`                        | Shell commands at fixed points in the agent flow |
+
+Personal skills live in `~/.copilot/skills` or `~/.agents/skills`. Instructions can also be set in personal and organization settings on GitHub.[^cheatsheet]
+
+## 1. Repository instructions: short and concrete
+
+`.github/copilot-instructions.md` (or an `AGENTS.md`) is sent automatically with requests in the repository. The VS Code documentation gives remarkably clear recommendations for it:[^vscode]
+
+- Keep rules brief, one short statement per requirement.
+- Name concrete commands, directories, libraries and existing examples.
+- Leave out what the agent doesn't need. Don't repeat rules that formatters or linters already enforce.
+- Take specialist knowledge out of the project-wide file.
+- Start with **one** convention the agent repeatedly gets wrong and test it in a new chat before adding more.
+
+The last point may be the best short guide against bloated instruction files. Instructions then grow out of observed mistakes, not out of the wish to write everything down once.
+
+## 2. Path-specific instructions
+
+Files under `.github/instructions/` ending in `.instructions.md` only apply to matching paths. This is controlled by `applyTo` in the frontmatter, relative to the project root:[^vscode]
+
+```markdown title=".github/instructions/python-tests.instructions.md"
+---
+applyTo: "tests/**/*.py"
+---
+
+- Use pytest fixtures from `tests/conftest.py`.
+- One behaviour per test. No sleeps; use the `fake_clock` fixture.
+```
+
+This is the most important token lever in Copilot. Instead of writing frontend, backend and test conventions into one large file that goes along with every request, you spread them across files that only apply when matching files are being worked on. In local sessions, an additional `description` can make the agent load an instruction file based on the task's relevance as well.
+
+## 3. Skills for recurring workflows
+
+Copilot supports the Agent Skills format and looks for skills in `.github/skills`, `.claude/skills` and `.agents/skills`.[^cheatsheet] That makes skills the natural place for everything that used to sit as a long guide in the instruction file: release workflows, review checklists, migration steps. A repository that already contains skills for Claude Code or Codex can reuse them for Copilot without copying.
+
+## 4. Prompt files or custom agents?
+
+Two further mechanisms are often confused.
+
+**Prompt files** (`.github/prompts/*.prompt.md`) are reusable prompt templates for a single task that you start manually, such as "Generate a test for the selected function". They save typing and keep requests consistent. According to GitHub's overview, they are supported in VS Code and Visual Studio, but not on GitHub.com or in the CLI.[^cheatsheet]
+
+**Custom agents** (`.github/agents/<name>.md`) are specialists with their own instructions, their own tool restrictions and their own context. A review agent that may only read, or a documentation agent that gets no shell, are typical examples. Fewer tools mean fewer tool definitions in the context and fewer opportunities for actions nobody wanted. Custom agents can also bring MCP servers via the `mcp-servers` property, so that not every agent sees every server.
+
+## 5. Hooks and MCP
+
+Hooks under `.github/hooks/*.json` run shell commands at fixed points. According to the overview, they are supported on GitHub.com and in the CLI, and in VS Code as a preview.[^cheatsheet] As with the other agents, they suit everything that must happen without exception: formatting, lint, tests.
+
+MCP servers are configured differently depending on the surface: in the IDE via an `mcp.json`, on GitHub via the repository settings. Here too: a few deliberately enabled servers rather than a large collection.
+
+## Against slop: the combination
+
+For Copilot, the following split has proven itself:
+
+- **`copilot-instructions.md` or `AGENTS.md`:** commands, structure, a handful of rules against observed mistakes.
+- **`*.instructions.md`:** conventions per area, controlled via `applyTo`.
+- **Skills:** multi-step workflows.
+- **Custom agents:** roles with restricted tools.
+- **Hooks and CI:** everything that is non-negotiable.
+
+<KeyTakeaway>
+In Copilot, tokens are saved mainly by distribution: a short repository file, path-specific instructions with `applyTo`, skills for workflows and custom agents with restricted tools. Instructions should grow out of observed mistakes, not out of an urge for completeness.
+</KeyTakeaway>
+
+[^cheatsheet]: GitHub, "Copilot customization cheat sheet". https://docs.github.com/en/copilot/reference/customization-cheat-sheet
+[^vscode]: Microsoft, "Use custom instructions in VS Code". https://code.visualstudio.com/docs/agent-customization/custom-instructions

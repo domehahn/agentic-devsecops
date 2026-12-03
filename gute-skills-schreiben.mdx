@@ -1,0 +1,104 @@
+---
+title: "Wie Skills helfen und wann nicht: Gute Skills schreiben"
+description: "Wofür Skills in der Praxis taugen, woran man einen guten Skill erkennt, welche Fehler häufig sind und wann ein Skill das falsche Werkzeug ist."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+tags:
+  - Agent Skills
+  - Context Engineering
+  - Evaluation
+  - Quality Gates
+featured: false
+draft: false
+language: de
+series:
+  slug: skills-hooks-harness-engineering
+  title: "Skills, Hooks und Harness Engineering"
+  order: 4
+ai:
+  assisted: true
+  disclosure: "Dieser Beitrag wurde mit KI-Unterstützung erstellt und gegen die Agent-Skills-Spezifikation sowie die aktuelle Dokumentation von Claude Code und Codex geprüft."
+  tools:
+    - "Claude"
+---
+
+*Diesen Beitrag gibt es auch auf [Englisch](/blog/writing-good-skills).*
+
+Es ist leicht, einen Skill zu schreiben. Es ist schwer, einen zu schreiben, der hilft. Zwischen beidem liegt der Unterschied zwischen einem Ordner voller gut gemeinter Anleitungen, die das Modell ignoriert oder falsch anwendet, und einer kleinen Sammlung von Skills, die ein Team spürbar schneller und verlässlicher macht.
+
+Dieser Beitrag fragt, wo Skills ihren Nutzen entfalten, was einen guten Skill ausmacht und wann man besser gar keinen schreibt.
+
+## Wo Skills helfen
+
+Skills helfen nicht überall gleich. Am meisten bringen sie dort, wo drei Bedingungen zusammenkommen: Eine Aufgabe wiederholt sich, sie folgt lokalen Regeln, die das Modell nicht kennen kann, und Fehler sind teuer.
+
+**Konsistenz.** Ohne Skill erledigt ein Agent dieselbe Aufgabe jedes Mal ein wenig anders, je nachdem, was gerade im Kontext steht. Mit Skill folgt er demselben Vorgehen. Für Code Reviews, Migrationen, Releases oder Berichte ist diese Gleichförmigkeit kein Mangel an Kreativität, sondern ein Qualitätsmerkmal.
+
+**Token-Effizienz.** Ein Agent, der die Architektur eines Projekts erst durch Lesen vieler Dateien erschließen muss, verbraucht dafür Tokens. Ein Skill, der die wichtigsten Verzeichnisse, Konventionen und Einstiegspunkte beschreibt, spart diese Erkundung. Die Dokumentation von Claude Code nennt genau dieses Beispiel: Ein Skill mit einem Überblick über die Codebasis gibt dem Agenten sofort Kontext, statt ihn Tokens für die Erkundung ausgeben zu lassen.[^claude-costs]
+
+**Verlässlichkeit durch Skripte.** Wo ein Skill eindeutige Schritte an Skripte delegiert, wird ein Teil der Arbeit deterministisch. Das senkt nicht nur Kosten, sondern auch die Fehlerquote.
+
+**Wissenstransfer.** Ein Skill ist lesbar. Neue Teammitglieder lernen aus ihm dasselbe wie der Agent. Und wenn sich ein Prozess ändert, gibt es genau eine Stelle, die angepasst werden muss.
+
+## Was einen guten Skill ausmacht
+
+Aus der Praxis lassen sich einige Eigenschaften ableiten, die gute Skills teilen.
+
+**Eine Aufgabe, ein Skill.** Ein Skill namens `backend-helper`, der Datenbankmigrationen, API-Design und Logging abdeckt, ist schwer zu routen und schwer zu pflegen. Drei fokussierte Skills sind besser als ein Sammelbecken.
+
+**Eine Beschreibung, die routet.** Die Beschreibung entscheidet, ob ein Skill gefunden wird. Sie nennt die Aufgabe, die Auslöser und die Begriffe, mit denen Benutzer die Aufgabe beschreiben würden. „Helps with releases“ ist zu vage. „Prepares a release: updates the changelog, bumps the version and checks that the build is green. Use when the user asks for a release, a tag or a version bump“ funktioniert.
+
+**Nur das Unbekannte.** Ein guter Skill erklärt nicht, was ein Changelog ist oder wie man Tests schreibt. Er beschreibt, was in *diesem* Kontext gilt. Alles andere ist Rauschen, das Tokens kostet und die wichtigen Anweisungen verdünnt.
+
+**Konkrete Abbruchbedingungen.** „Stop if any test fails“ ist mehr wert als drei Absätze über Qualitätsbewusstsein. Agenten folgen konkreten Regeln zuverlässiger als allgemeinen Haltungen.
+
+**Beispiele statt Beschreibungen.** Ein Beispiel für eine gute Ausgabe ist oft kürzer und eindeutiger als jede Beschreibung. Vorlagen in `assets/` ersetzen ganze Absätze.
+
+**Determinismus, wo möglich.** Alles, was sich berechnen oder prüfen lässt, gehört in ein Skript: Versionsnummern, Schema-Validierungen, Formatierungen, Zählungen. Das Modell soll entscheiden, was zu tun ist, nicht nachrechnen.
+
+## Häufige Fehler
+
+Ebenso aufschlussreich sind die Muster, die regelmäßig schiefgehen.
+
+| Fehler                                    | Folge                                              |
+| ----------------------------------------- | -------------------------------------------------- |
+| Vage Beschreibung                         | Skill wird nicht oder bei falschen Aufgaben geladen |
+| Riesige `SKILL.md`                        | Hohe Kosten bei jeder Aktivierung, verwässerte Anweisungen |
+| Allgemeinwissen statt lokalem Wissen       | Tokens ohne Mehrwert                               |
+| Regeln, die eigentlich Pflicht sind       | Agent kann sie ignorieren, gehört in Hook oder CI  |
+| Zu viele überlappende Skills              | Unscharfes Routing, gekürzte Beschreibungen        |
+| Ungeprüfte Skills aus fremden Quellen     | Supply-Chain-Risiko                                |
+
+Der vierte Punkt verdient besondere Aufmerksamkeit. Ein Skill ist eine Empfehlung an ein probabilistisches Modell. Wenn eine Regel nicht verletzt werden darf, etwa „niemals Secrets committen“, dann gehört sie nicht (nur) in einen Skill, sondern in einen Hook, eine Berechtigung oder eine Pipeline. Ein Skill kann erklären, warum die Regel existiert; durchsetzen kann er sie nicht.
+
+Der letzte Punkt wird oft unterschätzt. Ein Skill kann Skripte enthalten, die der Agent mit seinen Berechtigungen ausführt. Ein Skill aus einem fremden Repository ist deshalb wie jede andere Abhängigkeit zu behandeln: lesen, prüfen, versionieren.
+
+## Wann man keinen Skill schreiben sollte
+
+Nicht jedes Wissen gehört in einen Skill. Einige Fälle sprechen dagegen.
+
+**Wenn es immer gilt.** Eine Regel, die bei jeder Aufgabe relevant ist, etwa die Sprache der Commit-Messages, gehört in die Projekt-Instruktionen. Als Skill würde sie nur dann geladen, wenn der Agent daran denkt.
+
+**Wenn es nur einmal gebraucht wird.** Eine einmalige Migration rechtfertigt selten einen Skill. Eine gute Aufgabenbeschreibung reicht.
+
+**Wenn das Modell es schon kann.** Ein Skill, der erklärt, wie man eine README schreibt, macht das Ergebnis selten besser. Er macht es nur teurer.
+
+**Wenn es erzwungen werden muss.** Dann ist ein Hook, eine Berechtigung oder ein Quality Gate das richtige Werkzeug.
+
+## Skills testen
+
+Schließlich gilt für Skills, was für jeden Code gilt: Man weiß erst, ob er funktioniert, wenn man ihn testet. Ein einfacher Test besteht aus einer Handvoll typischer Aufgaben, mit und ohne Skill ausgeführt. Wird der Skill geladen, wenn er soll? Wird er *nicht* geladen, wenn er nicht soll? Ist das Ergebnis besser, und um wie viele Tokens teurer oder günstiger?
+
+OpenAI beschreibt in einem Beitrag, wie sich Skills systematisch evaluieren lassen.[^openai-evals] Man muss nicht gleich eine ganze Evaluationsinfrastruktur aufbauen. Aber ein Skill, der nie gegen eine echte Aufgabe geprüft wurde, ist eine Hoffnung, kein Werkzeug.
+
+<KeyTakeaway>
+Ein guter Skill ist klein, fokussiert und lokal. Er beschreibt, was das Modell nicht wissen kann, delegiert Eindeutiges an Skripte und überlässt Verbindliches den Hooks. Wer Skills wie Code behandelt, also prüft, testet und versioniert, bekommt Agenten, die sich verlässlich so verhalten, wie das Team arbeitet.
+</KeyTakeaway>
+
+Damit ist das Bild der Skills vollständig. Der nächste Beitrag widmet sich ihrem Gegenstück: Hooks, die nicht vom Modell ausgewählt, sondern vom Harness ausgelöst werden.
+
+[^claude-costs]: Anthropic, „Manage costs effectively“, Claude-Code-Dokumentation. https://code.claude.com/docs/en/costs
+[^openai-evals]: OpenAI, „Testing Agent Skills Systematically“. https://developers.openai.com/blog/eval-skills

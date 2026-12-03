@@ -1,0 +1,112 @@
+---
+title: "Configuring Google Antigravity: Rules, Activation Modes and Skills"
+description: "How Antigravity discovers rules, which activation modes save context, which budgets apply and why skills are replacing workflows."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+  - platform-engineering
+tags:
+  - Antigravity
+  - Tokens
+  - Agent Skills
+  - Context Engineering
+featured: false
+draft: false
+language: en
+series:
+  slug: configuring-coding-agents
+  title: "Configuring Coding Agents – Fewer Tokens, Less Slop"
+  order: 5
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance and checked against the official documentation of the tools mentioned (as of December 2026)."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/antigravity-konfigurieren).*
+
+Google Antigravity combines an agent-centred IDE with a CLI. Its configuration follows the same basic ideas as the other tools in this series, but it has one peculiarity that is very useful for token consumption: rules have explicit **activation modes**. For each rule you decide whether it is loaded always, only for certain files, only at the agent's discretion or only on request. It is based on the official documentation as of December 2026.[^rules][^discovery]
+
+## Where Antigravity looks
+
+**In the workspace**, Antigravity reads `AGENTS.md` and `GEMINI.md` as well as the `.agents/` folder, in the workspace directory and in every parent directory up to the repository root. Subdirectories below the workspace are not loaded. Besides `.agents/`, it also recognises `.agent/`, `_agents/` and `_agent/`; for new projects the documentation recommends `.agents/`.[^discovery]
+
+**Globally**, `~/.gemini/AGENTS.md`, `~/.gemini/GEMINI.md` and the `~/.gemini/config/` folder apply to all projects.
+
+Within `.agents/` and `~/.gemini/config/`, the structure is as follows:
+
+```text title=".agents/"
+.agents/
+├── rules/*.md                 # Rules with frontmatter
+├── skills/<name>/SKILL.md     # Skills
+├── agents/<name>.md           # Custom agents
+├── hooks.json                 # Hooks
+└── mcp_config.json            # MCP servers
+```
+
+Rules are **cumulative**: everything that is found gets combined. There is no overriding as in Codex's `AGENTS.md` cascade. That makes it all the more important not to maintain rules twice.
+
+## The four activation modes
+
+Every rule in `rules/` needs frontmatter with a valid `trigger`. If it is missing or misspelt, say `alwaysOn` instead of `always_on`, Antigravity **silently** discards the rule.[^rules]
+
+| `trigger`         | What is loaded                                            | When it makes sense                   |
+| ----------------- | --------------------------------------------------------- | ------------------------------------- |
+| `always_on`       | Full content on every run                                 | A few rules that always apply         |
+| `glob`            | Full content when matching files are edited               | Language- or area-specific rules      |
+| `model_decision`  | Only path and description; content when the task fits     | Specialist knowledge with a clear description |
+| `manual`          | Only on `@` mention (not in the CLI)                      | Rarely needed guidance                |
+
+`AGENTS.md` and `GEMINI.md` have no frontmatter and always count as `always_on`.
+
+```markdown title=".agents/rules/typescript.md"
+---
+trigger: glob
+globs: "src/**/*.ts, src/**/*.tsx"
+---
+
+- Use the shared `Result` type from `src/lib/result.ts` for fallible functions.
+- No default exports.
+```
+
+```markdown title=".agents/rules/database-migrations.md"
+---
+trigger: model_decision
+description: Rules for writing and reviewing database migrations. Use when creating or changing files in migrations/.
+---
+
+- Every migration must be reversible.
+- Never drop a column in the same release that stops writing to it.
+```
+
+The `model_decision` mode works like a small skill: at first only the description is in the context. As with skills, its quality decides whether the rule is loaded at the right moment.
+
+## Budgets and limits
+
+Antigravity makes the cost of rules unusually transparent:[^rules]
+
+- **Per file:** files over 24,000 bytes are truncated, measured after includes are resolved.
+- **Overall:** all active global and `always_on` rules share a budget of **20,000 tokens**, separate from the budget for skills and MCP.
+- **Overflow:** if the budget is exceeded, Antigravity demotes the largest rule files from embedded text to pointers that the agent reads when needed.
+
+The demotion sounds reassuring but is a warning sign: a rule that ends up as a pointer may not be read when it is needed. If you reach the budget, switch rules to `glob` or `model_decision` or move them into skills, rather than relying on automatic demotion.
+
+## Rules, skills and the end of workflows
+
+The documentation draws a clear line: **rules** are for constraints and invariants, **skills** for multi-step workflows. Older workflows are deprecated and should be replaced by skills.[^discovery] Skills live in `.agents/skills/<name>/SKILL.md` and follow the Agent Skills format. That means they can be shared with Codex and Copilot, which read the same folder.
+
+One quirk concerns personal skills: the CLI additionally reads `~/.gemini/antigravity-cli/skills/` and `~/.gemini/skills/`, but the app does not. To use personal skills in both, put them under `~/.gemini/config/skills/`.[^discovery]
+
+## Against slop: rules as invariants
+
+Because Antigravity explicitly treats rules as invariants, they suit the few requirements that most often prevent slop: limit changes to the task, reuse existing helpers, run tests before finishing and report results only with real output. These rules belong in `always_on`, and as few of them as possible. Everything else is loaded via `glob`, `model_decision` or skills only when it matters.
+
+<KeyTakeaway>
+Antigravity rewards deliberate activation: few `always_on` rules, area-specific rules via `glob`, specialist knowledge via `model_decision` or as a skill. The 20,000-token budget for always-on rules is a ceiling, not a target.
+</KeyTakeaway>
+
+[^rules]: Google, "Rules", Antigravity documentation. https://antigravity.google/docs/rules
+[^discovery]: Google, "Customization discovery", Antigravity documentation. https://antigravity.google/docs/customization-discovery

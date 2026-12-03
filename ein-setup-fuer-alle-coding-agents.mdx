@@ -1,0 +1,110 @@
+---
+title: "Ein Setup für alle: Mehrere Coding Agents aus einer Quelle konfigurieren"
+description: "Wie ein Repository Claude Code, Codex, Copilot und Antigravity mit einer AGENTS.md, gemeinsamen Skills und geteilten Hook-Skripten versorgt, ohne Regeln vierfach zu pflegen."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+  - platform-engineering
+tags:
+  - Coding Agents
+  - AGENTS.md
+  - Agent Skills
+  - Hooks
+featured: false
+draft: false
+language: de
+series:
+  slug: coding-agents-konfigurieren
+  title: "Coding Agents konfigurieren – Weniger Tokens, weniger Slop"
+  order: 6
+ai:
+  assisted: true
+  disclosure: "Dieser Beitrag wurde mit KI-Unterstützung erstellt und gegen die offizielle Dokumentation der genannten Werkzeuge (Stand Dezember 2026) geprüft."
+  tools:
+    - "Claude"
+---
+
+*Diesen Beitrag gibt es auch auf [Englisch](/blog/one-setup-for-all-coding-agents).*
+
+In vielen Teams arbeiten nicht alle mit demselben Coding Agent. Die eine nutzt Claude Code im Terminal, der andere Copilot in der IDE, ein Dritter probiert Antigravity, und in der CI läuft Codex. Die naheliegende Reaktion ist, für jedes Werkzeug eine eigene Konfiguration anzulegen. Das Ergebnis sind vier Dateien mit fast denselben Regeln, die nach drei Monaten voneinander abweichen.
+
+Dieser letzte Teil der Serie zeigt, wie man das vermeidet. Die gute Nachricht: Die Werkzeuge sind sich inzwischen ähnlich genug, dass eine gemeinsame Quelle für den größten Teil der Konfiguration reicht.
+
+## Was die Werkzeuge gemeinsam lesen
+
+| Baustein          | Claude Code          | Codex              | GitHub Copilot                          | Antigravity          |
+| ----------------- | -------------------- | ------------------ | --------------------------------------- | -------------------- |
+| Instruktionen     | `CLAUDE.md`          | `AGENTS.md`        | `AGENTS.md` oder `copilot-instructions.md` | `AGENTS.md`, `GEMINI.md` |
+| Skills            | `.claude/skills`     | `.agents/skills`   | `.github/skills`, `.claude/skills`, `.agents/skills` | `.agents/skills` |
+| Bereichsregeln    | Verschachtelte Dateien | Verschachtelte `AGENTS.md` | `*.instructions.md` mit `applyTo` | Regeln mit `glob` |
+| Hooks             | `settings.json`      | `hooks.json`       | `.github/hooks/*.json`                  | `hooks.json`         |
+
+Stand der jeweiligen Dokumentation im Dezember 2026.[^claude][^codex][^copilot][^antigravity]
+
+Zwei Bausteine sind damit nahezu universell: **`AGENTS.md`** für Instruktionen und **`.agents/skills`** für Skills. Claude Code ist die Ausnahme in beiden Fällen, lässt sich aber anbinden.
+
+## 1. Eine AGENTS.md als Quelle
+
+Die Wurzel-`AGENTS.md` enthält, was für alle Agents gilt: Befehle, Struktur, die wenigen Regeln gegen beobachtete Fehler. Codex, Copilot und Antigravity lesen sie direkt. Für Claude Code genügt eine einzeilige `CLAUDE.md`:
+
+```markdown title="CLAUDE.md"
+@AGENTS.md
+```
+
+Der Import sorgt dafür, dass Claude Code denselben Text sieht, ohne dass er doppelt gepflegt wird. Werkzeugspezifisches, etwa Compact-Instruktionen für Claude Code, kann darunter ergänzt werden.
+
+Eine `GEMINI.md` oder `copilot-instructions.md` braucht man dann nur noch, wenn ein Werkzeug wirklich etwas Eigenes braucht. Wichtig: Antigravity kombiniert alle gefundenen Regeln. Wer `AGENTS.md` und `GEMINI.md` mit demselben Inhalt pflegt, bezahlt ihn doppelt.
+
+## 2. Skills an einem Ort
+
+Skills legt man unter `.agents/skills/` ab. Codex, Copilot und Antigravity finden sie dort. Für Claude Code gibt es zwei Wege: die Skills zusätzlich unter `.claude/skills/` bereitstellen, etwa über einen symbolischen Link, oder sie als Plugin verteilen.
+
+Ein Detail verdient Aufmerksamkeit: Copilot liest **sowohl** `.claude/skills` als auch `.agents/skills`. Zeigen beide auf dieselben Skills, sollte man prüfen, ob Copilot sie doppelt auflistet. Doppelte Einträge kosten Kontext und machen das Routing unschärfer. Im Zweifel ist es sauberer, Claude-Code-Skills über ein Plugin bereitzustellen als über einen zweiten Ordner im Repository.
+
+## 3. Bereichsregeln: die eine Stelle mit Übersetzungsbedarf
+
+Bei pfadspezifischen Regeln unterscheiden sich die Mechanismen. Codex nutzt verschachtelte `AGENTS.md`-Dateien, Copilot `*.instructions.md` mit `applyTo`, Antigravity Regeln mit `trigger: glob`. Hier gibt es keine gemeinsame Datei.
+
+Ein pragmatischer Weg: Die Regeln stehen einmal in einer verschachtelten `AGENTS.md` im jeweiligen Verzeichnis. Codex liest sie direkt. Claude Code liest verschachtelte `CLAUDE.md`-Dateien, wenn es in dem Verzeichnis arbeitet; eine einzeilige `CLAUDE.md` mit `@AGENTS.md` daneben bindet die Regeln an. Für Copilot und Antigravity verweisen kurze Dateien mit `applyTo` beziehungsweise `glob` auf diese Quelle oder werden aus ihr generiert. Ein kleines Skript in der CI, das prüft, ob die abgeleiteten Dateien aktuell sind, verhindert, dass sie auseinanderlaufen.
+
+## 4. Hook-Logik teilen, Konfiguration nicht
+
+Hooks haben in jedem Werkzeug ein eigenes Konfigurationsformat, und auch die Ereignisnamen unterscheiden sich im Detail. Die Logik dahinter ist aber meist identisch: formatieren, linten, Tests ausführen, geschützte Dateien blockieren.
+
+```text title="Geteilte Hook-Logik"
+scripts/agent-hooks/
+├── format-changed-files.sh
+├── protect-files.py
+└── run-quality-gate.sh
+
+.claude/settings.json      → ruft scripts/agent-hooks/* auf
+.codex/hooks.json          → ruft scripts/agent-hooks/* auf
+.github/hooks/quality.json → ruft scripts/agent-hooks/* auf
+.agents/hooks.json         → ruft scripts/agent-hooks/* auf
+```
+
+Die Skripte sind die Quelle, die Konfigurationsdateien nur dünne Adapter. So gilt dieselbe Qualitätsgrenze, egal mit welchem Agent jemand arbeitet. Und weil Codex und Antigravity Projekt-Hooks nur in vertrauenswürdigen Projekten beziehungsweise nach Prüfung ausführen, sollten die Skripte kurz und lesbar bleiben.
+
+## 5. Die Konfiguration selbst prüfen
+
+Eine gemeinsame Konfiguration ist Code und sollte so behandelt werden. Drei Prüfungen in der CI reichen für den Anfang:
+
+- **Größe der Instruktionen:** Warnung, wenn die Wurzel-`AGENTS.md` eine festgelegte Zeilenzahl überschreitet, etwa 200 Zeilen wie in der Empfehlung für Claude Code.
+- **Gültige Skills:** Validierung von Frontmatter und Namenskonventionen, etwa mit der Referenzbibliothek der Agent-Skills-Spezifikation.[^agentskills]
+- **Gültige Regeln:** Prüfung, dass jede Antigravity-Regel einen gültigen `trigger` hat, weil ungültige Regeln sonst stillschweigend wegfallen.
+
+## Was werkzeugspezifisch bleibt
+
+Nicht alles lässt sich vereinheitlichen, und das ist in Ordnung. Modellwahl, Reasoning-Aufwand, MCP-Freigaben und persönliche Präferenzen gehören in die persönliche oder werkzeugspezifische Konfiguration, nicht ins Repository. Das Repository beschreibt, *wie in diesem Projekt gearbeitet wird*. Wie viel Rechenaufwand jemand dafür einsetzt, entscheidet jeder selbst.
+
+<KeyTakeaway>
+Eine AGENTS.md, ein Skills-Ordner und geteilte Hook-Skripte decken den größten Teil der Konfiguration aller vier Coding Agents ab. Werkzeugspezifische Dateien sollten dünne Adapter sein, keine Kopien. Dann ändert sich eine Regel an genau einer Stelle, und alle Agents folgen ihr.
+</KeyTakeaway>
+
+[^claude]: Anthropic, „Manage costs effectively“, Claude-Code-Dokumentation. https://code.claude.com/docs/en/costs
+[^codex]: OpenAI, „Custom instructions with AGENTS.md“, Codex-Dokumentation. https://learn.chatgpt.com/docs/agent-configuration/agents-md
+[^copilot]: GitHub, „Copilot customization cheat sheet“. https://docs.github.com/en/copilot/reference/customization-cheat-sheet
+[^antigravity]: Google, „Customization discovery“, Antigravity-Dokumentation. https://antigravity.google/docs/customization-discovery
+[^agentskills]: Agent Skills Specification. https://agentskills.io/specification

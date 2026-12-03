@@ -1,0 +1,128 @@
+---
+title: "Configuring Codex: the AGENTS.md Cascade, config.toml and Reasoning Effort"
+description: "How Codex assembles instructions, which config.toml keys save tokens and how profiles let you switch between fast and thorough runs."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+  - platform-engineering
+tags:
+  - Codex
+  - Tokens
+  - AGENTS.md
+  - Agent Skills
+featured: false
+draft: false
+language: en
+series:
+  slug: configuring-coding-agents
+  title: "Configuring Coding Agents – Fewer Tokens, Less Slop"
+  order: 3
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance and checked against the official documentation of the tools mentioned (as of December 2026)."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/codex-konfigurieren).*
+
+Codex is plainer in its configuration than Claude Code: a cascade of `AGENTS.md` files, a `config.toml` and skills. That very simplicity makes it easy to overlook the levers that decide token consumption and result quality. Everything follows the official documentation as of December 2026.
+
+## 1. Understand the AGENTS.md cascade
+
+Codex assembles its instructions from several files.[^agents]
+
+- **Global:** In `~/.codex` (or `CODEX_HOME`), Codex reads `AGENTS.override.md` if it exists, otherwise `AGENTS.md`. Only the first non-empty file counts.
+- **Project:** Starting at the project root, usually the Git root, Codex walks directory by directory down to the current working directory. In each directory it takes at most one file: `AGENTS.override.md`, otherwise `AGENTS.md`, otherwise one of the configured fallback names.
+- **Order:** The files are concatenated from the root downwards. Later files, those closer to the working directory, take precedence.
+- **Limit:** As soon as the combined size reaches `project_doc_max_bytes`, by default **32 KiB**, Codex stops appending further files.
+
+Two practical rules follow. First: the root `AGENTS.md` should be short, because it is loaded in every session. Second: area-specific rules belong in an `AGENTS.md` in the relevant subdirectory. They are only loaded when you work there, and override general rules where necessary.
+
+```text title="Distributed instructions"
+repository/
+├── AGENTS.md              # Build, test, global conventions (short)
+├── services/payments/
+│   └── AGENTS.md          # Only for work in the payment service
+└── web/
+    └── AGENTS.md          # Frontend conventions
+```
+
+If you regularly hit the 32 KiB, don't simply raise the limit. It is usually a sign that specialist knowledge belongs in skills.
+
+## 2. Skills instead of standing text
+
+Codex loads skills from `.agents/skills/<name>/SKILL.md` and initially shows the model only name, description and path. The initial list is capped at 2% of the context window; if it gets too long, Codex shortens the descriptions.[^skills] That is a good reason to install only skills that are actually needed. A skill can be invoked explicitly with `$skill-name`.
+
+## 3. The most important keys in config.toml
+
+The sample configuration documents the keys that matter for tokens and quality.[^sample]
+
+```toml title="~/.codex/config.toml"
+model_reasoning_effort = "medium"      # levels depend on the model
+plan_mode_reasoning_effort = "high"    # more depth only when planning
+model_verbosity = "low"                # shorter answers (Responses API)
+model_reasoning_summary = "none"       # no reasoning summaries
+
+project_doc_max_bytes = 32768          # cap for AGENTS.md (default)
+tool_output_token_limit = 12000        # tokens stored per tool output
+# model_auto_compact_token_limit = 64000  # compact earlier; unset uses the model default
+
+web_search = "cached"                  # disabled | cached | indexed | live
+```
+
+The levels of `model_reasoning_effort` depend on the chosen model. For routine work a lower level is often enough; `plan_mode_reasoning_effort` still allows thorough thinking when planning.
+
+`model_verbosity` is an underrated lever against slop: shorter answers contain less filler, fewer repetitions and fewer summaries of what is already in the diff. The key only takes effect with providers that use the Responses API.
+
+`tool_output_token_limit` caps how much of a tool output is stored in the history. Long test output or logs then do not fill the rest of the session's context.
+
+## 4. Enable MCP selectively
+
+For MCP servers, Codex offers an allow list (`enabled_tools`) and a deny list (`disabled_tools`). A server with twenty tools of which two are needed costs less context, and leads to wrong tool calls less often, if only those two are enabled. Individual servers can also be disabled per invocation, for example with `--config mcp_servers.context7.enabled=false`.[^advanced]
+
+## 5. Profiles for different ways of working
+
+Profiles are separate configuration files layered on top of the base configuration. `codex --profile fast` loads `~/.codex/fast.config.toml` in addition to `config.toml`. Since Codex 0.134.0, profiles are no longer read as `[profiles.name]` tables, only as separate files with top-level keys.[^advanced]
+
+```toml title="~/.codex/fast.config.toml"
+model_reasoning_effort = "low"
+model_verbosity = "low"
+web_search = "disabled"
+```
+
+```toml title="~/.codex/deep.config.toml"
+model_reasoning_effort = "high"
+model_verbosity = "medium"
+```
+
+This turns the decision between fast and thorough into a conscious choice per task rather than a default that applies to everything.
+
+## 6. Hooks for binding checks
+
+Codex supports lifecycle hooks in `hooks.json` or inline in `config.toml`. Project hooks under `.codex/` only run in trusted projects, and unmanaged hooks must be reviewed and approved before they run.[^hooks] For avoiding slop, the same patterns make sense as in Claude Code: formatting and lint after changes, tests before finishing, compact error messages instead of long output.
+
+## Against slop: what belongs in AGENTS.md
+
+A short root `AGENTS.md` with a few concrete rules works better than long catalogues of principles:
+
+```markdown title="AGENTS.md"
+- Run `make test` before you report a task as done. Report the real output.
+- Change only what the task needs. No drive-by refactoring.
+- Reuse helpers in `internal/` before writing new ones.
+- If something is unclear, ask instead of guessing.
+```
+
+Each of these lines addresses a typical slop pattern: claimed rather than verified results, unrequested rewrites, duplicated helper functions and invented assumptions.
+
+<KeyTakeaway>
+Codex becomes economical when the root AGENTS.md stays short, area rules live in subdirectories, specialist knowledge moves into skills and `model_reasoning_effort`, `model_verbosity` and `tool_output_token_limit` are set deliberately. Profiles make the switch between fast and thorough a question per task.
+</KeyTakeaway>
+
+[^agents]: OpenAI, "Custom instructions with AGENTS.md", Codex documentation. https://learn.chatgpt.com/docs/agent-configuration/agents-md
+[^skills]: OpenAI, "Build skills", Codex documentation. https://learn.chatgpt.com/docs/build-skills
+[^sample]: OpenAI, "Sample Configuration", Codex documentation. https://learn.chatgpt.com/docs/config-file/config-sample
+[^advanced]: OpenAI, "Advanced Configuration", Codex documentation. https://learn.chatgpt.com/docs/config-file/config-advanced
+[^hooks]: OpenAI, "Hooks", Codex documentation. https://learn.chatgpt.com/docs/hooks

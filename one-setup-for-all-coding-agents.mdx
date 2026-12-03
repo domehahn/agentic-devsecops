@@ -1,0 +1,110 @@
+---
+title: "One Setup for All: Configuring Several Coding Agents from One Source"
+description: "How a repository serves Claude Code, Codex, Copilot and Antigravity from one AGENTS.md, shared skills and shared hook scripts, without maintaining every rule four times."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+  - platform-engineering
+tags:
+  - Coding Agents
+  - AGENTS.md
+  - Agent Skills
+  - Hooks
+featured: false
+draft: false
+language: en
+series:
+  slug: configuring-coding-agents
+  title: "Configuring Coding Agents – Fewer Tokens, Less Slop"
+  order: 6
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance and checked against the official documentation of the tools mentioned (as of December 2026)."
+  tools:
+    - "Claude"
+---
+
+*This article is also available in [German](/blog/ein-setup-fuer-alle-coding-agents).*
+
+In many teams, not everyone works with the same coding agent. One person uses Claude Code in the terminal, another Copilot in the IDE, a third is trying Antigravity, and Codex runs in CI. The obvious reaction is to create a separate configuration for each tool. The result is four files with almost the same rules that have drifted apart after three months.
+
+This last part of the series shows how to avoid that. The good news: the tools are now similar enough that one shared source covers most of the configuration.
+
+## What the tools read in common
+
+| Building block    | Claude Code          | Codex              | GitHub Copilot                          | Antigravity          |
+| ----------------- | -------------------- | ------------------ | --------------------------------------- | -------------------- |
+| Instructions      | `CLAUDE.md`          | `AGENTS.md`        | `AGENTS.md` or `copilot-instructions.md` | `AGENTS.md`, `GEMINI.md` |
+| Skills            | `.claude/skills`     | `.agents/skills`   | `.github/skills`, `.claude/skills`, `.agents/skills` | `.agents/skills` |
+| Area rules        | Nested files         | Nested `AGENTS.md` | `*.instructions.md` with `applyTo`      | Rules with `glob`    |
+| Hooks             | `settings.json`      | `hooks.json`       | `.github/hooks/*.json`                  | `hooks.json`         |
+
+As per each tool's documentation in December 2026.[^claude][^codex][^copilot][^antigravity]
+
+That makes two building blocks almost universal: **`AGENTS.md`** for instructions and **`.agents/skills`** for skills. Claude Code is the exception in both cases, but it can be connected.
+
+## 1. One AGENTS.md as the source
+
+The root `AGENTS.md` contains what applies to all agents: commands, structure, the few rules against observed mistakes. Codex, Copilot and Antigravity read it directly. For Claude Code, a one-line `CLAUDE.md` is enough:
+
+```markdown title="CLAUDE.md"
+@AGENTS.md
+```
+
+The import makes Claude Code see the same text without it being maintained twice. Tool-specific additions, such as compact instructions for Claude Code, can go below it.
+
+A `GEMINI.md` or `copilot-instructions.md` is then only needed when a tool really needs something of its own. Important: Antigravity combines all rules it finds. Maintaining `AGENTS.md` and `GEMINI.md` with the same content means paying for it twice.
+
+## 2. Skills in one place
+
+Skills go under `.agents/skills/`. Codex, Copilot and Antigravity find them there. For Claude Code there are two ways: provide the skills additionally under `.claude/skills/`, for example via a symbolic link, or distribute them as a plugin.
+
+One detail deserves attention: Copilot reads **both** `.claude/skills` and `.agents/skills`. If both point to the same skills, check whether Copilot lists them twice. Duplicate entries cost context and blur routing. When in doubt, it is cleaner to provide Claude Code skills via a plugin than via a second folder in the repository.
+
+## 3. Area rules: the one place that needs translation
+
+For path-specific rules, the mechanisms differ. Codex uses nested `AGENTS.md` files, Copilot `*.instructions.md` with `applyTo`, Antigravity rules with `trigger: glob`. There is no shared file here.
+
+A pragmatic approach: the rules are written once in a nested `AGENTS.md` in the relevant directory. Codex reads it directly. Claude Code reads nested `CLAUDE.md` files when it works in that directory; a one-line `CLAUDE.md` with `@AGENTS.md` next to it connects the rules. For Copilot and Antigravity, short files with `applyTo` or `glob` point to this source or are generated from it. A small script in CI that checks whether the derived files are up to date keeps them from drifting apart.
+
+## 4. Share hook logic, not configuration
+
+Hooks have their own configuration format in every tool, and the event names differ in detail too. The logic behind them, however, is usually identical: format, lint, run tests, block protected files.
+
+```text title="Shared hook logic"
+scripts/agent-hooks/
+├── format-changed-files.sh
+├── protect-files.py
+└── run-quality-gate.sh
+
+.claude/settings.json      → calls scripts/agent-hooks/*
+.codex/hooks.json          → calls scripts/agent-hooks/*
+.github/hooks/quality.json → calls scripts/agent-hooks/*
+.agents/hooks.json         → calls scripts/agent-hooks/*
+```
+
+The scripts are the source; the configuration files are only thin adapters. That way the same quality limit applies no matter which agent someone works with. And because Codex and Antigravity only run project hooks in trusted projects or after review, the scripts should stay short and readable.
+
+## 5. Check the configuration itself
+
+A shared configuration is code and should be treated as such. Three checks in CI are enough to start with:
+
+- **Size of the instructions:** a warning when the root `AGENTS.md` exceeds a set number of lines, for example 200 lines as in the recommendation for Claude Code.
+- **Valid skills:** validation of frontmatter and naming conventions, for example with the reference library of the Agent Skills specification.[^agentskills]
+- **Valid rules:** a check that every Antigravity rule has a valid `trigger`, because invalid rules are otherwise silently dropped.
+
+## What stays tool-specific
+
+Not everything can be unified, and that is fine. Model choice, reasoning effort, MCP permissions and personal preferences belong in personal or tool-specific configuration, not in the repository. The repository describes *how work is done in this project*. How much compute someone spends on it is up to each person.
+
+<KeyTakeaway>
+One AGENTS.md, one skills folder and shared hook scripts cover most of the configuration of all four coding agents. Tool-specific files should be thin adapters, not copies. Then a rule changes in exactly one place, and all agents follow it.
+</KeyTakeaway>
+
+[^claude]: Anthropic, "Manage costs effectively", Claude Code documentation. https://code.claude.com/docs/en/costs
+[^codex]: OpenAI, "Custom instructions with AGENTS.md", Codex documentation. https://learn.chatgpt.com/docs/agent-configuration/agents-md
+[^copilot]: GitHub, "Copilot customization cheat sheet". https://docs.github.com/en/copilot/reference/customization-cheat-sheet
+[^antigravity]: Google, "Customization discovery", Antigravity documentation. https://antigravity.google/docs/customization-discovery
+[^agentskills]: Agent Skills Specification. https://agentskills.io/specification
