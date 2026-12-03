@@ -1,0 +1,112 @@
+---
+title: "Hooks: Wenn der Harness handelt, ohne das Modell zu fragen"
+description: "Essay: Was Hooks sind, an welchen Stellen im Agent Lifecycle sie laufen und warum ein klassischer Script Hook keine LLM-Tokens verbraucht."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - devsecops
+  - platform-engineering
+tags:
+  - Hooks
+  - Agent Lifecycle
+  - Harness Engineering
+  - Claude Code
+  - Codex
+  - Tokens
+  - Essay
+featured: false
+draft: false
+language: de
+series:
+  slug: skills-hooks-harness-engineering
+  title: "Skills, Hooks und Harness Engineering"
+  order: 2
+ai:
+  assisted: true
+  disclosure: "Dieser Essay wurde mit KI-Unterstützung aus eigenen Notizen erstellt und gegen die aktuelle Dokumentation von Claude Code und Codex geprüft."
+  tools:
+    - "Claude"
+---
+
+Ein Skill ist ein Angebot. Das Modell liest eine Beschreibung, entscheidet, ob sie zur Aufgabe passt, und lädt dann die Anleitung. Ob es der Anleitung anschließend Schritt für Schritt folgt, liegt wiederum beim Modell.
+
+Hooks funktionieren grundlegend anders. Sie fragen das Modell nicht. Der Harness löst einen Hook automatisch aus, sobald ein bestimmtes Ereignis im Agent Lifecycle eintritt und die konfigurierten Bedingungen erfüllt sind. Das macht Hooks zum vielleicht wichtigsten Werkzeug, um Verlässlichkeit in ein System zu bringen, dessen Kern probabilistisch arbeitet.
+
+## Was ein Hook ist
+
+Technisch ist ein Hook meist unspektakulär: ein Shell-Skript, ein Python-Programm oder, abhängig vom Harness, ein Aufruf eines MCP-Tools. Claude Code kennt neben Command Hooks unter anderem HTTP-, MCP-Tool-, Prompt- und Agent-Hooks.[^claude-hooks] Entscheidend ist nicht die Technik, sondern der Zeitpunkt: Ein Hook läuft genau dann, wenn ein definiertes Ereignis eintritt.
+
+Damit eignen sich Hooks für alles, was zuverlässig passieren muss, statt nur passieren zu sollen. Sie können Benutzeranfragen prüfen, bevor sie das Modell erreichen. Sie können Tool-Parameter validieren und unerlaubte Dateiänderungen blockieren. Sie können nach jeder Codeänderung formatieren, vor dem Abschluss ein Quality Gate ausführen, Session-Daten persistieren, Telemetrie senden oder nach einer Kontextkomprimierung wichtige Informationen wiederherstellen.
+
+All das sind Aufgaben, die man einem Modell zwar beschreiben könnte, deren Ausführung man ihm aber nicht überlassen möchte. Hooks werden damit zu einem zentralen Instrument des **Harness Engineering**.
+
+## Die Momente im Leben eines Agenten
+
+Um zu verstehen, wo Hooks ansetzen, hilft ein Blick auf den Lebenszyklus einer agentischen Session. Er besteht aus Phasen, in denen der Harness arbeitet, und Phasen, in denen das Modell arbeitet. An den Übergängen sitzen die Hooks.
+
+```text title="Vereinfachter Agent Lifecycle"
+◆ SessionStart        Session initialisieren, Umgebungsinformationen bereitstellen
+◆ UserPromptSubmit    Benutzereingabe prüfen oder Kontext ergänzen
+  Context Assembly    Instructions, History, Memory und Skill-Metadaten
+  LLM Inference       Reasoning, Skill Selection und Tool Selection
+◆ PreToolUse          Tool-Aufruf prüfen, erlauben oder blockieren
+  Tool Execution      Datei lesen, Code ändern, API aufrufen
+◆ PostToolUse         Ergebnis validieren, formatieren oder protokollieren
+  LLM Inference       Ergebnisse auswerten und weitere Aktionen bestimmen
+◆ Stop                Abschluss prüfen, gegebenenfalls Weiterarbeit anfordern
+  Response            Ergebnis an den Benutzer
+◆ SessionEnd          Session abschließen und Ressourcen bereinigen
+
+◆ = Hook Event    ohne Markierung = Agent Runtime
+```
+
+Das Bild ist vereinfacht. In einer echten Session wiederholen sich Modellinferenz und Tool-Aufrufe oft Dutzende Male, und mit ihnen die Hooks dazwischen.
+
+Neben diesen Grundereignissen gibt es weitere, die für fortgeschrittene Szenarien wichtig sind. Hier zeigt sich auch, dass Harnesses zwar ähnliche Konzepte verfolgen, sich im Detail aber unterscheiden:
+
+| Hook                 | Funktion                                       | Claude Code | Codex |
+| -------------------- | ---------------------------------------------- | ----------- | ----- |
+| `PreCompact`         | Vor der Kontextkomprimierung                   | Ja          | Ja    |
+| `PostCompact`        | Nach der Kontextkomprimierung                  | Ja          | Ja    |
+| `SubagentStart`      | Start eines Subagents                          | Ja          | Ja    |
+| `SubagentStop`       | Abschluss eines Subagents                      | Ja          | Ja    |
+| `PermissionRequest`  | Berechtigungsentscheidung                      | Ja          | Ja    |
+| `PostToolUseFailure` | Behandlung eines fehlgeschlagenen Tool-Aufrufs | Ja          | Nein  |
+| `TaskCompleted`      | Abschluss einer Aufgabe                        | Ja          | Nein  |
+| `Interrupt`          | Unterbrechung einer Ausführung                 | Nein        | Ja    |
+
+Stand der Dokumentation im Dezember 2026.[^claude-hooks][^codex-hooks] Claude Code bietet darüber hinaus zahlreiche weitere Events, etwa rund um Konfigurationsänderungen, Worktrees oder Modellwechsel. Wer Hooks für mehrere Harnesses schreibt, sollte daher nicht annehmen, dass ein Event überall existiert.
+
+## Die Ökonomie der Hooks
+
+Eine der interessantesten Eigenschaften von Hooks betrifft ihre Kosten. **Ein klassischer Script Hook benötigt für seine eigentliche Ausführung keine LLM-Tokens.** Er läuft als normales Programm neben dem Modell, nicht in ihm.
+
+Tokens entstehen erst, wenn ein Hook mit dem Modell interagiert: wenn er zusätzlichen Kontext injiziert, eine Fehlermeldung an das Modell zurückgibt, selbst ein Modell zur Bewertung aufruft oder einen weiteren Durchlauf des Agent Loops auslöst.
+
+| Hook-Aktion                             | LLM-Token-Verbrauch                      |
+| --------------------------------------- | ---------------------------------------- |
+| Python-Skript ausführen                 | Nein                                     |
+| Git-Diff validieren                     | Nein                                     |
+| JSON-Schema überprüfen                  | Nein                                     |
+| PostgreSQL-Eintrag schreiben            | Nein                                     |
+| Security Scanner ausführen              | Nein                                     |
+| Metriken an OpenTelemetry senden        | Nein                                     |
+| Exit Code zurückgeben                   | Normalerweise keiner für den Code selbst |
+| Zusätzlichen Kontext injizieren         | Ja                                       |
+| Fehlermeldung an das Modell übermitteln | Ja                                       |
+| LLM-basierte Bewertung durchführen      | Ja                                       |
+| Einen weiteren Agent Loop auslösen      | Ja, indirekt                             |
+
+Daraus ergibt sich eine einfache, aber folgenreiche Designentscheidung. Man kann eine Prüfung auf zwei Arten realisieren. Entweder lässt man das Modell die Regeln lesen, den Code betrachten, die Regeln interpretieren und ein Urteil formulieren. Das kostet Input-, Output- und möglicherweise Reasoning-Tokens, und das Urteil bleibt eine Wahrscheinlichkeit. Oder man lässt einen Hook ein Validierungsskript ausführen, das mit einem Exit Code antwortet: erlaubt oder blockiert. Das kostet keine Modellinferenz und liefert jedes Mal dasselbe Ergebnis.
+
+Ob eine JSON-Datei syntaktisch korrekt ist, muss niemand ein Sprachmodell fragen. Ein Parser weiß es sicher und sofort. Je mehr solcher Prüfungen aus dem Modell in Hooks wandern, desto günstiger, schneller und verlässlicher wird das Gesamtsystem.
+
+<KeyTakeaway>
+Hooks verlagern Arbeit aus dem probabilistischen Teil des Systems in den deterministischen. Was eindeutig prüfbar ist, gehört in einen Hook, nicht in eine Anweisung an das Modell.
+</KeyTakeaway>
+
+Der nächste Essay zeigt, wie Skills und Hooks zusammenwirken und wie das konkret in Claude Code und Codex aussieht.
+
+[^claude-hooks]: Anthropic, „Hooks reference“, Claude-Code-Dokumentation. https://code.claude.com/docs/en/hooks
+[^codex-hooks]: OpenAI, „Hooks“, Codex-Dokumentation. https://learn.chatgpt.com/docs/hooks
