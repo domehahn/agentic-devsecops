@@ -1,0 +1,113 @@
+---
+title: "Cached Tokens und Token-Effizienz in Agent Loops"
+description: "Prefill, Decode und Prompt Caching: wie cachefreundliche Prompts die Kosten eines Agent Runs senken und was wirklich zählt."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+  - platform-engineering
+tags:
+  - Prompt Caching
+  - Tokens
+  - Kosten
+  - Context Engineering
+featured: false
+draft: false
+language: de
+series:
+  slug: agentic-ai-architektur
+  title: "Agentic AI – Von generativer Intelligenz zu autonomen Softwaresystemen"
+  order: 8
+ai:
+  assisted: true
+  disclosure: "Dieser Beitrag ist Teil einer Serie, die aus einem eigenen Essay mit KI-Unterstützung in einzelne Artikel aufgeteilt und formatiert wurde."
+  tools:
+    - "Claude"
+---
+
+<Note>
+Diese Serie ist eine technische Synthese der Artikelreihe *0s & 1s – All About Software* (2026), ergänzt um Cached Tokens, Enterprise-Architektur und DevSecOps-Aspekte.
+</Note>
+
+Agentische Systeme unterscheiden sich von klassischen Chat-Anwendungen insbesondere hinsichtlich der Häufigkeit wiederholter Modellaufrufe.
+
+Bei jeder Iteration können System Instructions, Skill-Beschreibungen, bisherige Gesprächsverläufe, Tool-Schemas und bereits bekannte Projektdaten erneut an das Modell übergeben werden.
+
+Dadurch wächst der kumulierte Token-Verbrauch erheblich.
+
+Prompt Caching ermöglicht die Wiederverwendung bereits berechneter Teile des Modellinputs. Bei Transformer-Modellen basiert dies typischerweise auf der Wiederverwendung von Key-Value-Repräsentationen aus vorherigen Berechnungen.
+
+## Prefill und Decode
+
+Die Inferenz eines autoregressiven Modells lässt sich vereinfacht in zwei Phasen unterteilen.
+
+Während der Prefill-Phase verarbeitet das Modell den Input-Kontext. In der Decode-Phase werden anschließend neue Tokens erzeugt.
+
+Prompt Caching reduziert vor allem wiederholte Berechnungen in der Prefill-Phase. Dadurch können Inferenzkosten und die Time to First Token sinken.
+
+Cached Tokens reduzieren jedoch nicht automatisch die Größe des logischen Context Windows. Sie sind weiterhin Bestandteil des Modellkontextes.
+
+Ebenso darf Prompt Caching nicht mit Semantic Caching verwechselt werden. Während Prompt Caching vorberechnete interne Modellrepräsentationen wiederverwendet, können Semantic Caches bereits erzeugte Antworten auf ähnliche Anfragen erneut bereitstellen.
+
+## Cache-aware Context Engineering
+
+Viele Prompt-Caching-Implementierungen basieren auf der Übereinstimmung eines bereits verarbeiteten Prompt-Präfixes.
+
+Eine günstige Prompt-Struktur besteht deshalb aus stabilen Informationen am Anfang und dynamischen Informationen am Ende.
+
+### Cache-aware Prompt Assembly
+
+```text title="Stabiler Prefix, dynamisches Ende"
+Iteration 1:  [ Policies | Tools | History ] + New Input 1
+Iteration 2:  [ Policies | Tools | History ] + New Input 2
+Iteration 3:  [ Policies | Tools | History ] + New Input 3
+              └──── wiederverwendeter Prefix ──┘   └─ neu verarbeitet ─┘
+```
+
+Dynamische Zeitstempel am Anfang eines Prompts, häufig veränderte Tool-Reihenfolgen oder nachträglich modifizierte Gesprächsverläufe können die Wiederverwendung beeinträchtigen.
+
+Eine cachefreundliche Architektur setzt deshalb auf deterministische Prompt Assembly, stabile Instruktionen, inkrementelle History und kontrollierte Context Compaction.
+
+## Wirtschaftliche Auswirkungen
+
+Die Kosten eines Agent Runs setzen sich unter anderem aus den Kosten uncached Input-Tokens, cached Input-Tokens, Output-Tokens und gegebenenfalls zusätzlichen Cache-Write- und Tool-Kosten zusammen.
+
+```text title="Kosten eines Agent Runs"
+C_run = T_uncached · P_input
+      + T_cached   · P_cached
+      + T_output   · P_output
+      + C_cache-write + C_tools
+```
+
+### Beispielrechnung: Token-Kosten eines Agent Runs
+
+Illustrative Preise: 2 $ Input, 0,20 $ Cached Input und 12 $ Output pro Million Tokens. Keine konkrete Provider-Preisliste.
+
+| Annahme | Wert |
+| --- | --- |
+| Gesamter Input | 1.000.000 Tokens |
+| Cache Hit Ratio | 80 % |
+| Output-Tokens | 100.000 |
+
+| Ergebnis | Kosten |
+| --- | --- |
+| Ohne Caching | 3,20 $ |
+| Mit Caching | 1,76 $ |
+| **Ersparnis** | **1,44 $ (45,0 %)** |
+
+```text title="Rechenweg"
+Ohne Caching: 1.000.000 × 2 $/M                          + 100.000 × 12 $/M = 2,00 $ + 1,20 $ = 3,20 $
+Mit Caching:    200.000 × 2 $/M + 800.000 × 0,20 $/M     + 100.000 × 12 $/M = 0,40 $ + 0,16 $ + 1,20 $ = 1,76 $
+```
+
+Die entscheidende Metrik ist jedoch nicht die maximale Cache Hit Ratio, sondern der Ressourcenverbrauch pro erfolgreich abgeschlossener Aufgabe.
+
+Ein Agent, der unnötigerweise sehr große Kontexte verarbeitet, kann trotz einer hohen Cache Hit Ratio weniger effizient sein als ein Agent mit kleinerem Kontext und geringerer Cache-Wiederverwendung.
+
+Prompt Caching muss daher gemeinsam mit Progressive Skill Loading, Context Engineering, Model Routing und Agent Loop Optimization betrachtet werden.
+
+
+## Quellen und weiterführende Links
+
+- [OpenAI Prompt Caching Documentation](https://developers.openai.com/api/docs/guides/prompt-caching)

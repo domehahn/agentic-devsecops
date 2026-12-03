@@ -1,0 +1,83 @@
+---
+title: "Agentic Computer Use: Vision, Text und Hybrid"
+description: "Wie Agenten grafische Oberflächen bedienen, welche Ansätze es gibt und warum eine stabile API oft trotzdem die bessere Wahl ist."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+tags:
+  - Computer Use
+  - Multimodal
+  - Accessibility Tree
+  - Automatisierung
+featured: false
+draft: false
+language: de
+series:
+  slug: agentic-ai-architektur
+  title: "Agentic AI – Von generativer Intelligenz zu autonomen Softwaresystemen"
+  order: 11
+ai:
+  assisted: true
+  disclosure: "Dieser Beitrag ist Teil einer Serie, die aus einem eigenen Essay mit KI-Unterstützung in einzelne Artikel aufgeteilt und formatiert wurde."
+  tools:
+    - "Claude"
+---
+
+<Note>
+Diese Serie ist eine technische Synthese der Artikelreihe *0s & 1s – All About Software* (2026), ergänzt um Cached Tokens, Enterprise-Architektur und DevSecOps-Aspekte.
+</Note>
+
+Eine weitere Erweiterung agentischer Systeme besteht in der Interaktion mit grafischen Benutzeroberflächen.
+
+Anstatt ausschließlich über APIs oder strukturierte Tool-Aufrufe zu operieren, kann ein Agent Anwendungen ähnlich einem menschlichen Benutzer bedienen.
+
+Dies ermöglicht die Automatisierung von Systemen, die keine geeignete API zur Verfügung stellen.
+
+Grundsätzlich lassen sich drei technische Ansätze unterscheiden.
+
+| Ansatz | Grundlage |
+| --- | --- |
+| **Vision-only** | Screenshots und Koordinaten |
+| **Text-only** | DOM oder Accessibility Tree |
+| **Hybrid** | Visuelle und strukturierte Erkennung |
+
+## Vision-based Computer Use
+
+Beim visuellen Ansatz erstellt der Agent einen Screenshot der aktuellen Benutzeroberfläche und übermittelt diesen an ein multimodales Modell.
+
+Das Modell analysiert die Oberfläche und erzeugt eine Beschreibung der nächsten Aktion, beispielsweise einen Mausklick auf bestimmte Bildschirmkoordinaten.
+
+Nach der Ausführung wird der aktualisierte Zustand erneut erfasst.
+
+Der Vorteil besteht in der weitgehenden Unabhängigkeit von der internen Implementierung einer Anwendung.
+
+Nachteilig sind potenziell hohe multimodale Inferenzkosten, empfindliche Koordinatenerkennung und die Abhängigkeit von der visuellen Darstellung.
+
+## Text-based Computer Use
+
+Der textbasierte Ansatz verwendet strukturierte Informationen über die Benutzeroberfläche, beispielsweise den DOM eines Browsers oder den Accessibility Tree eines Betriebssystems.
+
+Das Modell erhält Informationen über Elemente, Rollen, Namen und mögliche Aktionen.
+
+Dadurch kann es gezielt bestimmte Elemente adressieren, ohne zwingend Bildschirmkoordinaten berechnen zu müssen.
+
+Die Effizienz hängt von der Qualität und Vollständigkeit der verfügbaren strukturierten Informationen ab.
+
+## Hybrid Computer Use
+
+Hybride Ansätze kombinieren Screenshots mit strukturierten Informationen oder visuellen Markierungen.
+
+Ein System kann beispielsweise interaktive Elemente erkennen und ihnen eindeutige Identifikatoren zuweisen. Das Modell entscheidet anschließend anhand dieser Identifikatoren, welches Element bedient werden soll.
+
+Für die Erkennung können unterschiedliche Computer-Vision-Techniken verwendet werden, darunter Object Detection und Segmentation. Diese Verfahren sind nicht grundsätzlich auf Vision Transformer beschränkt.
+
+Welcher Ansatz die beste Erfolgsquote, Latenz und Wirtschaftlichkeit erreicht, muss anhand konkreter Aufgaben evaluiert werden.
+
+Computer Use erweitert die Einsatzmöglichkeiten agentischer Systeme, sollte jedoch nicht automatisch strukturierte APIs ersetzen. Wo eine stabile, autorisierte API verfügbar ist, ist diese häufig einfacher zu validieren und zuverlässiger zu automatisieren.
+
+
+## Quellen und weiterführende Links
+
+- 0s & 1s – All About Software, Teil 8: Agentic Computer Use

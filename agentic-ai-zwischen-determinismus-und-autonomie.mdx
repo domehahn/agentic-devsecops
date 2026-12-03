@@ -1,0 +1,118 @@
+---
+title: "Agentic AI zwischen Determinismus und Autonomie: Fazit und Ausblick"
+description: "Warum die tragfähige Architektur weder maximale Autonomie noch maximalen Determinismus ist, sondern deren gezielte Kombination."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - agentic-engineering
+  - software-architecture
+tags:
+  - Determinismus
+  - Autonomie
+  - Agent Engineering
+  - Harness Engineering
+featured: false
+draft: false
+language: de
+series:
+  slug: agentic-ai-architektur
+  title: "Agentic AI – Von generativer Intelligenz zu autonomen Softwaresystemen"
+  order: 15
+ai:
+  assisted: true
+  disclosure: "Dieser Beitrag ist Teil einer Serie, die aus einem eigenen Essay mit KI-Unterstützung in einzelne Artikel aufgeteilt und formatiert wurde."
+  tools:
+    - "Claude"
+---
+
+<Note>
+Diese Serie ist eine technische Synthese der Artikelreihe *0s & 1s – All About Software* (2026), ergänzt um Cached Tokens, Enterprise-Architektur und DevSecOps-Aspekte.
+</Note>
+
+## Agentic AI zwischen Determinismus und Autonomie
+
+Die zentrale Herausforderung von Agentic AI besteht in der Verbindung zweier grundsätzlich unterschiedlicher Eigenschaften.
+
+Traditionelle Software basiert überwiegend auf explizit definierten Regeln, reproduzierbaren Algorithmen und technisch überprüfbaren Zuständen. Large Language Models hingegen erzeugen probabilistische Entscheidungen und sind besonders leistungsfähig bei offenen, mehrdeutigen oder schlecht formalisierten Problemstellungen.
+
+Der Versuch, sämtliche Bestandteile eines Softwaresystems durch agentische Entscheidungsmechanismen zu ersetzen, würde unnötig Nichtdeterminismus in Bereiche einführen, in denen klassische Software bereits zuverlässig arbeitet.
+
+Umgekehrt würde eine vollständig starre Prozessgestaltung die Stärken agentischer Systeme bei der Bearbeitung unbekannter Problemstellungen einschränken.
+
+### Das Zusammenspiel von Intelligenz und Kontrolle
+
+| Probabilistische Ebene | Deterministische Ebene |
+| --- | --- |
+| Planung | Autorisierung |
+| Interpretation | Policy Enforcement |
+| Problemlösung | Validierung |
+| Generierung | State Management |
+| Adaptive Entscheidungen | Ressourcenlimits |
+
+**Kontrollierte agentische Ausführung** entsteht aus beiden Ebenen: adaptive Problemlösung innerhalb technisch durchgesetzter Grenzen.
+
+Die langfristig tragfähige Architektur liegt daher nicht in maximaler Autonomie oder maximalem Determinismus, sondern in ihrer gezielten Kombination.
+
+Autonomie sollte dort eingesetzt werden, wo der Lösungsweg nicht vollständig bekannt ist. Determinismus sollte dort eingesetzt werden, wo Korrektheit, Sicherheit, Berechtigungen und reproduzierbare Ausführung notwendig sind.
+
+## Fazit und Ausblick
+
+Agentic AI stellt einen fundamentalen Wandel in der Entwicklung intelligenter Softwaresysteme dar.
+
+Der Schwerpunkt verschiebt sich von der isolierten Nutzung generativer Modelle hin zur Gestaltung vollständiger Ausführungsumgebungen, innerhalb derer Modelle eigenständig planen, Wissen abrufen, Werkzeuge nutzen und komplexe Aufgaben bearbeiten können.
+
+Kommunikationsprotokolle wie MCP, A2A und ACP ermöglichen unterschiedliche Formen der Interoperabilität. Agent Harnesses schaffen die notwendige Infrastruktur für Orchestrierung, Context Management, Memory und Tool Execution. Agent Skills ermöglichen die modulare Bereitstellung wiederverwendbarer fachlicher Fähigkeiten. Prompt Caching und Progressive Disclosure unterstützen eine effizientere Nutzung begrenzter Inferenzressourcen.
+
+Gleichzeitig entstehen neue Herausforderungen hinsichtlich Skalierung, Observability, Informationssicherheit und Governance.
+
+Insbesondere für Enterprise-Anwendungen reicht es nicht aus, leistungsfähige Modelle mit möglichst vielen Werkzeugen auszustatten. Entscheidend ist die Qualität der umgebenden Architektur.
+
+Ein leistungsfähiges Modell innerhalb eines schlecht konzipierten Harnesses kann ineffizient, unzuverlässig und sicherheitskritisch operieren. Umgekehrt kann ein geeigneter Harness durch gezielte Kontextbereitstellung, kontrollierte Werkzeuge und unabhängige Validierungsmechanismen die Zuverlässigkeit und Wirtschaftlichkeit eines Modells verbessern.
+
+Die Qualität eines agentischen Systems bemisst sich daher nicht primär an der Anzahl seiner Agenten, der Größe seiner Context Windows oder dem Grad seiner Autonomie.
+
+Sie bemisst sich an der Fähigkeit, komplexe Aufgaben zuverlässig, wirtschaftlich, nachvollziehbar und sicher innerhalb definierter organisatorischer und technischer Grenzen zu erfüllen.
+
+Die entscheidende Erkenntnis lautet:
+
+**Ein AI Agent ist nicht allein aufgrund seines LLMs intelligent, zuverlässig oder sicher. Erst das Zusammenspiel aus Modell, Harness, Kontext, Werkzeugen, Orchestrierung und technisch durchgesetzten Kontrollmechanismen macht aus einem generativen Modell ein produktionsfähiges agentisches System.**
+
+Die Zukunft von Agentic AI liegt damit nicht ausschließlich im Model Engineering, sondern zunehmend im Agent Engineering, Context Engineering, Harness Engineering und der Integration dieser Disziplinen in etablierte Software- und Security-Engineering-Prozesse.
+
+## Literatur und weiterführende Quellen der Serie
+
+### Primärgrundlage
+
+Die Serie basiert auf der bereitgestellten Artikelreihe von *0s & 1s – All About Software*, veröffentlicht im Jahr 2026, sowie dem zuvor behandelten Thema Cached Tokens.
+
+| Nr. | Artikel                                                                                                                                                                    |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | AI Agents: What are AI Agents?                                                                                                                                             |
+| 2   | [Agentic Communication Protocols](https://medium.com/@0s.and.1s/agentic-ai-part-ii-agent-communication-protocols-71fdbb84186e)                      |
+| 3   | [Pre-planned (AOT) Vs. Dynamic (JIT) Workflows](https://medium.com/codetodeploy/ai-agents-03-pre-planned-aot-vs-dynamic-jit-workflows-7dfca1c01f62) |
+| 4   | [The Double Trouble of Scaling AI Agents](https://medium.com/genaitrail/ai-agents-04-the-double-trouble-of-scaling-ai-agents-36a419cb79a7)          |
+| 5   | [The Double Trouble of Monitoring AI Agents](https://medium.com/genaitrail/ai-agents-05-the-double-trouble-of-monitoring-ai-agents-165c39d54d36)    |
+| 6   | [Agent Skills](https://medium.com/@0s.and.1s/ai-agents-06-agent-skills-66201fd6b3e3)                                                                |
+| 7   | Agentic Harness (Frameworks)                                                                                                                                               |
+| 8   | Agentic Computer Use                                                                                                                                                       |
+| 9   | Context, State, Knowledge & Memory of an Agentic Harness                                                                                                                   |
+| 10  | Generative & Agentic AI Security Best Practices                                                                                                                            |
+
+### Technische Referenzen zur weiteren Vertiefung
+
+| Themenbereich           | Referenz                                                                                                                   |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Model Context Protocol  | [modelcontextprotocol.io](https://modelcontextprotocol.io/)                                         |
+| Agent-to-Agent Protocol | [a2a-protocol.org](https://a2a-protocol.org/)                                                       |
+| Agent Client Protocol   | [agentclientprotocol.com](https://agentclientprotocol.com/)                                         |
+| Agent Skills            | [agentskills.io](https://agentskills.io/)                                                           |
+| Prompt Caching          | [OpenAI Prompt Caching Documentation](https://developers.openai.com/api/docs/guides/prompt-caching) |
+| Observability           | [OpenTelemetry](https://opentelemetry.io/)                                                          |
+| Generative AI Security  | [OWASP GenAI Security Project](https://genai.owasp.org/)                                            |
+| AI Risk Management      | [NIST AI Risk Management Framework](https://www.nist.gov/itl/ai-risk-management-framework)          |
+| Software Supply Chain   | [SLSA Framework](https://slsa.dev/)                                                                 |
+| Agent Orchestration     | [LangGraph](https://github.com/langchain-ai/langgraph)                                              |
+| Multi-Agent Systems     | [CrewAI](https://github.com/crewAIInc/crewAI)                                                       |
+| Agent Evaluation        | [MLflow](https://mlflow.org/)                                                                       |
+
+**Methodische Einordnung:** Diese Serie ist eine technische Synthese der bereitgestellten Materialien, ergänzt um Cached Tokens, Enterprise-Architektur und DevSecOps-Aspekte. Übermäßig pauschale Aussagen der Originalartikel wurden entsprechend gekennzeichnet oder technisch differenziert. Es handelt sich nicht um eine systematische wissenschaftliche Literaturübersicht oder eine unabhängig validierte empirische Untersuchung. Insbesondere versionsabhängige Framework-Eigenschaften, aktuelle Protokollspezifikationen und quantitative Erfolgsversprechen wurden nicht erneut extern verifiziert.

@@ -1,0 +1,89 @@
+---
+title: "Eine Enterprise-Referenzarchitektur für Agentic AI"
+description: "Schichten, Querschnittsthemen und 15 Architekturprinzipien, die probabilistische Entscheidungen von harten Kontrollen trennen."
+date: "2026-12-03"
+author: "dome"
+topics:
+  - software-architecture
+  - agentic-engineering
+  - platform-engineering
+tags:
+  - Referenzarchitektur
+  - Enterprise
+  - Architekturprinzipien
+  - Policy Enforcement
+featured: false
+draft: false
+language: de
+series:
+  slug: agentic-ai-architektur
+  title: "Agentic AI – Von generativer Intelligenz zu autonomen Softwaresystemen"
+  order: 13
+ai:
+  assisted: true
+  disclosure: "Dieser Beitrag ist Teil einer Serie, die aus einem eigenen Essay mit KI-Unterstützung in einzelne Artikel aufgeteilt und formatiert wurde."
+  tools:
+    - "Claude"
+---
+
+<Note>
+Diese Serie ist eine technische Synthese der Artikelreihe *0s & 1s – All About Software* (2026), ergänzt um Cached Tokens, Enterprise-Architektur und DevSecOps-Aspekte.
+</Note>
+
+Aus den zuvor beschriebenen Komponenten lässt sich eine übergreifende Referenzarchitektur ableiten.
+
+<Architecture>
+Enterprise Agentic AI Reference Architecture: Das LLM plant und schlägt vor, der Harness führt aus, die Policy-Schicht entscheidet unabhängig über die Zulässigkeit.
+</Architecture>
+
+```text title="Enterprise Agentic AI Reference Architecture"
+┌─ Experience Layer ── IDE · Chat · Web Application · API Client
+├─ API & Identity Gateway ── Authentication · Tenant Isolation · Rate Limiting
+├─ Agent Orchestration Layer
+│    Workflow Engine · Dynamic Planner · Agent Registry
+│    Durable Execution · Budget Controller · Human-in-the-Loop
+├─ Context Engine
+│    Context Assembly · Progressive Skills · Knowledge / RAG
+│    Memory · Prompt Caching
+├─ Model Gateway
+│    Model Routing · Provider Adapter · Structured Output
+│    Inference · Token Accounting
+├─ Policy Enforcement Layer
+│    Authorization · Tool Allowlisting · Secret Isolation
+│    Egress Control · Sandboxing · Action Validation
+├─ Execution & Integration Layer ── MCP · A2A · API · Computer Use
+└─ Enterprise Systems ── Repositories · Databases · Cloud · Business Applications
+
+Cross-cutting Concerns (über alle Schichten):
+  Observability & Tracing · Security & Governance · State & Checkpointing
+  Evaluation & Assurance · Cost & Token Monitoring · Supply Chain Security
+```
+
+Die Architektur trennt probabilistische Entscheidungen von deterministisch durchgesetzten Kontrollmechanismen.
+
+Das LLM kann planen, analysieren und geeignete Aktionen vorschlagen. Der Agent Harness übernimmt Ausführung, Zustandsverwaltung und Koordination. Die Security Layer entscheidet unabhängig davon über die Zulässigkeit einer Aktion.
+
+Diese Trennung ist insbesondere für produktive Anwendungen relevant. Ein Fehler in einer Modellentscheidung darf nicht zwangsläufig zu einer Verletzung organisatorischer oder technischer Sicherheitsanforderungen führen.
+## Architekturprinzipien produktiver Agentic-AI-Systeme
+
+Aus der Betrachtung der verschiedenen Komponenten ergeben sich grundlegende Engineering-Prinzipien.
+
+| Prinzip                         | Architektonische Konsequenz                                              |
+| ------------------------------- | ------------------------------------------------------------------------ |
+| Bounded Autonomy                | Agenten erhalten klar definierte Handlungsgrenzen.                       |
+| Least Privilege                 | Werkzeuge verfügen ausschließlich über notwendige Berechtigungen.        |
+| Deterministic Enforcement       | Sicherheitsregeln werden außerhalb des LLMs durchgesetzt.                |
+| Progressive Disclosure          | Kontext und Skills werden bedarfsgerecht geladen.                        |
+| Cache-aware Context Engineering | Wiederverwendbare Prompt-Präfixe bleiben möglichst stabil.               |
+| Durable Execution               | Workflows können kontrolliert unterbrochen und fortgesetzt werden.       |
+| Explicit State Management       | Ausführungszustände werden unabhängig vom Modell verwaltet.              |
+| Evidence-based Validation       | Ergebnisse werden anhand überprüfbarer Nachweise bewertet.               |
+| Cost-aware Orchestration        | Token-, Tool- und Iterationsbudgets begrenzen den Ressourcenverbrauch.   |
+| Defense in Depth                | Mehrere unabhängige Schutzmechanismen reduzieren Risiken.                |
+| Observability by Design         | Ausführungen sind nachvollziehbar und messbar.                           |
+| Provenance Management           | Herkunft und Integrität von Wissen und Artefakten werden berücksichtigt. |
+| Separation of Concerns          | Modelle, Tools, Policies und Orchestrierung bleiben funktional getrennt. |
+| Model Portability               | Anbieterabhängigkeiten werden kontrolliert und abstrahiert.              |
+| Human Accountability            | Kritische Entscheidungen bleiben organisatorisch zuordenbar.             |
+
+Diese Prinzipien dienen nicht dazu, sämtliche Agenten möglichst komplex zu gestalten. Im Gegenteil: Eine produktive Architektur sollte nur diejenigen agentischen Fähigkeiten integrieren, die einen nachweisbaren funktionalen Mehrwert erzeugen.
