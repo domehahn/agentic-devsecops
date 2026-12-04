@@ -81,14 +81,34 @@ Here, vertical decomposition means delegating to subordinate specialised agents.
 
 ### Vertical and horizontal agent topologies
 
-```text
-Vertical delegation                  Horizontal decomposition
-
-      Lead Agent                     Agent A ──► Agent B ──► Agent C
-      ├── Subagent 1                 (process stages or peer agents)
-      └── Subagent 2
-          └── Subagent 2a
-```
+<Figure caption="Two topologies for multi-agent systems; both need checkpoints that catch faulty results early.">
+  <svg viewBox="0 0 880 250" role="img" aria-label="Vertical delegation to subagents compared with horizontal decomposition across peer agents" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-scale" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <text x="210" y="22.0" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="0.8">Vertical delegation</text>
+    <rect x="140" y="36" width="140" height="44" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="210.0" y="62.5" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Lead agent</text>
+    <rect x="40" y="120" width="140" height="44" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="110.0" y="146.6" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Subagent 1</text>
+    <rect x="240" y="120" width="140" height="44" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="310.0" y="146.6" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Subagent 2</text>
+    <rect x="240" y="196" width="140" height="44" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="310.0" y="222.6" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Subagent 2a</text>
+    <line x1="190" y1="80" x2="110" y2="118" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-scale)" />
+    <line x1="230" y1="80" x2="310" y2="118" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-scale)" />
+    <line x1="310" y1="164" x2="310" y2="194" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-scale)" />
+    <line x1="440" y1="20" x2="440" y2="240" stroke="currentColor" strokeOpacity="0.2" />
+    <text x="670" y="22.0" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="0.8">Horizontal decomposition</text>
+    <rect x="480" y="110" width="110" height="48" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="535.0" y="138.6" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Agent A</text>
+    <rect x="615" y="110" width="110" height="48" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="670.0" y="138.6" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Agent B</text>
+    <rect x="750" y="110" width="110" height="48" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="805.0" y="138.6" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Agent C</text>
+    <line x1="590" y1="134" x2="613" y2="134" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-scale)" />
+    <line x1="725" y1="134" x2="748" y2="134" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-scale)" />
+    <text x="670" y="190.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.7">process stages or peer agents</text>
+  </svg>
+</Figure>
 
 Vertical delegation is particularly suited to closely related subproblems. Horizontal decomposition can make sense when responsibilities are to be separated from each other or reused.
 

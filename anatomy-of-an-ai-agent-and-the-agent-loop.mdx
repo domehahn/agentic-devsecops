@@ -39,7 +39,7 @@ An agent's identity describes its functional role within a system. It typically 
 
 Such a definition can, for example, be declarative:
 
-```
+```yaml title="agent.yaml"
 agent:
   name: security-reviewer
 
@@ -91,7 +91,81 @@ A coding agent might, for example, run a test after implementing a function, det
 
 This iterative feedback is the foundation of agentic problem solving. At the same time, it introduces new risks: an agent can get stuck in loops, repeat the same actions, build up unnecessarily large contexts or keep working with faulty intermediate results.
 
+<Figure caption="The model proposes an action; the runtime decides whether and how it is executed, and when the loop ends.">
+  <svg viewBox="0 0 880 305" role="img" aria-label="The agent loop: the model proposes the next action, the runtime validates and executes it, and stop conditions end the loop" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-loop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="20" y="110" width="130" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="85.0" y="142.9" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Goal</text>
+    <rect x="200" y="40" width="170" height="56" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="285.0" y="63.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">LLM proposes</text>
+    <text x="285.0" y="80.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">next action</text>
+    <rect x="430" y="40" width="190" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="525.0" y="63.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Runtime validates</text>
+    <text x="525.0" y="80.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">permissions · schema</text>
+    <rect x="680" y="40" width="180" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="770.0" y="63.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Tool executes</text>
+    <text x="770.0" y="80.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">files, tests, APIs</text>
+    <rect x="680" y="180" width="180" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="770.0" y="203.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Evaluate result</text>
+    <text x="770.0" y="220.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">goal reached?</text>
+    <rect x="430" y="180" width="190" height="56" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="525.0" y="203.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Stop</text>
+    <text x="525.0" y="220.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">done · limit · approval</text>
+    <line x1="770" y1="96" x2="770" y2="178" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-loop)" />
+    <line x1="680" y1="208" x2="622" y2="208" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-loop)" />
+    <text x="651.0" y="200.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">done</text>
+    <line x1="150" y1="128" x2="198" y2="80" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-loop)" />
+    <line x1="370" y1="68" x2="428" y2="68" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-loop)" />
+    <line x1="620" y1="68" x2="678" y2="68" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-loop)" />
+    <path d="M 770 236 L 770 262 L 285 262 L 285 98" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-loop)" />
+    <text x="527" y="256.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">not yet: next iteration</text>
+    <text x="20" y="292.0" textAnchor="start" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">Stop conditions: iteration limit, token budget, timeout, verifiable success criteria, required approval.</text>
+  </svg>
+</Figure>
+
 Production agent loops therefore need explicit stop conditions, iteration limits, token budgets, timeout mechanisms and verifiable success criteria.
+
+A minimal loop shows where these limits live. They are ordinary code in the harness, not instructions to the model:
+
+```python title="agent_loop.py"
+MAX_ITERATIONS = 20
+TOKEN_BUDGET = 200_000
+TIMEOUT_SECONDS = 600
+
+
+def run(goal, llm, runtime, clock):
+    history = [goal]
+    tokens_used = 0
+    started = clock.now()
+
+    for iteration in range(MAX_ITERATIONS):
+        if clock.now() - started > TIMEOUT_SECONDS:
+            return Stopped("timeout", history)
+
+        step = llm.next_action(history)          # the model proposes
+        tokens_used += step.tokens
+        if tokens_used > TOKEN_BUDGET:
+            return Stopped("token budget exhausted", history)
+
+        if step.is_final:
+            if runtime.verify(goal, step.result):  # checked, not just claimed
+                return Done(step.result, history)
+            history.append(Feedback("verification failed"))
+            continue
+
+        decision = runtime.authorize(step.action)  # the runtime decides
+        if decision.needs_approval:
+            return Stopped("waiting for human approval", history)
+        if not decision.allowed:
+            history.append(Feedback(f"action rejected: {decision.reason}"))
+            continue
+
+        history.append(runtime.execute(step.action))
+
+    return Stopped("iteration limit reached", history)
+```
+
+Every exit path is explicit, and success requires a verification that does not depend on the model's own judgement.
 
 
 ## Sources and further reading

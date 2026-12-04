@@ -57,6 +57,33 @@ Passing tests, verified security controls, reproducible builds, policy decisions
 
 The agent keeps its freedom in how it finds a solution, while the result is accepted on objective criteria.
 
+<Figure caption="A hybrid development process: autonomy in finding the solution, determinism in accepting it.">
+  <svg viewBox="0 0 880 240" role="img" aria-label="Evidence-driven acceptance: the agent prepares a change freely, deterministic gates produce evidence, and a person approves" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-edd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="20" y="40" width="160" height="64" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="100.0" y="67.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Specification</text>
+    <text x="100.0" y="84.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">goal and constraints</text>
+    <rect x="220" y="40" width="170" height="64" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="305.0" y="67.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Agent</text>
+    <text x="305.0" y="84.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">prepares the change</text>
+    <rect x="430" y="20" width="200" height="104" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="530.0" y="76.9" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0"></text>
+    <text x="530" y="42.0" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Deterministic gates</text>
+    <text x="530" y="66.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">tests and build</text>
+    <text x="530" y="86.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">security scans</text>
+    <text x="530" y="106.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">policy checks</text>
+    <rect x="670" y="40" width="190" height="64" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="765.0" y="67.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Approval</text>
+    <text x="765.0" y="84.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">person decides on evidence</text>
+    <line x1="180" y1="72" x2="218" y2="72" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-edd)" />
+    <line x1="390" y1="72" x2="428" y2="72" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-edd)" />
+    <line x1="630" y1="72" x2="668" y2="72" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-edd)" />
+    <path d="M 530 124 L 530 170 L 305 170 L 305 106" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" strokeDasharray="5 4" markerEnd="url(#arrow-edd)" />
+    <text x="418" y="188.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">failed gate: back to the agent</text>
+    <text x="440" y="226.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">The agent is free in how it solves the task; acceptance depends only on verifiable evidence.</text>
+  </svg>
+</Figure>
+
 ## Agentic DevSecOps
 
 For DevSecOps, this means agents themselves must be treated as part of the software supply chain and the execution environment.

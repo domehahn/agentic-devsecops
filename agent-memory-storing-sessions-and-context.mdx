@@ -40,28 +40,45 @@ This article goes deeper into the previous part of the series, [Context, State, 
 
 Broadly, five storage layers can be distinguished. With every request, the harness combines them into an active context for the model.
 
-```text title="Storage layers of an AI agent"
-User / Client
-  Session ID · Conversation ID · User ID
-        │
-        ▼
-Agent Harness / Context Engine
-  ├─ Working Memory     Active execution context                    RAM
-  ├─ Session Memory     Conversation history and tool results       PostgreSQL / Redis
-  ├─ Workflow State     Checkpoints and execution state             PostgreSQL / SQLite
-  ├─ Long-term Memory   Persistent insights and experiences         Vector DB / SQL
-  └─ Knowledge Storage  Documents and organisational knowledge      Object Store / Search Index
-        │
-        ▼
-Context Assembly – selects and combines relevant information
-        │
-        ▼
-LLM Inference
-  Context Window (current input) · KV cache (inference memory)
-        │
-        ▼
-Response / Tool Call ──► stored again in the session store
-```
+<Figure caption="Each layer has a different lifetime and store; only context assembly decides what reaches the model.">
+  <svg viewBox="0 0 880 370" role="img" aria-label="Storage layers of an AI agent, from working memory to knowledge storage, combined by context assembly before inference" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-mem" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="20" y="16" width="840" height="44" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="440.0" y="33.5" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">User / client</text>
+    <text x="440.0" y="49.7" textAnchor="middle" fontSize="10.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">session ID · conversation ID · user ID</text>
+    <text x="20" y="84.0" textAnchor="start" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="0.8">Agent harness / context engine</text>
+    <rect x="20" y="94" width="840" height="32" rx="6" fill="currentColor" fillOpacity="0.04" stroke="currentColor" strokeOpacity="0.35" />
+    <text x="36" y="115.0" textAnchor="start" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Working memory</text>
+    <text x="230" y="115.0" textAnchor="start" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">active execution context</text>
+    <text x="844" y="115.0" textAnchor="end" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.65">RAM</text>
+    <rect x="20" y="132" width="840" height="32" rx="6" fill="currentColor" fillOpacity="0.04" stroke="currentColor" strokeOpacity="0.35" />
+    <text x="36" y="153.0" textAnchor="start" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Session memory</text>
+    <text x="230" y="153.0" textAnchor="start" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">conversation history, tool results</text>
+    <text x="844" y="153.0" textAnchor="end" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.65">PostgreSQL / Redis</text>
+    <rect x="20" y="170" width="840" height="32" rx="6" fill="currentColor" fillOpacity="0.04" stroke="currentColor" strokeOpacity="0.35" />
+    <text x="36" y="191.0" textAnchor="start" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Workflow state</text>
+    <text x="230" y="191.0" textAnchor="start" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">checkpoints, execution state</text>
+    <text x="844" y="191.0" textAnchor="end" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.65">PostgreSQL / SQLite</text>
+    <rect x="20" y="208" width="840" height="32" rx="6" fill="currentColor" fillOpacity="0.04" stroke="currentColor" strokeOpacity="0.35" />
+    <text x="36" y="229.0" textAnchor="start" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Long-term memory</text>
+    <text x="230" y="229.0" textAnchor="start" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">persistent insights</text>
+    <text x="844" y="229.0" textAnchor="end" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.65">vector DB / SQL</text>
+    <rect x="20" y="246" width="840" height="32" rx="6" fill="currentColor" fillOpacity="0.04" stroke="currentColor" strokeOpacity="0.35" />
+    <text x="36" y="267.0" textAnchor="start" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Knowledge storage</text>
+    <text x="230" y="267.0" textAnchor="start" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">documents, organisational knowledge</text>
+    <text x="844" y="267.0" textAnchor="end" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.65">object store / search index</text>
+    <line x1="440" y1="60" x2="440" y2="92" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-mem)" />
+    <rect x="20" y="292" width="400" height="56" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="220.0" y="315.3" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Context assembly</text>
+    <text x="220.0" y="332.1" textAnchor="middle" fontSize="11.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">selects and combines relevant information</text>
+    <rect x="460" y="292" width="400" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="660.0" y="315.3" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">LLM inference</text>
+    <text x="660.0" y="332.1" textAnchor="middle" fontSize="11.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">context window · KV cache</text>
+    <line x1="420" y1="320" x2="458" y2="320" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-mem)" />
+    <line x1="220" y1="284" x2="220" y2="290" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-mem)" />
+    <text x="860" y="364.0" textAnchor="end" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">Responses and tool calls are written back to the session store.</text>
+  </svg>
+</Figure>
 
 The generated responses and relevant tool results are then stored in the session store again.
 

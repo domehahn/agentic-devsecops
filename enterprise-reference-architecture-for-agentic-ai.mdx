@@ -36,28 +36,44 @@ From the components described so far, an overarching reference architecture can 
 Enterprise agentic AI reference architecture: the LLM plans and proposes, the harness executes, and the policy layer decides independently whether an action is permitted.
 </Architecture>
 
-```text title="Enterprise Agentic AI Reference Architecture"
-┌─ Experience Layer ── IDE · Chat · Web Application · API Client
-├─ API & Identity Gateway ── Authentication · Tenant Isolation · Rate Limiting
-├─ Agent Orchestration Layer
-│    Workflow Engine · Dynamic Planner · Agent Registry
-│    Durable Execution · Budget Controller · Human-in-the-Loop
-├─ Context Engine
-│    Context Assembly · Progressive Skills · Knowledge / RAG
-│    Memory · Prompt Caching
-├─ Model Gateway
-│    Model Routing · Provider Adapter · Structured Output
-│    Inference · Token Accounting
-├─ Policy Enforcement Layer
-│    Authorization · Tool Allowlisting · Secret Isolation
-│    Egress Control · Sandboxing · Action Validation
-├─ Execution & Integration Layer ── MCP · A2A · API · Computer Use
-└─ Enterprise Systems ── Repositories · Databases · Cloud · Business Applications
-
-Cross-cutting concerns (across all layers):
-  Observability & Tracing · Security & Governance · State & Checkpointing
-  Evaluation & Assurance · Cost & Token Monitoring · Supply Chain Security
-```
+<Figure caption="The model plans and proposes in the upper layers; enforcement happens in layers it cannot override.">
+  <svg viewBox="0 0 880 402" role="img" aria-label="Enterprise agentic AI reference architecture with eight layers and cross-cutting concerns" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    
+    <rect x="20" y="14" width="680" height="40" rx="6" fill="currentColor" fillOpacity="0.05" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="36" y="39.0" textAnchor="start" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Experience layer</text>
+    <text x="236" y="39.0" textAnchor="start" fontSize="11.8" fontWeight="400" fill="currentColor" fillOpacity="0.8">IDE · chat · web application · API client</text>
+    <rect x="20" y="60" width="680" height="40" rx="6" fill="currentColor" fillOpacity="0.05" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="36" y="85.0" textAnchor="start" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">API and identity gateway</text>
+    <text x="236" y="85.0" textAnchor="start" fontSize="11.8" fontWeight="400" fill="currentColor" fillOpacity="0.8">authentication · tenant isolation · rate limiting</text>
+    <rect x="20" y="106" width="680" height="40" rx="6" fill="currentColor" fillOpacity="0.05" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="36" y="131.0" textAnchor="start" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Agent orchestration</text>
+    <text x="236" y="131.0" textAnchor="start" fontSize="11.8" fontWeight="400" fill="currentColor" fillOpacity="0.8">workflow engine · planner · registry · durable execution · budgets · HITL</text>
+    <rect x="20" y="152" width="680" height="40" rx="6" fill="currentColor" fillOpacity="0.05" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="36" y="177.0" textAnchor="start" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Context engine</text>
+    <text x="236" y="177.0" textAnchor="start" fontSize="11.8" fontWeight="400" fill="currentColor" fillOpacity="0.8">assembly · progressive skills · knowledge / RAG · memory · caching</text>
+    <rect x="20" y="198" width="680" height="40" rx="6" fill="currentColor" fillOpacity="0.05" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="36" y="223.0" textAnchor="start" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Model gateway</text>
+    <text x="236" y="223.0" textAnchor="start" fontSize="11.8" fontWeight="400" fill="currentColor" fillOpacity="0.8">model routing · provider adapter · structured output · token accounting</text>
+    <rect x="20" y="244" width="680" height="40" rx="6" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="36" y="269.0" textAnchor="start" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Policy enforcement</text>
+    <text x="236" y="269.0" textAnchor="start" fontSize="11.8" fontWeight="400" fill="currentColor" fillOpacity="0.8">authorisation · tool allowlisting · secret isolation · egress · sandboxing</text>
+    <rect x="20" y="290" width="680" height="40" rx="6" fill="currentColor" fillOpacity="0.05" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="36" y="315.0" textAnchor="start" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Execution and integration</text>
+    <text x="236" y="315.0" textAnchor="start" fontSize="11.8" fontWeight="400" fill="currentColor" fillOpacity="0.8">MCP · A2A · APIs · computer use</text>
+    <rect x="20" y="336" width="680" height="40" rx="6" fill="currentColor" fillOpacity="0.05" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="36" y="361.0" textAnchor="start" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Enterprise systems</text>
+    <text x="236" y="361.0" textAnchor="start" fontSize="11.8" fontWeight="400" fill="currentColor" fillOpacity="0.8">repositories · databases · cloud · business applications</text>
+    <rect x="716" y="14" width="144" height="362" rx="6" fill="currentColor" fillOpacity="0.08" stroke="currentColor" strokeOpacity="0.45" strokeDasharray="5 4" />
+    <text x="788" y="40.0" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Cross-cutting</text>
+    <text x="788" y="80.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.8">observability</text>
+    <text x="788" y="120.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.8">security</text>
+    <text x="788" y="160.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.8">governance</text>
+    <text x="788" y="200.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.8">state, checkpoints</text>
+    <text x="788" y="240.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.8">evaluation</text>
+    <text x="788" y="280.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.8">cost and tokens</text>
+    <text x="788" y="320.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.8">supply chain</text>
+  </svg>
+</Figure>
 
 The architecture separates probabilistic decisions from deterministically enforced control mechanisms.
 

@@ -66,6 +66,48 @@ Agentic System = LLM + Harness
 
 The LLM provides the probabilistic decision-making and processing component. The agent harness, on the other hand, allows the model to operate within a technically controlled environment.
 
+<Figure caption="The same model becomes an agent through the architecture around it, not through a different model.">
+  <svg viewBox="0 0 880 300" role="img" aria-label="Generative AI maps input to output; agentic AI runs a loop inside a harness until a goal is reached" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-gen-agentic" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <text x="20" y="24.0" textAnchor="start" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="0.8">Generative AI</text>
+    <rect x="20" y="36" width="150" height="52" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="95.0" y="66.5" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">User input</text>
+    <rect x="196" y="36" width="150" height="52" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="271.0" y="66.5" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">LLM</text>
+    <rect x="372" y="36" width="180" height="52" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="462.0" y="66.5" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Generated answer</text>
+    <line x1="170" y1="62.0" x2="194" y2="62.0" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-gen-agentic)" />
+    <line x1="346" y1="62.0" x2="370" y2="62.0" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-gen-agentic)" />
+    <line x1="20" y1="112" x2="860" y2="112" stroke="currentColor" strokeOpacity="0.2" />
+    <text x="20" y="138.0" textAnchor="start" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="0.8">Agentic AI</text>
+    <rect x="20" y="170" width="140" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="90.0" y="202.9" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">User goal</text>
+    <rect x="200" y="150" width="440" height="130" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="420.0" y="219.9" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0"></text>
+    <text x="420" y="172.0" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Agent harness</text>
+    <rect x="220" y="186" width="100" height="48" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="270.0" y="205.4" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">LLM</text>
+    <text x="270.0" y="221.7" textAnchor="middle" fontSize="10.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">plans</text>
+    <rect x="350" y="186" width="120" height="48" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="410.0" y="205.4" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Tools</text>
+    <text x="410.0" y="221.7" textAnchor="middle" fontSize="10.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">act</text>
+    <rect x="500" y="186" width="120" height="48" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="560.0" y="205.4" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Evaluate</text>
+    <text x="560.0" y="221.7" textAnchor="middle" fontSize="10.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">goal met?</text>
+    <line x1="320" y1="210" x2="348" y2="210" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-gen-agentic)" />
+    <line x1="470" y1="210" x2="498" y2="210" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-gen-agentic)" />
+    <path d="M 560 234 L 560 262 L 270 262 L 270 236" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" strokeDasharray="5 4" markerEnd="url(#arrow-gen-agentic)" />
+    <text x="415" y="276.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">loop until the goal is reached</text>
+    <text x="420" y="145.0" textAnchor="middle" fontSize="1" fontWeight="400" fill="currentColor" fillOpacity="1.0"></text>
+    <line x1="160" y1="198" x2="198" y2="198" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-gen-agentic)" />
+    <rect x="690" y="170" width="170" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="775.0" y="202.9" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Achieved goal</text>
+    <line x1="640" y1="198" x2="688" y2="198" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-gen-agentic)" />
+    <text x="775" y="250.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">context · state · memory</text>
+    <text x="775" y="266.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">policies · observability</text>
+  </svg>
+</Figure>
+
 ### Generative AI vs. agentic AI
 
 | | Generative AI | Agentic AI |

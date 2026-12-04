@@ -58,12 +58,41 @@ A favourable prompt structure therefore places stable information at the beginni
 
 ### Cache-aware prompt assembly
 
-```text title="Stable prefix, dynamic end"
-Iteration 1:  [ Policies | Tools | History ] + New Input 1
-Iteration 2:  [ Policies | Tools | History ] + New Input 2
-Iteration 3:  [ Policies | Tools | History ] + New Input 3
-              └────── reused prefix ───────┘   └─ newly processed ─┘
-```
+<Figure caption="Stable content first, changing content last: anything that alters the prefix invalidates the cache from that point on.">
+  <svg viewBox="0 0 880 230" role="img" aria-label="Cache-aware prompt assembly: a stable prefix of policies, tools and history is reused, only the new input is processed" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    
+    <text x="20" y="54.0" textAnchor="start" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="0.8">Iteration 1</text>
+    <rect x="120" y="30" width="150" height="36" fill="currentColor" fillOpacity="0.13" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="195.0" y="53.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="1.0">Policies</text>
+    <rect x="270" y="30" width="150" height="36" fill="currentColor" fillOpacity="0.13" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="345.0" y="53.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="1.0">Tools</text>
+    <rect x="420" y="30" width="150" height="36" fill="currentColor" fillOpacity="0.13" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="495.0" y="53.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="1.0">History</text>
+    <rect x="578" y="30" width="150" height="36" rx="4" fill="currentColor" fillOpacity="0.02" stroke="currentColor" strokeOpacity="0.6" strokeDasharray="5 4" />
+    <text x="653" y="53.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="1.0">New input 1</text>
+    <text x="20" y="106.0" textAnchor="start" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="0.8">Iteration 2</text>
+    <rect x="120" y="82" width="150" height="36" fill="currentColor" fillOpacity="0.13" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="195.0" y="105.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="1.0">Policies</text>
+    <rect x="270" y="82" width="150" height="36" fill="currentColor" fillOpacity="0.13" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="345.0" y="105.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="1.0">Tools</text>
+    <rect x="420" y="82" width="190" height="36" fill="currentColor" fillOpacity="0.13" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="515.0" y="105.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="1.0">History</text>
+    <rect x="618" y="82" width="150" height="36" rx="4" fill="currentColor" fillOpacity="0.02" stroke="currentColor" strokeOpacity="0.6" strokeDasharray="5 4" />
+    <text x="693" y="105.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="1.0">New input 2</text>
+    <text x="20" y="158.0" textAnchor="start" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="0.8">Iteration 3</text>
+    <rect x="120" y="134" width="150" height="36" fill="currentColor" fillOpacity="0.13" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="195.0" y="157.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="1.0">Policies</text>
+    <rect x="270" y="134" width="150" height="36" fill="currentColor" fillOpacity="0.13" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="345.0" y="157.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="1.0">Tools</text>
+    <rect x="420" y="134" width="230" height="36" fill="currentColor" fillOpacity="0.13" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="535.0" y="157.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="1.0">History</text>
+    <rect x="658" y="134" width="150" height="36" rx="4" fill="currentColor" fillOpacity="0.02" stroke="currentColor" strokeOpacity="0.6" strokeDasharray="5 4" />
+    <text x="733" y="157.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="1.0">New input 3</text>
+    <path d="M 120 196 L 120 204 L 610 204 L 610 196" fill="none" stroke="currentColor" strokeOpacity="0.6" />
+    <text x="365" y="222.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">reused prefix (cached)</text>
+    <text x="735" y="222.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">newly processed</text>
+  </svg>
+</Figure>
 
 Dynamic timestamps at the start of a prompt, frequently changing tool order or retroactively modified conversation histories can impair reuse.
 
