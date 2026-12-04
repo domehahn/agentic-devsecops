@@ -43,6 +43,35 @@ Broadly, three technical approaches can be distinguished.
 | **Text-only** | DOM or accessibility tree |
 | **Hybrid** | Visual and structured recognition |
 
+<Figure caption="All three approaches share the same loop; they differ in how the agent perceives the interface.">
+  <svg viewBox="0 0 880 270" role="img" aria-label="Computer use loop with three ways to perceive the interface: screenshots, structured accessibility data, or both" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-cu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="20" y="40" width="200" height="90" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="120.0" y="89.9" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Perceive</text>
+    <text x="120" y="108.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.7">what is on screen?</text>
+    <rect x="340" y="40" width="200" height="90" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="440.0" y="89.9" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Decide</text>
+    <text x="440" y="108.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.7">multimodal model</text>
+    <rect x="660" y="40" width="200" height="90" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="760.0" y="89.9" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Act</text>
+    <text x="760" y="108.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.7">click, type, scroll</text>
+    <line x1="220" y1="85" x2="338" y2="85" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-cu)" />
+    <line x1="540" y1="85" x2="658" y2="85" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-cu)" />
+    <path d="M 760 130 L 760 160 L 120 160 L 120 132" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" strokeDasharray="5 4" markerEnd="url(#arrow-cu)" />
+    <text x="440" y="176.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">capture the updated state and repeat</text>
+    <rect x="20" y="200" width="260" height="54" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="150.0" y="222.3" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Vision-only</text>
+    <text x="150.0" y="239.2" textAnchor="middle" fontSize="11.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">screenshots and coordinates</text>
+    <rect x="310" y="200" width="260" height="54" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="440.0" y="222.3" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Text-only</text>
+    <text x="440.0" y="239.2" textAnchor="middle" fontSize="11.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">DOM or accessibility tree</text>
+    <rect x="600" y="200" width="260" height="54" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="730.0" y="222.3" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Hybrid</text>
+    <text x="730.0" y="239.2" textAnchor="middle" fontSize="11.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">screenshot + marked elements</text>
+    <text x="20" y="194.0" textAnchor="start" fontSize="12" fontWeight="600" fill="currentColor" fillOpacity="0.8">Perception approaches</text>
+  </svg>
+</Figure>
+
 ## Vision-based computer use
 
 In the visual approach, the agent takes a screenshot of the current user interface and sends it to a multimodal model.

@@ -57,22 +57,29 @@ Indirect prompt injection is particularly relevant for agentic systems, because 
 
 ### Indirect prompt injection and trust boundaries
 
-```text title="Trust boundary"
-Untrusted data source (document · web page · MCP response)
-                │
-                ▼
-LLM / agent – processes data and proposes an action
-                │
-                ▼
-┌──────── Independent security boundary ────────┐
-│ Authorization · Input Validation · Egress     │
-│ Control · Policy Enforcement · Sandboxing ·   │
-│ Approval Gate                                 │
-└───────────────────────────────────────────────┘
-        │                         │
-        ▼                         ▼
- Authorised action         Blocked action
-```
+<Figure caption="The boundary must not depend on the judgement of the same model that read the untrusted content.">
+  <svg viewBox="0 0 880 330" role="img" aria-label="Indirect prompt injection: untrusted data reaches the model, so an independent security boundary decides which proposed actions run" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-trust" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="250" y="14" width="380" height="50" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="440.0" y="34.3" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Untrusted data source</text>
+    <text x="440.0" y="51.1" textAnchor="middle" fontSize="11.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">document · web page · MCP response</text>
+    <rect x="250" y="94" width="380" height="54" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="440.0" y="116.3" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">LLM / agent</text>
+    <text x="440.0" y="133.2" textAnchor="middle" fontSize="11.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">processes data and proposes an action</text>
+    <line x1="440" y1="64" x2="440" y2="92" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-trust)" />
+    <line x1="440" y1="148" x2="440" y2="176" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-trust)" />
+    <rect x="120" y="178" width="640" height="72" rx="8" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeOpacity="0.7" strokeWidth="2" />
+    <text x="440" y="202.0" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Independent security boundary</text>
+    <text x="440" y="224.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="0.85">authorisation · input validation · egress control</text>
+    <text x="440" y="241.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="0.85">policy enforcement · sandboxing · approval gate</text>
+    <rect x="150" y="276" width="220" height="44" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="260.0" y="302.7" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Authorised action</text>
+    <rect x="510" y="276" width="220" height="44" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="620.0" y="302.7" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Blocked action</text>
+    <line x1="330" y1="250" x2="280" y2="274" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-trust)" />
+    <line x1="550" y1="250" x2="600" y2="274" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-trust)" />
+  </svg>
+</Figure>
 
 System prompts and guardrail models can help reduce risk. They are not, however, a complete security boundary.
 

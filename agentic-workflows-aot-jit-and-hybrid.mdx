@@ -33,6 +33,62 @@ One of the central decisions when building agentic systems concerns how much fre
 
 The underlying article series distinguishes between ahead-of-time (AOT), just-in-time (JIT) and hybrid workflows. Here, these terms describe different forms of workflow planning, not the classic compiler techniques of the same name.
 
+<Figure caption="Three degrees of freedom for an agentic workflow, from a fixed pipeline to runtime planning.">
+  <svg viewBox="0 0 880 330" role="img" aria-label="AOT workflows fix the steps in advance, JIT workflows decide them at runtime, hybrid workflows combine both" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-wf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <text x="20" y="22.0" textAnchor="start" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="0.8">Ahead of time: steps fixed during development</text>
+    <rect x="20" y="32" width="110" height="46" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="75.0" y="59.4" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Trigger</text>
+    <rect x="150" y="32" width="160" height="46" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="230.0" y="59.4" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Fetch framework</text>
+    <rect x="330" y="32" width="170" height="46" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="415.0" y="59.4" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Compare versions</text>
+    <rect x="520" y="32" width="170" height="46" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="605.0" y="59.4" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Classify changes</text>
+    <rect x="710" y="32" width="110" height="46" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="765.0" y="59.4" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Report</text>
+    <line x1="130" y1="55.0" x2="148" y2="55.0" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-wf)" />
+    <line x1="310" y1="55.0" x2="328" y2="55.0" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-wf)" />
+    <line x1="500" y1="55.0" x2="518" y2="55.0" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-wf)" />
+    <line x1="690" y1="55.0" x2="708" y2="55.0" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-wf)" />
+    <text x="20" y="118.0" textAnchor="start" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="0.8">Just in time: next step decided at runtime</text>
+    <rect x="20" y="128" width="120" height="46" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="80.0" y="155.4" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">User goal</text>
+    <rect x="170" y="128" width="140" height="46" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="240.0" y="155.4" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Agent plans</text>
+    <rect x="340" y="128" width="170" height="46" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="425.0" y="155.4" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Tool or subagent</text>
+    <rect x="540" y="128" width="160" height="46" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="620.0" y="155.4" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Evaluate result</text>
+    <line x1="140" y1="151.0" x2="168" y2="151.0" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-wf)" />
+    <line x1="310" y1="151.0" x2="338" y2="151.0" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-wf)" />
+    <line x1="510" y1="151.0" x2="538" y2="151.0" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-wf)" />
+    <path d="M 650 174 L 650 196 L 235 196 L 235 176" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" strokeDasharray="5 4" markerEnd="url(#arrow-wf)" />
+    <text x="442" y="210.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">repeat until the goal is reached</text>
+    <text x="20" y="240.0" textAnchor="start" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="0.8">Hybrid: controlled frame, agentic steps inside</text>
+    <rect x="20" y="252" width="140" height="46" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="90.0" y="270.6" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Entry control</text>
+    <text x="90.0" y="286.2" textAnchor="middle" fontSize="10.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">controlled</text>
+    <rect x="180" y="252" width="180" height="46" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="270.0" y="270.6" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Analysis and planning</text>
+    <text x="270.0" y="286.2" textAnchor="middle" fontSize="10.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">agentic</text>
+    <rect x="380" y="252" width="140" height="46" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="450.0" y="270.6" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Quality gate</text>
+    <text x="450.0" y="286.2" textAnchor="middle" fontSize="10.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">controlled</text>
+    <rect x="540" y="252" width="150" height="46" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="615.0" y="270.6" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Error correction</text>
+    <text x="615.0" y="286.2" textAnchor="middle" fontSize="10.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">agentic</text>
+    <rect x="710" y="252" width="120" height="46" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="770.0" y="270.6" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Approval</text>
+    <text x="770.0" y="286.2" textAnchor="middle" fontSize="10.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">controlled</text>
+    <line x1="160" y1="275" x2="178" y2="275" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-wf)" />
+    <line x1="360" y1="275" x2="378" y2="275" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-wf)" />
+    <line x1="520" y1="275" x2="538" y2="275" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-wf)" />
+    <line x1="690" y1="275" x2="708" y2="275" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-wf)" />
+    <text x="20" y="320.0" textAnchor="start" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">Solid: deterministic and controlled. Dashed: agentic, within defined limits.</text>
+  </svg>
+</Figure>
+
 ## Ahead-of-time workflows
 
 In an AOT workflow, the basic execution structure is fixed during development.
@@ -41,11 +97,7 @@ The steps, transitions, tools and checkpoints involved are defined in advance.
 
 An example from enterprise security is the regular check of a compliance framework for changes. A workflow can retrieve the current version, compare it with a locally stored version, classify changes and produce a report.
 
-### AOT – pre-planned workflow
 
-```text
-Trigger ──► Fetch framework ──► Compare with local version ──► Classify changes ──► Report
-```
 
 The advantages are a more controllable execution structure, easier testing, clear responsibilities and more predictable resource consumption.
 
@@ -57,14 +109,7 @@ A JIT workflow is constructed dynamically during execution. The agent analyses t
 
 This architecture is particularly suited to open-ended problems, complex research tasks and coding tasks whose solution path is not fully known in advance.
 
-### JIT – dynamic workflow planning
 
-```text
-User goal ──► Agent plans ──► Tool / subagent ──► Evaluate result ─┐
-                  ▲                                                │
-                  └──────── next step is decided at runtime ───────┘
-                            until the goal is reached
-```
 
 This flexibility, however, increases the complexity of the runtime environment. The number of model calls, the communication overhead and token consumption are harder to estimate in advance.
 

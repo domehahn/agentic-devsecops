@@ -35,16 +35,30 @@ As agents are increasingly integrated into heterogeneous software landscapes, th
 
 MCP, A2A and ACP address different architectural layers. They are not fundamentally competing protocols; they can complement each other within one overall system.
 
-```text title="Complementary communication protocols"
-          IDE / Client
-               │  ACP
-               ▼
-       Coding Agent (Harness + LLM)
-        │ MCP               │ A2A
-        ▼                   ▼
-  Tools & context     Security Agent / Research Agent
-  (repos, data)       (own harness, own model)
-```
+<Figure caption="Complementary protocols: ACP between client and agent, MCP to tools and context, A2A between independent agents.">
+  <svg viewBox="0 0 880 300" role="img" aria-label="MCP, A2A and ACP connect different parties: client to agent, agent to tools, agent to agent" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-proto" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="330" y="20" width="220" height="50" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="440.0" y="49.9" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">IDE / client</text>
+    <rect x="330" y="120" width="220" height="60" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="440.0" y="145.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Coding agent</text>
+    <text x="440.0" y="162.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">harness + LLM</text>
+    <line x1="440" y1="70" x2="440" y2="118" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-proto)" />
+    <text x="462" y="98.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">ACP</text>
+    <rect x="60" y="225" width="250" height="60" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="185.0" y="250.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Tools and context</text>
+    <text x="185.0" y="267.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">repositories, data, services</text>
+    <rect x="570" y="225" width="250" height="60" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="695.0" y="250.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Security or research agent</text>
+    <text x="695.0" y="267.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">own harness, own model</text>
+    <line x1="360" y1="180" x2="240" y2="223" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-proto)" />
+    <text x="278" y="196.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">MCP</text>
+    <line x1="520" y1="180" x2="640" y2="223" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-proto)" />
+    <text x="605" y="196.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">A2A</text>
+    <text x="440" y="215.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">REST, gRPC, queues</text>
+    <text x="440" y="231.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">stay where they fit</text>
+  </svg>
+</Figure>
 
 Example architecture with complementary communication protocols. Not every internal agent communication needs A2A.
 
@@ -59,6 +73,46 @@ A tool is described primarily by its name, description and input schema. An outp
 The agent harness passes the relevant tool definitions to the LLM. The model decides which tool seems suitable for the current task and generates the required parameters.
 
 The runtime then validates the call and sends it to the MCP server, for example via `tools/call`.
+
+On the wire, both steps are plain JSON-RPC 2.0 messages. Discovery returns each tool's name, description and input schema:[^mcp-tools]
+
+```json title="tools/list: response (excerpt)"
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "tools": [
+      {
+        "name": "get_weather",
+        "description": "Get current weather information for a location",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "location": { "type": "string", "description": "City name or zip code" }
+          },
+          "required": ["location"]
+        }
+      }
+    ]
+  }
+}
+```
+
+The call itself carries only the tool name and the arguments the model generated:
+
+```json title="tools/call: request"
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "get_weather",
+    "arguments": { "location": "New York" }
+  }
+}
+```
+
+Between the model's proposal and this request sits the harness. That is where arguments are validated against the schema and where permissions are checked.
 
 MCP is not limited to remote network servers. Local MCP servers can also be connected, for example via `stdio`. Besides tools, the protocol includes further capabilities such as resources and prompts.
 
@@ -114,3 +168,5 @@ A good architecture uses the simplest protocol that meets its functional and non
 - [Model Context Protocol](https://modelcontextprotocol.io/)
 - [Agent-to-Agent Protocol](https://a2a-protocol.org/)
 - [Agent Client Protocol](https://agentclientprotocol.com/)
+
+[^mcp-tools]: Model Context Protocol specification, "Tools" (version 2025-06-18). https://modelcontextprotocol.io/specification/2025-06-18/server/tools

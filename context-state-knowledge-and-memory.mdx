@@ -41,6 +41,38 @@ Context, state, knowledge and memory are often discussed together in agentic sys
 | **Knowledge** | What knowledge is available? | Documentation, policies, databases, RAG |
 | **Memory** | What should persist beyond the current interaction? | Experiences, preferences, insights |
 
+<Figure caption="Context is rebuilt for every call; state, knowledge and memory live outside the model and are selected into it.">
+  <svg viewBox="0 0 880 290" role="img" aria-label="Context is assembled for each model call from instructions, state, knowledge and memory, each with its own store" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-csk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="20" y="20" width="180" height="64" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="110.0" y="47.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">State</text>
+    <text x="110.0" y="64.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">where the workflow is</text>
+    <text x="110" y="104.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">checkpoints, status</text>
+    <line x1="110" y1="112" x2="110" y2="150" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-csk)" />
+    <rect x="240" y="20" width="180" height="64" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="330.0" y="47.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Knowledge</text>
+    <text x="330.0" y="64.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">what is known</text>
+    <text x="330" y="104.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">docs, policies, RAG</text>
+    <line x1="330" y1="112" x2="330" y2="150" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-csk)" />
+    <rect x="460" y="20" width="180" height="64" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="550.0" y="47.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Memory</text>
+    <text x="550.0" y="64.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">what persists</text>
+    <text x="550" y="104.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">preferences, insights</text>
+    <line x1="550" y1="112" x2="550" y2="150" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-csk)" />
+    <rect x="680" y="20" width="180" height="64" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="770.0" y="47.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Instructions</text>
+    <text x="770.0" y="64.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">who the agent is</text>
+    <text x="770" y="104.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">roles, tool schemas</text>
+    <line x1="770" y1="112" x2="770" y2="150" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-csk)" />
+    <rect x="20" y="152" width="840" height="56" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="440.0" y="175.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Context assembly</text>
+    <text x="440.0" y="192.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">selects and orders what the model needs right now</text>
+    <rect x="330" y="240" width="220" height="44" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="440.0" y="266.7" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">LLM inference</text>
+    <line x1="440" y1="208" x2="440" y2="238" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-csk)" />
+  </svg>
+</Figure>
+
 ## Context
 
 Context comprises the information given to the LLM for a specific inference.
@@ -59,7 +91,7 @@ While context is primarily needed for model inference, state is part of the tech
 
 A persistent workflow state could look like this:
 
-```
+```json title="workflow-state.json"
 {
   "workflow_id": "wf-1042",
   "status": "awaiting_approval",
