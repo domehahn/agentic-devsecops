@@ -1,0 +1,115 @@
+---
+title: "Retrieval-Augmented Generation Is a Search Problem"
+description: "Why RAG survived long context windows and coding agents, where retrieval pipelines really fail, and why the search layer is also a security boundary."
+date: "2026-12-04"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+  - software-architecture
+tags:
+  - RAG
+  - Context Engineering
+  - Retrieval
+  - Evaluation
+  - Security
+featured: false
+draft: false
+language: en
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance and checked against the cited papers and primary sources (as of December 2026)."
+  tools:
+    - "Claude"
+---
+
+Retrieval-augmented generation has been declared dead several times. First when context windows reached a hundred thousand tokens, then again when they passed a million, and most recently when coding agents showed that a model with a search tool can find what it needs on its own. Each time, the obituary was premature. RAG did not disappear. It changed shape, and the change says something about what it was for in the first place.
+
+This article argues that RAG was never primarily a technique for generation. It is a retrieval problem with a language model attached, and most of what goes right or wrong in a RAG system happens before the model writes a single word.
+
+## Where the idea came from
+
+The term goes back to a 2020 paper by Patrick Lewis and colleagues at Facebook AI Research.[^lewis] Their starting point was a limitation that still holds: language models "store factual knowledge in their parameters", but "providing provenance for their decisions and updating their world knowledge remain open research problems". Their answer was to combine two kinds of memory. The **parametric** memory was the model itself. The **non-parametric** memory was a dense vector index of Wikipedia that the model could consult at inference time.
+
+That framing is still the most useful way to think about RAG. A model's weights are a compressed, frozen and unattributed snapshot of what it saw during training. A retrieval index is explicit, current and citable. RAG is the discipline of deciding which questions should be answered from the first and which from the second.
+
+In enterprise systems, the answer is almost always the second. The model does not know your internal policies, last week's incident report or the current version of your API. It cannot know them, and anything it says about them without retrieval is a guess presented with confidence.
+
+## The pipeline everybody builds first
+
+The first RAG system most teams build looks the same. Documents are split into chunks of a few hundred tokens. Each chunk is turned into an embedding vector and stored in a vector database. At query time, the question is embedded too, the nearest chunks are retrieved, and they are pasted into the prompt above the question.
+
+This pipeline is easy to build and surprisingly easy to demonstrate. It is also where most of the problems start, because each step quietly discards information.
+
+**Chunking cuts context.** A chunk that says "the limit was raised to 500 requests per minute" is useless if the sentence naming the service lives in the previous chunk. Anthropic's work on contextual retrieval addresses exactly this. It prepends a short, generated explanation of where each chunk sits in its document before embedding it. In their benchmarks, that alone reduced the rate of failed top-20 retrievals by 35 percent; combined with keyword search it reached 49 percent, and with an additional reranking step 67 percent.[^contextual]
+
+**Embeddings blur exact terms.** Semantic similarity is excellent at finding paraphrases and weak at finding an error code, a product number or a function name. Classic lexical search such as BM25 is the opposite. The improvement in the numbers above comes largely from combining the two, which is why hybrid retrieval has become the default rather than an optimisation.
+
+**Top-k is not relevance.** The nearest five chunks are the five most similar, not the five that answer the question. A reranker, a second model that scores each candidate against the query, is often the cheapest way to close that gap.
+
+None of these steps involve the generating model. They are search engineering, and the field of information retrieval has decades of experience with them. RAG systems tend to work best when they are treated as a search product with an answer box, and measured like one.
+
+## Long context did not make it obsolete
+
+The strongest argument against RAG is simple: if the model can read a million tokens, why not give it everything?
+
+For small knowledge bases, that is good advice. Anthropic's own guidance says that a knowledge base "smaller than 200,000 tokens (about 500 pages of material)" can simply be placed in the prompt, without any retrieval at all.[^contextual] With prompt caching, this is often cheaper and more accurate than a retrieval pipeline.
+
+For anything larger, three problems remain.
+
+The first is **attention**. Research by Nelson Liu and colleagues showed that model performance "significantly degrades when models must access relevant information in the middle of long contexts".[^lost] Chroma's 2025 study of 18 models came to a similar conclusion: performance "grows increasingly unreliable as input length grows".[^rot] A larger window is not the same as better reading.
+
+The second is **cost and latency**. Every token in the context is paid for on every call. A system that sends the entire handbook to answer a question about holiday allowances burns money to make the answer worse. The earlier article on [context as a scarce resource](/blog/context-as-a-scarce-resource) describes this trade-off in more detail.
+
+The third is **permissions**. A long-context approach puts everything in front of the model and, by extension, in front of the user. Retrieval is the natural place to enforce who may see what. More on that below.
+
+Long context changed RAG rather than replacing it. Chunks can now be larger, more neighbouring context can be included, and a whole document can be loaded once the right document has been found. Retrieval moved from finding passages to finding sources.
+
+## From pipeline to tool
+
+The more fundamental change came from agents. In the classic pipeline, retrieval happens exactly once, before generation, with the user's question as the query. The model has no say in what it receives.
+
+An agent turns retrieval into a **tool** that the model calls when it decides it needs information, with a query it formulates itself, as often as it needs. It can search, read a result, notice that a term is defined elsewhere, search again and stop when it has enough. Coding agents demonstrated how far this goes: several of them navigate large repositories with plain text search and file reads instead of a vector index, because the model is good at deciding what to look for next.
+
+This agentic retrieval does not remove the need for a good index. It raises the bar for it. An agent that searches five times per task multiplies the effect of every weakness in the search layer, and it makes retrieval quality visible in latency and token cost. What changes is the division of labour: the retrieval system is responsible for returning precise, well-labelled results quickly, and the agent is responsible for asking good questions and judging when the answer is complete. The article on [the agent harness](/blog/the-agent-harness-as-fundamental-infrastructure) places this retrieval layer in the wider architecture.
+
+## When similarity is the wrong question
+
+Some questions cannot be answered by finding similar passages at all. "What are the main themes in these five thousand support tickets?" has no nearest chunk. Microsoft Research's GraphRAG work names this directly: RAG "fails on global questions directed at an entire text corpus", because such questions are really a summarisation task.[^graphrag] Their approach builds a knowledge graph and community summaries ahead of time, so that global questions can be answered from pre-computed structure.
+
+Structured data has the same problem in another form. A question about revenue per region last quarter should be answered by a query against a database, not by retrieving text that happens to mention revenue. Many "RAG failures" are really routing failures: the system used similarity search for a question that needed a filter, an aggregation or a join.
+
+A mature retrieval layer therefore offers several tools rather than one: semantic and lexical search over documents, structured queries over databases, and sometimes pre-computed summaries or graphs for global questions. Choosing among them is part of the agent's job, and describing them clearly is part of the harness's.
+
+## Retrieval is a security boundary
+
+The quiet risk of RAG is that it turns access control into a prompt problem. If the vector store contains documents from every department and the retrieval step does not filter by the user's permissions, the model will happily summarise a confidential document for someone who should never have seen it.
+
+The OWASP Top 10 for LLM applications lists this under "Vector and Embedding Weaknesses" and names, among others, unauthorised access and data leakage, cross-context leaks in multi-tenant stores, embedding inversion and data poisoning.[^owasp] Its first recommendation is "permission-aware vector and embedding stores" with strict partitioning between user groups.
+
+Two principles follow. First, **permissions belong in retrieval, not in the prompt.** An instruction telling the model not to reveal certain documents is a recommendation. A filter that never returns them is a control. Second, **retrieved content is untrusted input.** A document in the index can contain text written to manipulate the model, and an agent that acts on what it reads can be steered by anyone who can write to a source. The article on [security and governance of agentic systems](/blog/security-and-governance-of-agentic-systems) covers these controls in a broader context.
+
+## Measure the retrieval, not just the answer
+
+The final lesson is about evaluation. Teams often judge a RAG system by reading its answers. That tells you whether the system works, but not why it fails.
+
+A RAG system has two distinct failure modes. Either the right information was not retrieved, or it was retrieved and the model did not use it correctly. They need different fixes, and they can only be told apart if retrieval is measured on its own: for a set of real questions, was the passage that contains the answer among the results? Anthropic's contextual retrieval numbers are exactly this kind of measurement, and the reason they are useful is that they isolate the search step.[^contextual]
+
+On the generation side, the most useful property to check is groundedness: does every claim in the answer trace back to a retrieved source? A system that cites its sources makes this checkable by people as well as by automated evaluations, and it restores the property that Lewis and colleagues found missing in 2020: provenance.
+
+## What RAG is now
+
+Six years after the original paper, RAG looks less like a technique and more like a layer. It is the part of an AI system that decides what the model gets to know, from which sources, under whose permissions and with what evidence. The specific mechanics will keep changing: larger windows, better embeddings, agents that search more cleverly. The underlying questions will not.
+
+Every answer a model gives about your organisation is only as good as what it was allowed to read. RAG is the name for taking that seriously.
+
+<KeyTakeaway>
+RAG is a retrieval problem with a language model attached. Most failures come from chunking, ranking, routing or permissions, not from generation. Long context changed RAG from finding passages to finding sources, and agents turned it from a fixed pipeline into a tool. What stays constant is the need to measure retrieval on its own, enforce access in the search layer and keep every answer traceable to its source.
+</KeyTakeaway>
+
+[^lewis]: Patrick Lewis et al., "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks", arXiv:2005.11401, 2020. https://arxiv.org/abs/2005.11401
+[^contextual]: Anthropic, "Introducing Contextual Retrieval", 19 September 2024. https://www.anthropic.com/engineering/contextual-retrieval
+[^lost]: Nelson F. Liu et al., "Lost in the Middle: How Language Models Use Long Contexts", arXiv:2307.03172, 2023; published in TACL 2024. https://arxiv.org/abs/2307.03172
+[^rot]: Chroma, "Context Rot: How Increasing Input Tokens Impacts LLM Performance", 14 July 2025. https://www.trychroma.com/research/context-rot
+[^graphrag]: Darren Edge et al., "From Local to Global: A Graph RAG Approach to Query-Focused Summarization", arXiv:2404.16130, 2024. https://arxiv.org/abs/2404.16130
+[^owasp]: OWASP, "LLM08:2025 Vector and Embedding Weaknesses", OWASP Top 10 for LLM Applications 2025. https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/
