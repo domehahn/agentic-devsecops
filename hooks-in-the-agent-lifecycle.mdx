@@ -28,8 +28,6 @@ ai:
     - "Claude"
 ---
 
-*This article is also available in [German](/blog/hooks-im-agent-lifecycle).*
-
 The previous articles showed what a skill is and how to write a good one. A skill is an offer. The model reads a description, decides whether it fits the task and then loads the instructions. Whether it then follows those instructions step by step is, again, up to the model.
 
 Hooks work fundamentally differently. They do not ask the model. The harness triggers a hook automatically as soon as a certain event occurs in the agent lifecycle and the configured conditions are met. This makes hooks perhaps the most important tool for bringing reliability into a system whose core works probabilistically.

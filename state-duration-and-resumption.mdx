@@ -27,8 +27,6 @@ ai:
     - "Claude"
 ---
 
-*This article is also available in [German](/blog/agent-harness-zustand-dauer-wiederaufnahme).*
-
 A chatbot answers a question and is done. An agent, by contrast, often works on a task for minutes, sometimes hours. It calls tools, waits for results, delegates to subagents, pauses for human approval and then continues.
 
 As soon as execution takes time, the nature of the problem changes. A request-response pattern becomes a long-running process with intermediate states, side effects and sources of failure. This article argues that an agent harness thereby inevitably becomes a distributed system, and that it should adopt the proven answers of that field rather than reinvent them.

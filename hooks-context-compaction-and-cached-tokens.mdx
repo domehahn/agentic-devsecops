@@ -27,8 +27,6 @@ ai:
     - "Claude"
 ---
 
-*This article is also available in [German](/blog/hooks-context-compaction-und-cached-tokens).*
-
 Short sessions forgive a lot. An agent that writes a function in ten minutes rarely reaches the limits of its context, and whether a hook injects a few hundred tokens too many hardly matters.
 
 Long sessions, on the other hand, expose every bit of carelessness. After hours of work, the context is full of tool results, test output and discarded approaches. At some point the harness has to condense, and that is exactly when it becomes clear whether the important things survive the process. This article looks at two forces at work in such sessions and the role hooks play in them: context compaction and prompt caching.
