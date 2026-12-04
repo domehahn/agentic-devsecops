@@ -1,0 +1,103 @@
+---
+title: "The BMad Method: Agile AI-Driven Development"
+description: "How the BMad Method models a product team with specialist agents, a ticket tree as the specification and a fast lane for small changes."
+date: "2026-12-04"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+  - software-architecture
+tags:
+  - Spec-Driven Development
+  - BMad Method
+  - Agent Skills
+  - Coding Agents
+featured: false
+draft: false
+language: en
+series:
+  slug: spec-driven-development-frameworks
+  title: "Spec-Driven Development – OpenSpec, BMAD and Spec Kit"
+  order: 4
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance and checked against the official documentation and repositories of the frameworks mentioned (as of December 2026)."
+  tools:
+    - "Claude"
+---
+
+Spec Kit and OpenSpec start from the same assumption: someone already knows roughly what should be built, and the framework helps write it down precisely enough for an agent. The BMad Method does not make that assumption. It begins earlier, with the question of whether something is worth building at all, and it models the people who usually answer that question: an analyst, a product manager, a product owner, a UX designer, an architect and a developer.
+
+The project describes itself as "Agile Ai Driven Development".[^bmad-readme] That is a deliberate contrast to the other two frameworks. BMad is less a specification format than an operating model for a small product team in which most roles are played by agents. This part looks at how that model works in the current version 7, which the README presents as of December 2026, and what it borrows from, and changes about, the earlier versions.
+
+## One front door, many specialists
+
+BMad is installed into a project with `npx bmad-method` and requires Node.js 22 or newer, `uv` and Git. It is built on the open Agent Skills format, so it works with Claude Code, Codex, Cursor and other tools that support skills. It is MIT-licensed; the README stresses that it is "100% free" with no paywalled workflows.[^bmad-readme]
+
+The entry point is a single agent called `bmad`, which the README calls the Chief of Staff. It handles setup and updates, and above all it answers the question "what should I run next?". Behind it sit the specialist agents of the Method module:
+
+| Agent   | Role             | Typical output                                              |
+| ------- | ---------------- | ----------------------------------------------------------- |
+| Mary    | Business analyst | Briefs, business cases, research into market or codebase    |
+| John    | Product manager  | Scoping, PRDs, launch plans                                 |
+| Sofia   | Product owner    | Requirements and ordered stories in the ticket tree         |
+| Sally   | UX designer      | Flows, screens, visual direction                            |
+| Winston | Architect        | Shared technical rules, trade-offs, migrations, security    |
+| Amelia  | Developer        | Builds, code reviews, end-to-end tests, retrospectives      |
+
+The personas are not decoration. They are a way of loading the right context and the right questions for a role, and of keeping roles apart. An analyst agent asks whether the idea is worth pursuing. An architect agent asks what must hold everywhere. A developer agent builds a story. In a plain chat, one agent tries to be all of them at once, and usually skips straight to the last.
+
+## Four activities, not four phases
+
+Earlier versions of BMad organised work into four phases, analysis, planning, solutioning and implementation, and offered scale-adaptive tracks from a quick flow for small changes to an enterprise track with dedicated test architecture. Version 7 keeps the idea of scaling but reframes the phases as **activities** that do not have to run in order:[^bmad-how]
+
+| Activity         | Question it answers                     |
+| ---------------- | --------------------------------------- |
+| Clarify          | Why build it, and is it worth it?       |
+| Plan             | What exactly, how, and in what order?   |
+| Build and verify | Does it work as intended?               |
+| Learn and adjust | What should we change?                  |
+
+The documentation is explicit that "the activities are not a sequence". A small fix starts at build, a rough idea at clarify, a change in mid-flight at learn and adjust. The README describes two lanes for this: a **Fast Lane**, in which small changes go "straight to `bmad-build` in one step", and **Full Depth**, in which work passes through clarification, planning, design and slicing before it is built.
+
+This is BMad's answer to the problem Böckeler raised about early SDD tools: that they forced the same heavyweight workflow on every change.[^boeckeler] The documentation even recommends using no BMad skill at all for an obvious, low-risk edit such as a typo. The `bmad` agent is supposed to recommend the smallest route that fits.
+
+## The ticket is the spec
+
+Where Spec Kit has feature folders and OpenSpec has a tree of domain specs, BMad has a **ticket tree**. Work is organised as initiatives, epics and stories, with an optional program level above initiatives. The documentation states the central rule in a heading: "The Ticket Is the Spec".[^bmad-how]
+
+Each initiative and epic file is the single source of truth at its level. It records numbered requirements, constraints that must hold everywhere, what done looks like, what is out of scope and links to shared UX and technical documents. Stories carry acceptance criteria that a coding agent can verify, and each story gets a separate build plan that records progress. Every skill that works on a ticket reads it first and trusts it, so that later sessions do not have to replay old transcripts.
+
+The product owner agent, Sofia, maintains this tree. She lifts decisions from PRDs, briefs, meeting notes or designs into the tickets, with citations. Planning is deliberately just in time: an **epic inception** expands an epic's stories right before it is built, while later epics stay thin. This avoids one of the classic failure modes of up-front specification, a detailed plan for work that will have changed by the time anyone reaches it.
+
+Sizing rules make the structure concrete. A build session is one focused goal, roughly 500 changed lines excluding tests, in a fresh chat. A story is one capability that a person can see working end to end. An epic that glues two independent capabilities together with "and" should be split. These are not technical limits. They are an attempt to keep each unit small enough for an agent to hold in context and for a person to review.
+
+## People stay in charge
+
+Two rules in the documentation say a lot about the philosophy behind BMad.
+
+The first concerns assumptions. Skills investigate the repository and documents first and ask only for decisions that need human judgment. When a skill has to assume something, it must flag it in the document or ticket. The documentation adds a warning that is worth repeating outside BMad: "the next session treats written decisions as settled". An unchecked assumption in a ticket becomes a fact for every agent that reads it later.
+
+The second concerns completion. A build "always stops at `built`". Only a person, or a session a person explicitly directs, marks a story as done. Verification is not delegated to the same agent that wrote the code.
+
+Both rules address the same weakness of agentic work that the first part of this series described: agents fill gaps with plausible guesses and then report success. BMad's answer is not a smarter agent but a process in which guesses are visible and success needs a second signature.
+
+## An ecosystem, not just a method
+
+BMad has grown into an ecosystem of modules. Core Tools and the Method module cover software delivery. Optional modules add a test architect for risk-based test strategy and release gates, a toolsmith for building and evaluating custom skills, a founder advisor for business questions, a creative module, a game development studio and BMad Loop, an orchestrator for unattended epic builds.[^bmad-readme] Customisations live in `_bmad/custom/` and survive updates.
+
+This breadth is both a strength and a risk. It shows that the underlying idea, specialised agents with shared written context, generalises beyond code. It also means that BMad asks for more learning than the other two frameworks. The version history adds to that: the move from v6 to v7 replaced modules, retired skills and migrated planning artefacts into the new ticket tree, and the README warns users to back up their BMad folders before upgrading. Teams adopting BMad are adopting a moving target, at least for now.
+
+## Where BMad fits
+
+BMad is the most complete of the three frameworks and the one that reaches furthest beyond implementation. It fits best where **the hard part is deciding what to build**: new products, features that several people must agree on, initiatives that span many stories, and teams that want a consistent product process around their agents rather than a specification format inside it.
+
+It is a heavier choice for teams that already have a mature product process and only want their agents to work against clear, reviewable changes. For them, BMad's analyst and product roles duplicate what exists, and a lighter framework may be enough. The final part of this series compares the three directly and asks how to choose.
+
+<KeyTakeaway>
+The BMad Method treats spec-driven development as a team process. A Chief of Staff agent routes work to specialist agents for analysis, product, UX, architecture and development; a ticket tree of initiatives, epics and stories serves as the specification; and a fast lane keeps small changes light. Its strength is the path from idea to plan, its cost is the size of the system you have to learn.
+</KeyTakeaway>
+
+[^bmad-readme]: BMad Code, BMAD-METHOD repository and README. https://github.com/bmad-code-org/BMAD-METHOD
+[^bmad-how]: BMad Method documentation, "How BMad Works". https://github.com/bmad-code-org/BMAD-METHOD/blob/main/docs/start/how-bmad-works.md
+[^boeckeler]: Birgitta Böckeler, "Understanding Spec-Driven-Development: Kiro, spec-kit, and Tessl", martinfowler.com, 15 October 2025. https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html

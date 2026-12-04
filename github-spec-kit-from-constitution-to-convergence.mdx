@@ -1,0 +1,115 @@
+---
+title: "GitHub Spec Kit: From Constitution to Convergence"
+description: "How Spec Kit turns specifications into a pipeline of documents anchored in a project constitution, and where its weight becomes a cost."
+date: "2026-12-04"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+  - software-architecture
+tags:
+  - Spec-Driven Development
+  - Spec Kit
+  - GitHub Copilot
+  - Coding Agents
+featured: false
+draft: false
+language: en
+series:
+  slug: spec-driven-development-frameworks
+  title: "Spec-Driven Development – OpenSpec, BMAD and Spec Kit"
+  order: 2
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance and checked against the official documentation and repositories of the frameworks mentioned (as of December 2026)."
+  tools:
+    - "Claude"
+---
+
+Of the three frameworks in this series, GitHub Spec Kit takes the idea of spec-driven development most literally. It does not just recommend writing a specification first. It builds a pipeline in which every step produces a document that the next step consumes, and it anchors the whole pipeline in a set of principles that the project agrees on before any feature is specified.
+
+This part looks at what that pipeline looks like in practice, why it is built the way it is, and where its weight becomes a cost. Everything here follows the spec-kit repository and its documentation as of December 2026.[^speckit-readme]
+
+## A toolkit, not an agent
+
+Spec Kit is not a coding agent. It is a command line tool called `specify` that installs templates, scripts and slash commands into a repository, so that an existing agent can follow the workflow. It is installed with `uv`:
+
+```bash
+uv tool install specify-cli
+specify init my-project --integration copilot
+```
+
+The `--integration` flag selects the agent. The project lists dozens of integrations, including Claude Code, GitHub Copilot, Codex, Cursor and Gemini CLI. The commands are then available in the form the agent expects: `/speckit-specify` in Claude Code and Copilot, `$speckit-specify` in Codex. Older articles and earlier versions use the dotted form `/speckit.specify`, which is worth knowing when reading tutorials from 2025.
+
+This design decision matters more than it looks. Spec Kit does not compete with the agent. It competes with the chat prompt. Its job is to replace "build me a photo album app" with a sequence of structured requests that leave a trail of reviewable files.
+
+## The constitution comes first
+
+Before the first feature, Spec Kit asks for a **constitution**: a document in `.specify/memory/constitution.md` that states the non-negotiable principles of the project. The repository's philosophy document shows what such principles can look like. Its example articles include Library-First, a CLI interface for every library, Test-First, Simplicity, Anti-Abstraction and Integration-First testing.[^speckit-philosophy]
+
+The constitution is not decoration. Later steps are instructed to check their output against it. The philosophy document describes gates in the planning phase that ask, for example, whether the design uses more projects than necessary or introduces abstractions without a reason. If a plan violates an article, the violation has to be justified in writing.
+
+This is the part of Spec Kit that is easiest to underestimate. Most of the slop that coding agents produce is not wrong in a narrow sense. It is code that works but ignores how the team builds software: a new helper class where an existing one would do, a framework where a function would do. A constitution turns those preferences into explicit rules that the agent reads every time, instead of rules that live in reviewers' heads.
+
+## The pipeline
+
+The core workflow is a sequence of commands. Each one reads the documents of the previous steps and writes a new one:
+
+| Step         | Command               | Produces                                                    |
+| ------------ | --------------------- | ----------------------------------------------------------- |
+| Constitution | `/speckit-constitution` | Project principles                                        |
+| Specify      | `/speckit-specify`    | `spec.md`: what and why, without technology choices         |
+| Clarify      | `/speckit-clarify`    | Answers to open questions, recorded in the spec (optional)  |
+| Plan         | `/speckit-plan`       | `plan.md`, `research.md`, `data-model.md`, contracts        |
+| Checklist    | `/speckit-checklist`  | Quality checks for the requirements (optional)              |
+| Tasks        | `/speckit-tasks`      | `tasks.md`: ordered, partly parallelisable tasks            |
+| Analyze      | `/speckit-analyze`    | Consistency report across the documents (optional, read-only) |
+| Implement    | `/speckit-implement`  | Code, following `tasks.md`                                  |
+| Converge     | `/speckit-converge`   | A comparison of the result with the spec                    |
+
+Each feature gets its own numbered directory, for example `specs/001-photo-albums/`, which holds the documents for that feature. The git extension also creates a matching branch for the feature.
+
+Two features of this pipeline stand out.
+
+The first is the **strict separation of what and how.** The `specify` step is explicitly forbidden from making technology choices. The specification describes users, behaviour and acceptance criteria. Only `plan` decides on languages, frameworks and data models. This is the same separation that good requirements engineering has always demanded, and agents are notoriously bad at keeping it on their own: asked for a feature, they start with a stack.
+
+The second is the **handling of uncertainty.** The specification template asks the agent to mark anything it cannot know with `[NEEDS CLARIFICATION: specific question]` instead of guessing.[^speckit-philosophy] The `clarify` step then walks through those markers with the user. This is a small mechanism with a large effect, because it attacks the root cause of slop: the plausible assumption that nobody asked for.
+
+## Converge: closing the loop
+
+For a long time, the weakest point of Spec Kit was the end of the pipeline. `implement` worked through the task list, and then the workflow stopped. Whether the code actually matched the specification was left to the reviewer.
+
+The `converge` command, added in a later release, addresses that gap. It assesses the codebase against the feature's spec, plan and tasks and resolves to one of two outcomes. Either the implementation is reported as converged and `tasks.md` stays untouched, or the gaps are appended as new tasks under a Convergence section in `tasks.md`. The command is append-only: it never edits or deletes code.[^speckit-commands] The intended rhythm is a loop. Run `implement`, run `converge`, and repeat until nothing is left.
+
+This is the right design. An agent that checks its own work and then silently fixes what it finds is hard to audit. An agent that writes down the gaps it found leaves the decision with a person, and it leaves a record that the next session can read.
+
+## Extensions and presets
+
+Spec Kit reached version 1.0 in 2026, and with it a shift from one fixed workflow to a configurable one. The core commands are now complemented by **extensions** and **presets**.
+
+Extensions add commands, quality gates or complete processes. Two of them change how the framework presents itself. The README now opens with a choice of process: spec-driven development for building a feature, a `bug` extension that takes a defect from assessed cause to recorded verification, and an `assess` extension that decides whether an idea deserves investment at all. The README calls these "independent entry points, not mandatory phases".[^speckit-readme] A bug fix no longer has to pass through a full specification.
+
+Presets adapt templates, commands and terminology, for example to enforce organisational or regulatory standards in every plan. Bundles package extensions, presets and workflows for a role or a team. The `lean` preset that ships in the repository reduces the number and size of the generated documents. It is a direct answer to the most common criticism of Spec Kit, which the next section looks at.
+
+## Where the weight becomes a cost
+
+Böckeler tried Spec Kit on a small change in 2025 and described the experience frankly. The tool produced a large number of markdown files for a feature that did not need them, and reviewing those files was more work than reviewing the code would have been.[^boeckeler] She also noted that the agent did not always follow the documents it had just generated, which raised the question of whether the documents create a false sense of control.
+
+Both points remain valid, even with the newer versions. The pipeline is designed for features, not for one-line fixes, and a team that runs every change through all of its steps will feel the overhead. The `lean` preset, the `bug` extension and the optional status of `clarify`, `checklist` and `analyze` reduce that overhead, but they require someone to decide which path a change takes. Spec Kit does not make that decision for you.
+
+The second point is more fundamental. A plan in markdown is still only context. `analyze` and `converge` make deviations visible, but they cannot prevent them. The specification gains authority only when it is backed by tests that fail if the code drifts away from it, which is exactly why the constitution's Test-First article matters more than any other.
+
+## Where Spec Kit fits
+
+On Böckeler's scale, Spec Kit is clearly spec-first and leans towards spec-anchored: each feature's documents remain in the repository after the work is done, but there is no mechanism that merges them into a single, up-to-date description of the system. The `specs/` directory is a history of features, not a model of the current state.
+
+That makes Spec Kit a good fit for **new features of meaningful size**, ideally in projects that can afford to agree on a constitution early. It shines in greenfield work, where the separation of what and how pays off most and where there is no existing behaviour to describe first. It is a weaker fit for small, frequent changes to large existing codebases. That is precisely the problem the next framework in this series was built for.
+
+<KeyTakeaway>
+Spec Kit turns spec-driven development into a pipeline of documents anchored in a project constitution. Its strengths are the strict separation of what and how, explicit clarification markers and, since `converge`, a closing check against the specification. Its weakness is weight: it pays off for real features, and teams need to consciously choose lighter paths for everything else.
+</KeyTakeaway>
+
+[^speckit-readme]: GitHub, spec-kit repository and README. https://github.com/github/spec-kit
+[^speckit-philosophy]: GitHub, "Specification-Driven Development (SDD)", spec-kit repository. https://github.com/github/spec-kit/blob/main/spec-driven.md
+[^speckit-commands]: GitHub Spec Kit, "Agentic SDD command reference". https://github.com/github/spec-kit/blob/main/docs/reference/agentic-sdd.md
+[^boeckeler]: Birgitta Böckeler, "Understanding Spec-Driven-Development: Kiro, spec-kit, and Tessl", martinfowler.com, 15 October 2025. https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html

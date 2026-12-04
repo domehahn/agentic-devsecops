@@ -1,0 +1,97 @@
+---
+title: "Choosing a Spec-Driven Development Framework"
+description: "Spec Kit, OpenSpec and the BMad Method side by side: which fits which kind of work, and when none of them is worth it."
+date: "2026-12-04"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+  - software-architecture
+tags:
+  - Spec-Driven Development
+  - Spec Kit
+  - OpenSpec
+  - BMad Method
+featured: false
+draft: false
+language: en
+series:
+  slug: spec-driven-development-frameworks
+  title: "Spec-Driven Development – OpenSpec, BMAD and Spec Kit"
+  order: 5
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance and checked against the official documentation and repositories of the frameworks mentioned (as of December 2026)."
+  tools:
+    - "Claude"
+---
+
+The previous three parts looked at GitHub Spec Kit, OpenSpec and the BMad Method one at a time. Each of them is coherent on its own terms, and each of them can be made to look like the obvious choice by picking the right example. A greenfield feature makes Spec Kit look elegant. A bug fix in a ten-year-old codebase makes OpenSpec look sensible. A product idea that nobody has thought through makes BMad look indispensable.
+
+This last part puts them side by side and asks a more practical question: which one fits which kind of team and which kind of work, and when is none of them the right answer?
+
+## Three answers to the same question
+
+All three frameworks respond to the same observation: coding agents turn unstated assumptions into code, quickly and convincingly. They differ in where they think the assumptions come from.
+
+**Spec Kit** locates the problem in the jump from idea to implementation. Its answer is a pipeline that separates what from how, marks every open question and anchors decisions in a constitution. The unit of work is a **feature**.
+
+**OpenSpec** locates the problem in the gap between what the system does and what the agent believes it does. Its answer is a living description of current behaviour and small, reviewable deltas against it. The unit of work is a **change**.
+
+**BMad** locates the problem earlier still, in the decision about what to build and how to slice it. Its answer is a team of specialised agents and a ticket tree that carries those decisions forward. The unit of work is a **story** inside an epic and an initiative.
+
+Everything else follows from these choices.
+
+## Side by side
+
+| Aspect                     | Spec Kit                                   | OpenSpec                                   | BMad Method                                   |
+| -------------------------- | ------------------------------------------ | ------------------------------------------ | --------------------------------------------- |
+| Unit of work               | Feature                                    | Change                                     | Story within epic and initiative              |
+| Where the spec lives       | `specs/NNN-feature/`                       | `openspec/specs/` plus change deltas       | Ticket tree of initiative, epic, story files  |
+| Spec after completion      | Stays as feature history                   | Merged into living specs                   | Stays as ticket, closed after retrospective   |
+| Böckeler level             | Spec-first, leaning spec-anchored          | Spec-anchored                              | Spec-anchored at ticket level                 |
+| Project-wide principles    | Constitution with gates                    | Project context and rules in config        | Constraints in tickets, architect agent       |
+| Light path for small work  | `lean` preset, `bug` extension             | Lite specs, minimal change folders         | Fast Lane straight to build                   |
+| Check against the spec     | `analyze` before, `converge` after         | `validate`, `/opsx:verify`                 | Code review, person marks story done          |
+| Scope beyond code          | Idea assessment extension                  | Exploration before a change                | Analysis, product, UX, business modules       |
+| Learning curve             | Moderate                                   | Low                                        | High                                          |
+
+The table hides one important nuance. All three frameworks have moved towards each other since 2025. Spec Kit added lighter presets and independent entry points. BMad added a fast lane and stopped treating its phases as a sequence. OpenSpec added an expanded profile for teams that want more steps. The differences that remain are differences of default and emphasis, not of capability.
+
+## Choosing by situation
+
+The most useful way to choose is to start from the work rather than the tool.
+
+**Mostly new features in a young codebase.** Spec Kit's separation of what and how pays off most when there is little existing behaviour to describe, and a constitution is easiest to agree on early. Use the full pipeline for features of meaningful size and the `lean` preset for everything else.
+
+**Continuous change to an established system.** OpenSpec's delta model is built for this. Its living specs give agents an accurate picture of current behaviour, and its small change folders keep review proportionate. Expect an initial investment in describing the existing system, one domain at a time.
+
+**Unclear product direction or many stakeholders.** BMad is the only one of the three that seriously addresses the work before the specification: clarifying the idea, scoping it, designing it and slicing it into stories. If the hard question is what to build, a specification format alone will not answer it.
+
+**A mature product process that already exists.** If a team already has product owners, refined backlogs and architecture decisions, BMad's roles partly duplicate them. In that case OpenSpec, or Spec Kit's core pipeline, can sit inside the existing process and give agents a reviewable input for each ticket.
+
+**Regulated or audited environments.** Here the question is less which framework is best and more which one leaves the clearest trail. Spec Kit's per-feature documents and presets for organisational standards, OpenSpec's archive of dated changes and BMad's sign-offs and ticket citations all produce evidence. Pick the one whose artefacts map most naturally to the evidence your auditors already ask for.
+
+These categories overlap, and nothing prevents combining ideas. A team can write a constitution in the spirit of Spec Kit and keep it in its agent instructions while using OpenSpec for changes. BMad's documentation explicitly invites teams to carry its briefs and architecture into an existing delivery workflow.
+
+## When none of them fits
+
+Spec-driven development is not free, and the frameworks are honest enough to say so in their own way. BMad recommends no skill at all for trivial edits. OpenSpec calls its artifacts enablers rather than gates. Spec Kit made its quality steps optional. Each of these is an admission that a specification has to earn its keep.
+
+A useful rule of thumb: **a specification is worth writing when it is cheaper to review than the code it prevents.** For a typo, a dependency bump or a refactoring with good test coverage, it is not. For a change in behaviour that touches several parts of a system, or for a feature whose requirements are still forming, it almost always is.
+
+There is also a failure mode that no framework prevents. If the specifications are written by the same agent, approved without reading and implemented by that agent again, the process produces impressive documents and the same slop as before, only slower. Every framework in this series assumes that a person actually reads and challenges the specification. That is the step that cannot be automated away.
+
+## What lasts
+
+The frameworks will keep changing. Spec Kit reached 1.0 in 2026 and is now a platform of extensions and presets. BMad moved to a new major version with a new structure in the same year. OpenSpec has already replaced one command set with another. Anything that depends on specific command names will age quickly, including parts of this series.
+
+The ideas underneath will not. Write down intent before an agent writes code. Separate what from how. Mark what you do not know instead of letting the agent guess. Keep each unit of work small enough to review. Keep the specification alive after the change, or accept that it is a one-time plan. And check the result against the specification, with tests and with a person, rather than against the agent's own summary.
+
+Böckeler ended her look at the early tools by noting that an effective SDD tool "would have to cater to an iterative approach".[^boeckeler] A year later, all three frameworks in this series have moved in exactly that direction. That is perhaps the best argument for adopting one of them now, and for holding on to the principles more tightly than to the tool.
+
+<KeyTakeaway>
+Spec Kit, OpenSpec and BMad answer the same problem from different starting points: features, changes and product decisions. Choose by the work you do most: Spec Kit for new features, OpenSpec for continuous change to existing systems, BMad when deciding what to build is the hard part. Whichever you choose, the specification only helps if a person reviews it and the result is verified against it.
+</KeyTakeaway>
+
+[^boeckeler]: Birgitta Böckeler, "Understanding Spec-Driven-Development: Kiro, spec-kit, and Tessl", martinfowler.com, 15 October 2025. https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html
