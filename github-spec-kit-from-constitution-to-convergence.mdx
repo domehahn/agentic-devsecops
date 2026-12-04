@@ -67,6 +67,51 @@ The core workflow is a sequence of commands. Each one reads the documents of the
 | Implement    | `/speckit-implement`  | Code, following `tasks.md`                                  |
 | Converge     | `/speckit-converge`   | A comparison of the result with the spec                    |
 
+<Figure caption="The Spec Kit pipeline: each command reads the documents of the previous steps and writes the next one.">
+  <svg viewBox="0 0 880 250" role="img" aria-label="Spec Kit pipeline from constitution to converge, with optional quality gates" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-speckit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="20" y="40" width="136" height="56" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="88.0" y="63.8" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor" fillOpacity="1.0">/speckit-constitution</text>
+    <text x="88.0" y="78.8" textAnchor="middle" fontSize="9.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">once per project</text>
+    <rect x="170" y="40" width="136" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="238.0" y="63.8" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor" fillOpacity="1.0">/speckit-specify</text>
+    <text x="238.0" y="78.8" textAnchor="middle" fontSize="9.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">spec.md</text>
+    <rect x="320" y="40" width="136" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="388.0" y="63.8" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor" fillOpacity="1.0">/speckit-plan</text>
+    <text x="388.0" y="78.8" textAnchor="middle" fontSize="9.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">plan.md, research</text>
+    <rect x="470" y="40" width="136" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="538.0" y="63.8" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor" fillOpacity="1.0">/speckit-tasks</text>
+    <text x="538.0" y="78.8" textAnchor="middle" fontSize="9.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">tasks.md</text>
+    <rect x="620" y="40" width="136" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="688.0" y="63.8" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor" fillOpacity="1.0">/speckit-implement</text>
+    <text x="688.0" y="78.8" textAnchor="middle" fontSize="9.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">code</text>
+    <line x1="156" y1="68" x2="168" y2="68" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-speckit)" />
+    <line x1="306" y1="68" x2="318" y2="68" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-speckit)" />
+    <line x1="456" y1="68" x2="468" y2="68" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-speckit)" />
+    <line x1="606" y1="68" x2="618" y2="68" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-speckit)" />
+    <rect x="740" y="150" width="130" height="56" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="805.0" y="173.6" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">/speckit-converge</text>
+    <text x="805.0" y="189.2" textAnchor="middle" fontSize="10.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">gaps → new tasks</text>
+    <path d="M 756 68 L 805 68 L 805 148" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-speckit)" />
+    <path d="M 740 190 L 685 190 L 685 98" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" strokeDasharray="5 4" markerEnd="url(#arrow-speckit)" />
+    <text x="640" y="214.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">repeat until converged</text>
+    <rect x="170" y="150" width="130" height="44" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="235.0" y="167.8" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor" fillOpacity="1.0">/speckit-clarify</text>
+    <text x="235.0" y="182.8" textAnchor="middle" fontSize="9.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">optional</text>
+    <rect x="320" y="150" width="130" height="44" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="385.0" y="167.8" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor" fillOpacity="1.0">/speckit-checklist</text>
+    <text x="385.0" y="182.8" textAnchor="middle" fontSize="9.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">optional</text>
+    <rect x="470" y="150" width="130" height="44" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="535.0" y="167.8" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor" fillOpacity="1.0">/speckit-analyze</text>
+    <text x="535.0" y="182.8" textAnchor="middle" fontSize="9.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">optional</text>
+    <path d="M 235 150 L 235 98" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" strokeDasharray="5 4" />
+    <path d="M 385 150 L 385 98" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" strokeDasharray="5 4" />
+    <path d="M 535 150 L 535 98" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="20" y="24.0" textAnchor="start" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="0.8">Core commands</text>
+    <text x="20" y="236.0" textAnchor="start" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">Dashed: optional quality gates. Analyze is read-only; converge only appends tasks and never edits code.</text>
+  </svg>
+</Figure>
+
 Each feature gets its own numbered directory, for example `specs/001-photo-albums/`, which holds the documents for that feature. The git extension also creates a matching branch for the feature.
 
 Two features of this pipeline stand out.
@@ -74,6 +119,32 @@ Two features of this pipeline stand out.
 The first is the **strict separation of what and how.** The `specify` step is explicitly forbidden from making technology choices. The specification describes users, behaviour and acceptance criteria. Only `plan` decides on languages, frameworks and data models. This is the same separation that good requirements engineering has always demanded, and agents are notoriously bad at keeping it on their own: asked for a feature, they start with a stack.
 
 The second is the **handling of uncertainty.** The specification template asks the agent to mark anything it cannot know with `[NEEDS CLARIFICATION: specific question]` instead of guessing.[^speckit-philosophy] The `clarify` step then walks through those markers with the user. This is a small mechanism with a large effect, because it attacks the root cause of slop: the plausible assumption that nobody asked for.
+
+In a generated spec, these markers sit directly in the requirements. An excerpt adapted from the spec template shows the pattern:
+
+```markdown title="specs/001-user-accounts/spec.md (excerpt)"
+### Functional Requirements
+
+- **FR-001**: System MUST allow users to create accounts
+- **FR-002**: System MUST validate email addresses
+- **FR-006**: System MUST authenticate users via [NEEDS CLARIFICATION:
+  auth method not specified - email/password, SSO, OAuth?]
+- **FR-007**: System MUST retain user data for [NEEDS CLARIFICATION:
+  retention period not specified]
+```
+
+After `plan` and `tasks` have run, the feature directory holds the full trail from intent to work items:
+
+```text title="Feature directory after /speckit-tasks"
+specs/001-user-accounts/
+├── spec.md          # what and why
+├── plan.md          # how: stack, structure, constitution gates
+├── research.md      # decisions and the alternatives considered
+├── data-model.md    # entities and relationships
+├── quickstart.md    # how to validate the feature end to end
+├── contracts/       # API or interface contracts
+└── tasks.md         # ordered tasks; converge appends to it
+```
 
 ## Converge: closing the loop
 

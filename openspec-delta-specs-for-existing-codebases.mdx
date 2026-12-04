@@ -72,11 +72,67 @@ The system SHALL end a session after 30 minutes of inactivity.
 
 A change does not rewrite this file. It describes only what is different, in sections named `## ADDED Requirements`, `## MODIFIED Requirements` and `## REMOVED Requirements`. A change that shortens the timeout to 15 minutes contains a single modified requirement, not a copy of the whole authentication spec.
 
+The OpenSpec documentation uses an authentication example that shows all three sections in a single delta file:[^openspec-concepts]
+
+```markdown title="openspec/changes/add-2fa/specs/auth/spec.md"
+# Delta for Auth
+
+## ADDED Requirements
+
+### Requirement: Two-Factor Authentication
+The system MUST support TOTP-based two-factor authentication.
+
+#### Scenario: 2FA login
+- GIVEN a user with 2FA enabled
+- WHEN the user submits valid credentials
+- THEN an OTP challenge is presented
+- AND login completes only after valid OTP
+
+## MODIFIED Requirements
+
+### Requirement: Session Expiration
+The system MUST expire sessions after 15 minutes of inactivity.
+(Previously: 30 minutes)
+
+## REMOVED Requirements
+
+### Requirement: Remember Me
+(Deprecated in favor of 2FA. Users should re-authenticate each session.)
+```
+
+On archive, added requirements are appended to the main spec, modified ones replace their predecessors and removed ones are deleted.
+
 Deltas have two consequences that are easy to miss.
 
 First, they keep **review focused**. A reviewer reads what is supposed to change, in the vocabulary of behaviour, before reading any code. That is exactly the review that spec-driven development promises to move forward, and deltas make it small enough that people actually do it.
 
 Second, they make **removal explicit**. Most change processes are good at describing additions and bad at describing what goes away. A `REMOVED` section forces the question of whether a behaviour is really no longer needed, and it leaves a trace when it is dropped.
+
+<Figure caption="A change carries only its deltas. Archiving folds them into the source of truth and keeps a dated record.">
+  <svg viewBox="0 0 880 260" role="img" aria-label="OpenSpec change lifecycle: propose a change with deltas, apply it, then archive to merge deltas into the living specs" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-openspec" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="20" y="90" width="190" height="80" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="115.0" y="125.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">openspec/specs/</text>
+    <text x="115.0" y="142.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">current behaviour</text>
+    <rect x="300" y="30" width="250" height="190" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="425.0" y="129.9" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0"></text>
+    <text x="425" y="54.0" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">changes/add-2fa/</text>
+    <text x="425" y="86.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="0.85">proposal.md</text>
+    <text x="425" y="116.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="0.85">design.md (optional)</text>
+    <text x="425" y="146.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="0.85">tasks.md</text>
+    <text x="425" y="176.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="0.85">specs/ (ADDED · MODIFIED · REMOVED)</text>
+    <rect x="660" y="90" width="200" height="80" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="760.0" y="125.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">changes/archive/</text>
+    <text x="760.0" y="142.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">2026-12-04-add-2fa/</text>
+    <line x1="210" y1="110" x2="298" y2="80" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-openspec)" />
+    <text x="245" y="82.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">/opsx:propose</text>
+    <line x1="550" y1="130" x2="658" y2="130" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-openspec)" />
+    <text x="604.0" y="123.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">/opsx:archive</text>
+    <path d="M 760 170 L 760 236 L 115 236 L 115 172" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-openspec)" />
+    <text x="437" y="252.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">archive merges the deltas into the living specs</text>
+    <text x="425" y="206.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">/opsx:apply implements tasks.md</text>
+  </svg>
+</Figure>
 
 ## The OPSX workflow
 
@@ -124,4 +180,5 @@ OpenSpec centres spec-driven development on changes instead of features. A livin
 </KeyTakeaway>
 
 [^openspec-readme]: Fission AI, OpenSpec repository and documentation. https://github.com/Fission-AI/OpenSpec
+[^openspec-concepts]: Fission AI, OpenSpec documentation, "Concepts". https://github.com/Fission-AI/OpenSpec/blob/main/docs/concepts.md
 [^boeckeler]: Birgitta Böckeler, "Understanding Spec-Driven-Development: Kiro, spec-kit, and Tessl", martinfowler.com, 15 October 2025. https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html
