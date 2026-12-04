@@ -37,6 +37,26 @@ A new colleague also brings ability but no local knowledge. So you don't give th
 
 This also explains why skills change no model weights and need no training. They work at the same level as the onboarding folder: they are read when they are needed.
 
+<Figure caption="A skill does not make the model smarter; it tells it how things are done here.">
+  <svg viewBox="0 0 880 220" role="img" aria-label="A skill closes the gap between what a model can do in general and what it needs to know for this team and task" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-wis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="20" y="60" width="220" height="80" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="130.0" y="95.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Model</text>
+    <text x="130.0" y="112.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">general ability</text>
+    <rect x="330" y="60" width="220" height="80" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="440.0" y="95.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Skill</text>
+    <text x="440.0" y="112.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">your procedure and knowledge</text>
+    <rect x="640" y="60" width="220" height="80" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="750.0" y="95.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Result</text>
+    <text x="750.0" y="112.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">done the way your team does it</text>
+    <text x="285" y="104.0" textAnchor="middle" fontSize="28" fontWeight="600" fill="currentColor" fillOpacity="0.7">+</text>
+    <line x1="550" y1="100" x2="638" y2="100" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-wis)" />
+    <text x="130" y="160.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">how to write a review</text>
+    <text x="440" y="160.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">which checks, which order, which evidence</text>
+    <text x="750" y="160.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">consistent and checkable</text>
+  </svg>
+</Figure>
+
 ## What a skill is not
 
 The term becomes sharper by contrast. An agent harness offers several mechanisms that look similar at first glance.
@@ -62,6 +82,29 @@ What is genuinely new about skills is not that instructions live in files. That 
 This shifts responsibility in an interesting way. People no longer have to remember to hand over the right instructions with every task. They have to write a good description once. The rest is routing, and routing is a strength of language models.
 
 Anyone who wants to use a skill deliberately can still invoke it explicitly, in Claude Code with `/skill-name`, in Codex with `$skill-name`.[^claude-skills][^codex-skills] The two are not mutually exclusive: implicit selection makes sure good knowledge isn't forgotten; explicit invocation means you don't have to rely on selection when in doubt.
+
+In its smallest form, a skill is a single file. The frontmatter is the announcement; the body is only read once the skill is chosen:
+
+```markdown title=".agents/skills/release-notes/SKILL.md"
+---
+name: release-notes
+description: >
+  Writes release notes from merged pull requests since the last tag.
+  Use when the user asks for release notes, a changelog entry or a
+  summary of what changed in a release.
+---
+
+# Release notes
+
+1. Find the last tag with `git describe --tags --abbrev=0`.
+2. List merged pull requests since that tag.
+3. Group them under Added, Changed, Fixed and Security.
+4. Write one line per change, in the user's language, without
+   internal ticket numbers.
+5. Stop and ask if a pull request has no description.
+```
+
+Everything above the second `---` costs a few dozen tokens in every session. Everything below costs nothing until a request matches the description.
 
 ## An open format
 

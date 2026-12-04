@@ -101,35 +101,38 @@ Existing company guidelines, sandbox settings, approval policies, network settin
 
 Stepping back, the mechanisms of this series fit together into an overall model. Skills and instructions feed the context engine, hooks form a lifecycle layer of their own, and all of this surrounds a model that itself makes up only a small part of the system.
 
-```text title="Agentic harness – overall system"
-User / IDE / Client
-  ACP / API / CLI
-        │
-        ▼
-┌─ Agent Harness ─────────────────────────────────────────────────────┐
-│ Orchestration Engine    Agent Loop · Planner · Subagents · Checkpoints
-│ Lifecycle Hook Engine   Session · Prompt · Tool · Compaction Hooks
-│ Context Engine          System Prompt · AGENTS.md · Skill Metadata
-│                         Active Skills · Conversation History · Memory Retrieval
-│ Storage Engine          Session Store · Workflow State · Knowledge
-│                         Long-term Memory · Skill Files · Tool Artifacts
-└─────────────────────────────────────────────────────────────────────┘
-        │
-        ▼
-LLM / Inference Engine
-  Context Window (logical input) · KV cache (inference optimisation)
-        │
-        ▼
-Security & Policy Enforcement
-  Authorization · Sandbox · Approval · Egress Control
-        │
-        ▼
-Execution Layer
-  Tools · MCP · A2A · Scripts · APIs · Computer Use
-
-Cross-cutting concerns:
-  Observability · Token Accounting · Cost Management · Evaluation · Security · Governance
-```
+<Figure caption="Each responsibility has one home; the model sits in the middle, never at the edges where actions are enforced.">
+  <svg viewBox="0 0 880 330" role="img" aria-label="Overall agentic harness: client, harness, model, policy enforcement and execution, with cross-cutting concerns" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-overall" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="20" y="14" width="660" height="46" rx="8" fill="currentColor" fillOpacity="0.04" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" />
+    <text x="36" y="42.0" textAnchor="start" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">User / IDE / client</text>
+    <text x="236" y="42.0" textAnchor="start" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">ACP · API · CLI</text>
+    <line x1="350" y1="60" x2="350" y2="72" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-overall)" />
+    <rect x="20" y="74" width="660" height="46" rx="8" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" />
+    <text x="36" y="102.0" textAnchor="start" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Agent harness</text>
+    <text x="236" y="102.0" textAnchor="start" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">orchestration · lifecycle hooks · context engine · storage</text>
+    <line x1="350" y1="120" x2="350" y2="132" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-overall)" />
+    <rect x="20" y="134" width="660" height="46" rx="8" fill="currentColor" fillOpacity="0.08" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" />
+    <text x="36" y="162.0" textAnchor="start" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">LLM / inference</text>
+    <text x="236" y="162.0" textAnchor="start" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">context window · KV cache</text>
+    <line x1="350" y1="180" x2="350" y2="192" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-overall)" />
+    <rect x="20" y="194" width="660" height="46" rx="8" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" />
+    <text x="36" y="222.0" textAnchor="start" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Security and policy</text>
+    <text x="236" y="222.0" textAnchor="start" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">authorisation · sandbox · approval · egress control</text>
+    <line x1="350" y1="240" x2="350" y2="252" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-overall)" />
+    <rect x="20" y="254" width="660" height="46" rx="8" fill="currentColor" fillOpacity="0.04" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" />
+    <text x="36" y="282.0" textAnchor="start" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Execution</text>
+    <text x="236" y="282.0" textAnchor="start" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">tools · MCP · A2A · scripts · APIs · computer use</text>
+    <rect x="700" y="14" width="160" height="286" rx="8" fill="currentColor" fillOpacity="0.06" stroke="currentColor" strokeOpacity="0.45" strokeDasharray="5 4" />
+    <text x="780" y="40.0" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Cross-cutting</text>
+    <text x="780" y="80.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">observability</text>
+    <text x="780" y="116.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">token accounting</text>
+    <text x="780" y="152.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">cost management</text>
+    <text x="780" y="188.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">evaluation</text>
+    <text x="780" y="224.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">security</text>
+    <text x="780" y="260.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">governance</text>
+  </svg>
+</Figure>
 
 ## Twelve principles
 

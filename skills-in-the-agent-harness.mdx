@@ -100,6 +100,32 @@ This process leads to an insight that is often underestimated in practice. Becau
 
 A vague description such as "Helps with security" causes the skill to be activated for the wrong tasks, or not for the right ones. The Agent Skills specification therefore explicitly recommends that a description say both what a skill does and when it should be used, and include keywords by which an agent can recognise matching tasks.[^agentskills] Whoever writes skills is therefore always also writing routing rules in natural language.
 
+<Figure caption="The description is a router: if it does not say when to use the skill, the skill is never chosen.">
+  <svg viewBox="0 0 880 260" role="img" aria-label="Skill selection: the model compares the request with the skill descriptions in context and activates only the matching skill" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-router" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="20" y="100" width="170" height="60" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="105.0" y="125.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">User request</text>
+    <text x="105.0" y="142.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">“review this endpoint”</text>
+    <rect x="300" y="30" width="280" height="54" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="440.0" y="52.5" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">api-development</text>
+    <text x="440.0" y="68.7" textAnchor="middle" fontSize="10.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">build and extend REST APIs</text>
+    <line x1="190" y1="130" x2="298" y2="57" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-router)" />
+    <rect x="300" y="102" width="280" height="54" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="440.0" y="124.5" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">security-review</text>
+    <text x="440.0" y="140.7" textAnchor="middle" fontSize="10.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">vulnerabilities, auth, trust boundaries</text>
+    <line x1="190" y1="130" x2="298" y2="129" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-router)" />
+    <rect x="300" y="174" width="280" height="54" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="440.0" y="196.4" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">release-preparation</text>
+    <text x="440.0" y="212.7" textAnchor="middle" fontSize="10.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">changelog, version, tags</text>
+    <line x1="190" y1="130" x2="298" y2="201" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-router)" />
+    <text x="440" y="252.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">descriptions are always in context; the body loads only after a match</text>
+    <rect x="680" y="102" width="180" height="56" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="770.0" y="125.5" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">SKILL.md loaded</text>
+    <text x="770.0" y="141.7" textAnchor="middle" fontSize="10.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">instructions, then resources</text>
+    <line x1="580" y1="129" x2="678" y2="130" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-router)" />
+  </svg>
+</Figure>
+
 ## Where a skill actually "is"
 
 A common misconception is that a skill is somehow taught to the model. The opposite is true. A skill neither changes model weights nor requires training. It exists in different places depending on its state:

@@ -38,30 +38,44 @@ Take a developer who asks their agent to implement a new API endpoint. The skill
 
 ### Interplay of skill, hook and tool
 
-```text title="New API endpoint with skill and hooks"
-User Prompt          "Implement a new API endpoint."
-      │
-      ▼
-Skill Activation     api-development / security-review
-      │
-      ▼
-LLM                  Generates the implementation, proposes a file change
-      │
-      ▼
-PreToolUse Hook      Checks file path, permissions and allowed operation
-      │
-      ▼
-Write / Edit Tool    The change is made
-      │
-      ▼
-PostToolUse Hook     Formatting, linting, syntactic validation
-      │
-      ▼
-Stop Hook            Tests and quality gate before completion
-      │
-      ├── passed  ──►  Answer to the user
-      └── failed  ──►  Controlled rework (back to the LLM)
-```
+<Figure caption="The skill shapes how the agent works; the hooks decide what it is allowed to finish with.">
+  <svg viewBox="0 0 880 260" role="img" aria-label="Guided autonomy: a skill guides the implementation, PreToolUse and PostToolUse hooks check each change, and a Stop hook runs the quality gate" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-guided" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="20" y="30" width="120" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="80.0" y="53.6" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">User prompt</text>
+    <text x="80.0" y="69.2" textAnchor="middle" fontSize="10.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">new API endpoint</text>
+    <rect x="170" y="30" width="150" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="245.0" y="53.6" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Skill activation</text>
+    <text x="245.0" y="69.2" textAnchor="middle" fontSize="10.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">api-development</text>
+    <rect x="350" y="30" width="110" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="405.0" y="53.6" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">LLM</text>
+    <text x="405.0" y="69.2" textAnchor="middle" fontSize="10.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">proposes a change</text>
+    <rect x="490" y="30" width="140" height="56" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="560.0" y="53.6" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">PreToolUse</text>
+    <text x="560.0" y="69.2" textAnchor="middle" fontSize="10.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">path, permissions</text>
+    <rect x="660" y="30" width="120" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="720.0" y="53.6" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Write / Edit</text>
+    <text x="720.0" y="69.2" textAnchor="middle" fontSize="10.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">change applied</text>
+    <line x1="140" y1="58" x2="168" y2="58" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-guided)" />
+    <line x1="320" y1="58" x2="348" y2="58" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-guided)" />
+    <line x1="460" y1="58" x2="488" y2="58" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-guided)" />
+    <line x1="630" y1="58" x2="658" y2="58" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-guided)" />
+    <rect x="660" y="140" width="140" height="56" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="730.0" y="163.6" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">PostToolUse</text>
+    <text x="730.0" y="179.2" textAnchor="middle" fontSize="10.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">format, lint</text>
+    <line x1="720.0" y1="86" x2="720.0" y2="138" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-guided)" />
+    <rect x="500" y="140" width="140" height="56" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="570.0" y="163.6" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Stop hook</text>
+    <text x="570.0" y="179.2" textAnchor="middle" fontSize="10.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">tests, quality gate</text>
+    <line x1="660" y1="168" x2="642" y2="168" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-guided)" />
+    <rect x="150" y="140" width="140" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="220.0" y="163.6" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Answer</text>
+    <text x="220.0" y="179.2" textAnchor="middle" fontSize="10.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">gate passed</text>
+    <line x1="500" y1="168" x2="292" y2="168" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-guided)" />
+    <path d="M 570 196 L 570 230 L 405 230 L 405 88" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" strokeDasharray="5 4" markerEnd="url(#arrow-guided)" />
+    <text x="470" y="248.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">gate failed: controlled rework</text>
+  </svg>
+</Figure>
 
 What is remarkable about this flow is how freedom is distributed. The agent decides for itself how to implement the endpoint, which files to create and how to fix errors. It does not, however, decide whether code is formatted, linted and tested. Those questions are answered in advance. The technical quality requirements are not left to its interpretation, and precisely because of that it can be given more freedom for everything else.
 

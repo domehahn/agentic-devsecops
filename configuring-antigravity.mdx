@@ -58,6 +58,36 @@ Every rule in `rules/` needs frontmatter with a valid `trigger`. If it is missin
 | `model_decision`  | Only path and description; content when the task fits     | Specialist knowledge with a clear description |
 | `manual`          | Only on `@` mention (not in the CLI)                      | Rarely needed guidance                |
 
+<Figure caption="The trigger decides how often a rule costs context; choose the narrowest one that still fires when needed.">
+  <svg viewBox="0 0 880 220" role="img" aria-label="Antigravity rule activation modes from always loaded to manual mention" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    
+    <rect x="20" y="40" width="190" height="80" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="115.0" y="84.9" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0"></text>
+    <text x="115" y="66.0" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">always_on</text>
+    <text x="115" y="90.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.85">every run</text>
+    <text x="115" y="108.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.65">full content</text>
+    <rect x="235" y="40" width="190" height="80" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="330.0" y="84.9" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0"></text>
+    <text x="330" y="66.0" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">glob</text>
+    <text x="330" y="90.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.85">matching files</text>
+    <text x="330" y="108.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.65">full content</text>
+    <rect x="450" y="40" width="190" height="80" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="545.0" y="84.9" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0"></text>
+    <text x="545" y="66.0" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">model_decision</text>
+    <text x="545" y="90.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.85">task fits</text>
+    <text x="545" y="108.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.65">description first</text>
+    <rect x="665" y="40" width="190" height="80" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="760.0" y="84.9" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0"></text>
+    <text x="760" y="66.0" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">manual</text>
+    <text x="760" y="90.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.85">@ mention</text>
+    <text x="760" y="108.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.65">not in the CLI</text>
+    <line x1="20" y1="150" x2="860" y2="150" stroke="currentColor" strokeOpacity="0.5" />
+    <text x="20" y="172.0" textAnchor="start" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">more context, every run</text>
+    <text x="860" y="172.0" textAnchor="end" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">less context, on demand</text>
+    <text x="440" y="204.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">A missing or misspelt trigger discards the rule silently.</text>
+  </svg>
+</Figure>
+
 `AGENTS.md` and `GEMINI.md` have no frontmatter and always count as `always_on`.
 
 ```markdown title=".agents/rules/typescript.md"
