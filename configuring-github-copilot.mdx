@@ -42,6 +42,30 @@ GitHub Copilot is not a single tool but a family: the agent in VS Code and other
 
 Personal skills live in `~/.copilot/skills` or `~/.agents/skills`. Instructions can also be set in personal and organization settings on GitHub.[^cheatsheet]
 
+<Figure caption="Repository-wide instructions are the most expensive place for a rule; path instructions and skills load only when they apply.">
+  <svg viewBox="0 0 880 250" role="img" aria-label="GitHub Copilot customisation files grouped by how they are triggered" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    
+    <rect x="20" y="20" width="200" height="170" rx="8" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" />
+    <text x="120" y="46.0" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Always</text>
+    <text x="120" y="84.0" textAnchor="middle" fontSize="11" fontWeight="400" fill="currentColor" fillOpacity="0.85">.github/copilot-instructions.md</text>
+    <text x="120" y="110.0" textAnchor="middle" fontSize="11" fontWeight="400" fill="currentColor" fillOpacity="0.85">AGENTS.md</text>
+    <rect x="233" y="20" width="200" height="170" rx="8" fill="currentColor" fillOpacity="0.11" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" />
+    <text x="333" y="46.0" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">By path</text>
+    <text x="333" y="84.0" textAnchor="middle" fontSize="11" fontWeight="400" fill="currentColor" fillOpacity="0.85">.github/instructions/</text>
+    <text x="333" y="110.0" textAnchor="middle" fontSize="11" fontWeight="400" fill="currentColor" fillOpacity="0.85">*.instructions.md</text>
+    <rect x="446" y="20" width="200" height="170" rx="8" fill="currentColor" fillOpacity="0.07" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" />
+    <text x="546" y="46.0" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">By relevance</text>
+    <text x="546" y="84.0" textAnchor="middle" fontSize="11" fontWeight="400" fill="currentColor" fillOpacity="0.85">.github/skills/&lt;name&gt;/</text>
+    <text x="546" y="110.0" textAnchor="middle" fontSize="11" fontWeight="400" fill="currentColor" fillOpacity="0.85">SKILL.md</text>
+    <rect x="660" y="20" width="200" height="170" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" />
+    <text x="760" y="46.0" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">By choice or event</text>
+    <text x="760" y="84.0" textAnchor="middle" fontSize="11" fontWeight="400" fill="currentColor" fillOpacity="0.85">prompt files (manual)</text>
+    <text x="760" y="110.0" textAnchor="middle" fontSize="11" fontWeight="400" fill="currentColor" fillOpacity="0.85">custom agents</text>
+    <text x="760" y="136.0" textAnchor="middle" fontSize="11" fontWeight="400" fill="currentColor" fillOpacity="0.85">hooks (fixed points)</text>
+    <text x="440" y="222.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">Moving a rule to the right lowers its standing cost; only the leftmost column is read on every request.</text>
+  </svg>
+</Figure>
+
 ## 1. Repository instructions: short and concrete
 
 `.github/copilot-instructions.md` (or an `AGENTS.md`) is sent automatically with requests in the repository. The VS Code documentation gives remarkably clear recommendations for it:[^vscode]

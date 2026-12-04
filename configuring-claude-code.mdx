@@ -51,6 +51,27 @@ It should not contain detailed guides for individual workflows, long architectur
 
 The "Compact instructions" section is an underrated lever. It tells Claude Code what to keep when compacting. The same control is available ad hoc with `/compact Focus on code changes and test results`.
 
+<Figure caption="The cheapest place for a rule is the one that costs no context at all; the most expensive is the one loaded on every call.">
+  <svg viewBox="0 0 880 250" role="img" aria-label="Claude Code configuration by when it costs context: always, on demand, or outside the context" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    
+    <rect x="20" y="20" width="260" height="210" rx="8" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" />
+    <text x="150" y="48.0" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Always in context</text>
+    <text x="150" y="92.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="0.85">CLAUDE.md</text>
+    <text x="150" y="132.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="0.85">skill names and descriptions</text>
+    <text x="150" y="172.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="0.85">tool definitions</text>
+    <rect x="310" y="20" width="260" height="210" rx="8" fill="currentColor" fillOpacity="0.08" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" />
+    <text x="440" y="48.0" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Loaded on demand</text>
+    <text x="440" y="92.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="0.85">full SKILL.md when relevant</text>
+    <text x="440" y="132.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="0.85">skill resources</text>
+    <text x="440" y="172.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="0.85">subagent results (summaries)</text>
+    <rect x="600" y="20" width="260" height="210" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="730" y="48.0" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Outside the context</text>
+    <text x="730" y="92.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="0.85">hooks (deterministic)</text>
+    <text x="730" y="132.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="0.85">permissions in settings.json</text>
+    <text x="730" y="172.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="0.85">subagent working context</text>
+  </svg>
+</Figure>
+
 ## 2. Move specialist knowledge into skills
 
 Anything that only applies to certain tasks belongs in a skill under `.claude/skills/<name>/SKILL.md`. The documentation explicitly names this move as a saving: instructions for PR reviews or database migrations in `CLAUDE.md` cost tokens even when you are doing something completely different. Skills are only loaded when needed.[^costs]

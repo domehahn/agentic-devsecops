@@ -92,6 +92,25 @@ The three optional folders are what distinguish a skill from a long prompt. They
 
 **`assets/`** contains material that goes into results: templates, schemas, sample data. Instead of describing to the model what a changelog entry should look like, you give it the template. That is shorter and less ambiguous.
 
+<Figure caption="What goes into which layer decides both the token cost and how reliably the skill behaves.">
+  <svg viewBox="0 0 880 230" role="img" aria-label="The three layers of a skill and when each one costs context" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    
+    <rect x="20" y="20" width="560" height="52" rx="8" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" />
+    <text x="40" y="42.0" textAnchor="start" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Frontmatter</text>
+    <text x="40" y="60.0" textAnchor="start" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">name, description</text>
+    <text x="600" y="51.0" textAnchor="start" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="0.85">always loaded</text>
+    <rect x="20" y="82" width="560" height="52" rx="8" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" />
+    <text x="40" y="104.0" textAnchor="start" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Instructions</text>
+    <text x="40" y="122.0" textAnchor="start" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">body of SKILL.md</text>
+    <text x="600" y="113.0" textAnchor="start" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="0.85">loaded on activation</text>
+    <rect x="20" y="144" width="560" height="52" rx="8" fill="currentColor" fillOpacity="0.04" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" />
+    <text x="40" y="166.0" textAnchor="start" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Resources</text>
+    <text x="40" y="184.0" textAnchor="start" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">references/, scripts/, assets/</text>
+    <text x="600" y="175.0" textAnchor="start" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="0.85">read or run when needed</text>
+    <text x="440" y="218.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">Scripts run without their source entering the context; only their output does.</text>
+  </svg>
+</Figure>
+
 ## The split decides
 
 These layers yield a simple design rule: **every piece of information belongs in the cheapest layer that still serves its purpose.**

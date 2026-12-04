@@ -39,21 +39,35 @@ Hooks can be used to preserve relevant information outside the context window an
 
 ### Context preservation with hooks
 
-```text title="Context preservation"
-Active context        Instructions, history, decisions, active skills
-      │
-      ▼
-PreCompact Hook       Saves selected relevant information ───────► Persistent store
-      │                                                            (decisions,
-      ▼                                                             state, constraints)
-Compaction            Context is condensed                                │
-      │                                                                   │
-      ▼                                                                   │
-PostCompact Hook      Provides the needed information again ◄─────────────┘
-      │
-      ▼
-Optimised context     Fewer tokens while keeping selected important information
-```
+<Figure caption="Compaction is lossy by design; hooks decide which facts must survive it.">
+  <svg viewBox="0 0 880 250" role="img" aria-label="Context preservation around compaction: a PreCompact hook saves key information, a PostCompact hook restores it" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-compact" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="20" y="30" width="190" height="60" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="115.0" y="55.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Active context</text>
+    <text x="115.0" y="72.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">history, decisions, skills</text>
+    <rect x="250" y="30" width="170" height="60" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="335.0" y="55.5" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">PreCompact hook</text>
+    <text x="335.0" y="71.7" textAnchor="middle" fontSize="10.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">save what matters</text>
+    <rect x="460" y="30" width="170" height="60" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="545.0" y="55.5" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Compaction</text>
+    <text x="545.0" y="71.7" textAnchor="middle" fontSize="10.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">context condensed</text>
+    <rect x="670" y="30" width="190" height="60" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="765.0" y="55.5" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">PostCompact hook</text>
+    <text x="765.0" y="71.7" textAnchor="middle" fontSize="10.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">re-inject it</text>
+    <line x1="210" y1="60" x2="248" y2="60" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-compact)" />
+    <line x1="420" y1="60" x2="458" y2="60" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-compact)" />
+    <line x1="630" y1="60" x2="668" y2="60" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-compact)" />
+    <rect x="250" y="150" width="380" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="440.0" y="173.4" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Persistent store</text>
+    <text x="440.0" y="189.7" textAnchor="middle" fontSize="10.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">decisions · state · constraints</text>
+    <line x1="335" y1="90" x2="335" y2="148" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-compact)" />
+    <line x1="600" y1="148" x2="740" y2="92" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-compact)" />
+    <rect x="670" y="160" width="190" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="765.0" y="183.6" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Optimised context</text>
+    <text x="765.0" y="199.2" textAnchor="middle" fontSize="10.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">fewer tokens, key facts kept</text>
+    <line x1="765" y1="90" x2="765" y2="158" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-compact)" />
+  </svg>
+</Figure>
 
 <Note>
 This is one possible architecture pattern, not a persistence feature that every hook automatically has.

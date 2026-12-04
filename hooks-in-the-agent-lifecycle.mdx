@@ -44,21 +44,51 @@ These are all tasks you could describe to a model, but whose execution you would
 
 To understand where hooks come in, it helps to look at the lifecycle of an agentic session. It consists of phases in which the harness works and phases in which the model works. The hooks sit at the transitions.
 
-```text title="Simplified agent lifecycle"
-◆ SessionStart        Initialise the session, provide environment information
-◆ UserPromptSubmit    Check user input or add context
-  Context Assembly    Instructions, history, memory and skill metadata
-  LLM Inference       Reasoning, skill selection and tool selection
-◆ PreToolUse          Check a tool call, allow or block it
-  Tool Execution      Read a file, change code, call an API
-◆ PostToolUse         Validate, format or log the result
-  LLM Inference       Evaluate results and decide on further actions
-◆ Stop                Check completion, request further work if needed
-  Response            Result to the user
-◆ SessionEnd          Close the session and clean up resources
-
-◆ = hook event    unmarked = agent runtime
-```
+<Figure caption="Hooks attach deterministic checks to fixed moments; the model cannot skip them.">
+  <svg viewBox="0 0 880 300" role="img" aria-label="Simplified agent lifecycle with hook events at session start, prompt submission, before and after tool use, stop and session end" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-life" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="20.0" y="60" width="86" height="54" rx="8" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="63.0" y="84.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Session</text>
+    <text x="63.0" y="98.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Start</text>
+    <line x1="106.0" y1="87" x2="113.5" y2="87" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-life)" />
+    <rect x="114.5" y="60" width="86" height="54" rx="8" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="157.5" y="84.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">UserPrompt</text>
+    <text x="157.5" y="98.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Submit</text>
+    <line x1="200.5" y1="87" x2="208.0" y2="147" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-life)" />
+    <rect x="209.0" y="120" width="86" height="54" rx="8" fill="currentColor" fillOpacity="0.04" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="252.0" y="144.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="1.0">Context</text>
+    <text x="252.0" y="158.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="1.0">assembly</text>
+    <line x1="295.0" y1="147" x2="302.5" y2="147" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-life)" />
+    <rect x="303.5" y="120" width="86" height="54" rx="8" fill="currentColor" fillOpacity="0.04" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="346.5" y="144.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="1.0">LLM</text>
+    <text x="346.5" y="158.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="1.0">inference</text>
+    <line x1="389.5" y1="147" x2="397.0" y2="87" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-life)" />
+    <rect x="398.0" y="60" width="86" height="54" rx="8" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="441.0" y="84.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Pre</text>
+    <text x="441.0" y="98.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">ToolUse</text>
+    <line x1="484.0" y1="87" x2="491.5" y2="147" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-life)" />
+    <rect x="492.5" y="120" width="86" height="54" rx="8" fill="currentColor" fillOpacity="0.04" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="535.5" y="144.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="1.0">Tool</text>
+    <text x="535.5" y="158.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="1.0">execution</text>
+    <line x1="578.5" y1="147" x2="586.0" y2="87" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-life)" />
+    <rect x="587.0" y="60" width="86" height="54" rx="8" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="630.0" y="84.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Post</text>
+    <text x="630.0" y="98.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">ToolUse</text>
+    <line x1="673.0" y1="87" x2="680.5" y2="87" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-life)" />
+    <rect x="681.5" y="60" width="86" height="54" rx="8" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="724.5" y="91.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Stop</text>
+    <line x1="767.5" y1="87" x2="775.0" y2="87" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-life)" />
+    <rect x="776.0" y="60" width="86" height="54" rx="8" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="819.0" y="84.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Session</text>
+    <text x="819.0" y="98.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">End</text>
+    <path d="M 630 114 L 630 214 L 346 214 L 346 178" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" strokeDasharray="5 4" markerEnd="url(#arrow-life)" />
+    <text x="498" y="232.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">the loop repeats: inference, tool use, inference ...</text>
+    <rect x="20" y="262" width="22" height="14" rx="3" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeOpacity="0.55" />
+    <text x="50" y="274.0" textAnchor="start" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">hook event: deterministic code runs here</text>
+    <rect x="360" y="262" width="22" height="14" rx="3" fill="currentColor" fillOpacity="0.04" stroke="currentColor" strokeOpacity="0.55" strokeDasharray="4 3" />
+    <text x="390" y="274.0" textAnchor="start" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">agent runtime</text>
+  </svg>
+</Figure>
 
 The picture is simplified. In a real session, model inference and tool calls often repeat dozens of times, and the hooks between them repeat along with them.
 

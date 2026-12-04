@@ -42,6 +42,32 @@ A coding agent spends tokens in four places.
 
 **4. The exploration.** An agent that does not know where something lives goes looking. It reads files, searches the repository, calls tools. Every one of those actions ends up in the history.
 
+<Figure caption="The four places tokens go. Most configuration levers aim at the base, the history or the exploration.">
+  <svg viewBox="0 0 880 230" role="img" aria-label="Where a coding agent spends tokens: a fixed base on every call, a growing history, thinking and exploration" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    
+    <text x="20" y="24.0" textAnchor="start" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="0.8">One model call late in a session (illustrative)</text>
+    <rect x="20" y="36" width="150" height="56" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="95.0" y="62.0" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Fixed base</text>
+    <text x="95.0" y="80.0" textAnchor="middle" fontSize="11" fontWeight="400" fill="currentColor" fillOpacity="0.75">instructions, skills list, tools</text>
+    <rect x="170" y="36" width="380" height="56" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="360.0" y="62.0" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">History</text>
+    <text x="360.0" y="80.0" textAnchor="middle" fontSize="11" fontWeight="400" fill="currentColor" fillOpacity="0.75">messages, tool results, outputs</text>
+    <rect x="550" y="36" width="180" height="56" fill="currentColor" fillOpacity="0.15" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="640.0" y="62.0" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Exploration</text>
+    <text x="640.0" y="80.0" textAnchor="middle" fontSize="11" fontWeight="400" fill="currentColor" fillOpacity="0.75">file reads, searches</text>
+    <rect x="730" y="36" width="110" height="56" fill="currentColor" fillOpacity="0.28" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="785.0" y="62.0" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Thinking</text>
+    <text x="785.0" y="80.0" textAnchor="middle" fontSize="11" fontWeight="400" fill="currentColor" fillOpacity="0.75">billed as output</text>
+    <text x="95" y="124.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">sent with every call;</text>
+    <text x="95" y="140.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">caching makes it cheaper</text>
+    <text x="360" y="124.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">grows until the session is</text>
+    <text x="360" y="140.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">cleared or compacted</text>
+    <text x="640" y="124.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">grows when the agent</text>
+    <text x="640" y="140.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">does not know where things are</text>
+    <text x="440" y="196.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">Proportions are illustrative; in long sessions the history is usually the largest item.</text>
+  </svg>
+</Figure>
+
 ## Where the slop comes from
 
 Slop does not happen by chance. In coding agents it has recurring causes: vague tasks that the model fills with assumptions, missing project context that leads to generic code, too much irrelevant context in which important rules get lost, and missing feedback, so that the agent never learns that its result does not work.
