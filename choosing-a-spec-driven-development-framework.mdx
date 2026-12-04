@@ -72,6 +72,36 @@ The most useful way to choose is to start from the work rather than the tool.
 
 **Regulated or audited environments.** Here the question is less which framework is best and more which one leaves the clearest trail. Spec Kit's per-feature documents and presets for organisational standards, OpenSpec's archive of dated changes and BMad's sign-offs and ticket citations all produce evidence. Pick the one whose artefacts map most naturally to the evidence your auditors already ask for.
 
+<Figure caption="A rough guide: choose by the work you do most often, not by the most impressive demo.">
+  <svg viewBox="0 0 880 250" role="img" aria-label="Choosing a framework by asking where the hard part of the work is" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-choose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="20" y="95" width="200" height="60" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="120.0" y="129.7" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Where is the hard part?</text>
+    <line x1="220" y1="125" x2="298" y2="55" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-choose)" />
+    <rect x="300" y="30" width="300" height="50" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="450.0" y="59.5" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Turning a clear idea into a new feature</text>
+    <line x1="600" y1="55" x2="638" y2="55" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-choose)" />
+    <rect x="640" y="30" width="220" height="50" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="750.0" y="50.3" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Spec Kit</text>
+    <text x="750.0" y="67.2" textAnchor="middle" fontSize="11.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">constitution, pipeline, converge</text>
+    <line x1="220" y1="125" x2="298" y2="125" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-choose)" />
+    <rect x="300" y="100" width="300" height="50" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="450.0" y="129.6" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Changing an existing system safely</text>
+    <line x1="600" y1="125" x2="638" y2="125" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-choose)" />
+    <rect x="640" y="100" width="220" height="50" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="750.0" y="120.3" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">OpenSpec</text>
+    <text x="750.0" y="137.2" textAnchor="middle" fontSize="11.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">living specs, deltas, archive</text>
+    <line x1="220" y1="125" x2="298" y2="195" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-choose)" />
+    <rect x="300" y="170" width="300" height="50" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="450.0" y="199.6" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Deciding what to build at all</text>
+    <line x1="600" y1="195" x2="638" y2="195" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-choose)" />
+    <rect x="640" y="170" width="220" height="50" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="750.0" y="190.3" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">BMad Method</text>
+    <text x="750.0" y="207.2" textAnchor="middle" fontSize="11.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">specialist agents, ticket tree</text>
+    <text x="440" y="244.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">For a typo, a version bump or a well-tested refactoring: no specification at all.</text>
+  </svg>
+</Figure>
+
 These categories overlap, and nothing prevents combining ideas. A team can write a constitution in the spirit of Spec Kit and keep it in its agent instructions while using OpenSpec for changes. BMad's documentation explicitly invites teams to carry its briefs and architecture into an existing delivery workflow.
 
 ## When none of them fits

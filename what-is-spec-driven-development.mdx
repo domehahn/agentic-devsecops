@@ -53,6 +53,44 @@ Birgitta Böckeler, writing on martinfowler.com, proposed a distinction that is 
 
 The difference matters. Spec-first is a discipline for a single change. Spec-anchored means maintaining a second description of the system next to the code, with all the cost that implies. Spec-as-source is a bet that generated code can be treated like a compiled artifact. Böckeler is sceptical of that last step and compares it to model-driven development, warning of "the downsides of both MDD and LLMs: Inflexibility and non-determinism".[^boeckeler]
 
+<Figure caption="Böckeler distinguishes three levels by what happens to the specification after the first change.">
+  <svg viewBox="0 0 880 300" role="img" aria-label="Three levels of spec-driven development: spec-first, spec-anchored and spec-as-source" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-sdd-levels" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <text x="20" y="40.0" textAnchor="start" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Spec-first</text>
+    <text x="20" y="60.0" textAnchor="start" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.7">The spec guides one change, then it is history</text>
+    <text x="20" y="135.0" textAnchor="start" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Spec-anchored</text>
+    <text x="20" y="155.0" textAnchor="start" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.7">The spec is kept and updated with later changes</text>
+    <text x="20" y="230.0" textAnchor="start" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Spec-as-source</text>
+    <text x="20" y="250.0" textAnchor="start" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.7">People edit the spec; code is regenerated from it</text>
+    <rect x="400" y="20" width="120" height="50" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="460.0" y="49.9" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Spec</text>
+    <line x1="520" y1="45" x2="598" y2="45" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-sdd-levels)" />
+    <text x="559.0" y="38.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">used once</text>
+    <rect x="600" y="20" width="120" height="50" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="660.0" y="49.9" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Code</text>
+    <rect x="760" y="20" width="100" height="50" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="810.0" y="40.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Spec</text>
+    <text x="810.0" y="57.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">archived</text>
+    <path d="M 460 70 Q 460 88 600 88 Q 800 88 810 72" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" strokeDasharray="5 4" markerEnd="url(#arrow-sdd-levels)" />
+    <rect x="400" y="115" width="120" height="50" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="460.0" y="144.9" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Spec</text>
+    <rect x="600" y="115" width="120" height="50" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="660.0" y="144.9" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Code</text>
+    <line x1="520" y1="132" x2="598" y2="132" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-sdd-levels)" />
+    <text x="559.0" y="125.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">guides</text>
+    <line x1="598" y1="150" x2="522" y2="150" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-sdd-levels)" />
+    <text x="560" y="183.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">changes update the spec</text>
+    <rect x="400" y="210" width="120" height="50" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="460.0" y="230.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Spec</text>
+    <text x="460.0" y="247.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">edited by people</text>
+    <line x1="520" y1="235" x2="598" y2="235" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-sdd-levels)" />
+    <text x="559.0" y="228.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">generates</text>
+    <rect x="600" y="210" width="120" height="50" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="660.0" y="230.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Code</text>
+    <text x="660.0" y="247.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">not edited by hand</text>
+  </svg>
+</Figure>
+
 The three frameworks in this series sit at different points on that scale, and much of their behaviour follows from where they sit.
 
 ## What a specification is, and is not
@@ -65,6 +103,26 @@ In SDD, a specification is not a design document in the classical sense. The fra
 | Observable behaviour and edge cases       | Class names and file structure             |
 | Acceptance criteria that can be checked   | Step-by-step implementation instructions   |
 | Open questions that block a decision      | Assumptions presented as facts             |
+
+A short example makes the distinction concrete. The following fragment specifies a feature without deciding anything about its implementation, and it marks the one point the author could not answer instead of guessing:
+
+```markdown title="spec.md (excerpt)"
+## Export of monthly reports
+
+Finance team members need a monthly report as a file they can forward
+to the tax adviser without manual reformatting.
+
+### Acceptance criteria
+- GIVEN a closed month WHEN a finance user requests the export
+  THEN a file with all bookings of that month is produced
+- GIVEN an open month WHEN the export is requested
+  THEN the user is told the month is not closed yet
+
+### Open questions
+- [NEEDS CLARIFICATION: Which file format does the tax adviser accept?]
+```
+
+Nothing in it names a library, a class or a database table. A reviewer can check it in two minutes, and an agent that reads it knows exactly which question it must not answer on its own.
 
 The technical "how" still gets written down, but in a separate artifact: a plan in Spec Kit, a design document in OpenSpec, an architecture document in the BMad Method. The separation is deliberate. A specification that mixes intent and implementation is hard to review, because a reader cannot tell which sentences are requirements and which are guesses.
 
@@ -79,6 +137,31 @@ Underneath their different vocabularies, the three frameworks follow a recognisa
 3. **Plan the implementation.** Architecture, data model, interfaces, decisions and their reasons.
 4. **Break it down.** Small, ordered tasks that an agent can execute one at a time.
 5. **Implement and verify.** Execute the tasks, then check the result against the specification, not against the agent's own summary.
+
+<Figure caption="All three frameworks follow this sequence; they differ in how strictly it is enforced and what survives afterwards.">
+  <svg viewBox="0 0 880 170" role="img" aria-label="The common spec-driven workflow: clarify, specify, plan, break down, implement and verify, with a loop back" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-sdd-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="20" y="30" width="122" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="81.0" y="62.7" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Clarify</text>
+    <rect x="166" y="30" width="122" height="56" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="227.0" y="62.7" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Specify</text>
+    <rect x="312" y="30" width="122" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="373.0" y="62.7" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Plan</text>
+    <rect x="458" y="30" width="122" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="519.0" y="62.7" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Break down</text>
+    <rect x="604" y="30" width="122" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="665.0" y="62.7" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Implement</text>
+    <rect x="750" y="30" width="122" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="811.0" y="62.7" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Verify</text>
+    <line x1="142" y1="58" x2="164" y2="58" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-sdd-flow)" />
+    <line x1="288" y1="58" x2="310" y2="58" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-sdd-flow)" />
+    <line x1="434" y1="58" x2="456" y2="58" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-sdd-flow)" />
+    <line x1="580" y1="58" x2="602" y2="58" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-sdd-flow)" />
+    <line x1="726" y1="58" x2="748" y2="58" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-sdd-flow)" />
+    <path d="M 811.0 86 L 811.0 130 L 227.0 130 L 227.0 88" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" strokeDasharray="5 4" markerEnd="url(#arrow-sdd-flow)" />
+    <text x="519.0" y="148.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">check against the spec, not against the agent’s summary; gaps change the spec or become tasks</text>
+  </svg>
+</Figure>
 
 What differs is how strictly the steps are enforced, how many documents each step produces, and whether the specification lives on after the change is done.
 

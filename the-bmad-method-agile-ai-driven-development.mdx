@@ -60,6 +60,39 @@ Earlier versions of BMad organised work into four phases, analysis, planning, so
 
 The documentation is explicit that "the activities are not a sequence". A small fix starts at build, a rough idea at clarify, a change in mid-flight at learn and adjust. The README describes two lanes for this: a **Fast Lane**, in which small changes go "straight to `bmad-build` in one step", and **Full Depth**, in which work passes through clarification, planning, design and slicing before it is built.
 
+<Figure caption="The same method sizes itself to the work: one build step for a small change, several specialists for an initiative.">
+  <svg viewBox="0 0 880 270" role="img" aria-label="BMad v7: the bmad agent routes small changes through the Fast Lane and larger work through Full Depth" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-bmad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="20" y="105" width="150" height="60" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="95.0" y="130.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">bmad</text>
+    <text x="95.0" y="147.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">Chief of Staff</text>
+    <text x="200" y="24.0" textAnchor="start" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="0.8">Fast Lane: small, clear changes</text>
+    <rect x="640" y="36" width="220" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="750.0" y="59.3" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Amelia</text>
+    <text x="750.0" y="76.2" textAnchor="middle" fontSize="11.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">bmad-build · build and verify</text>
+    <path d="M 170 120 L 220 64 L 636 64" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-bmad)" />
+    <text x="200" y="140.0" textAnchor="start" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="0.8">Full Depth: new products, shared decisions</text>
+    <rect x="220" y="160" width="100" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="270.0" y="183.4" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Mary</text>
+    <text x="270.0" y="199.7" textAnchor="middle" fontSize="10.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">clarify</text>
+    <rect x="340" y="160" width="190" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="435.0" y="183.4" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">John · Sally · Winston</text>
+    <text x="435.0" y="199.7" textAnchor="middle" fontSize="10.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">plan and design</text>
+    <rect x="560" y="160" width="110" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="615.0" y="183.4" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Sofia</text>
+    <text x="615.0" y="199.7" textAnchor="middle" fontSize="10.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">slice into stories</text>
+    <rect x="700" y="160" width="160" height="56" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="780.0" y="183.3" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Amelia</text>
+    <text x="780.0" y="200.2" textAnchor="middle" fontSize="11.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">build and verify</text>
+    <line x1="170" y1="150" x2="218" y2="188" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-bmad)" />
+    <line x1="320" y1="188" x2="338" y2="188" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-bmad)" />
+    <line x1="530" y1="188" x2="558" y2="188" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-bmad)" />
+    <line x1="670" y1="188" x2="698" y2="188" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-bmad)" />
+    <path d="M 780 216 L 780 248 L 610 248 L 610 218" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" strokeDasharray="5 4" markerEnd="url(#arrow-bmad)" />
+    <text x="695" y="262.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">learn and adjust: retrospective, replan</text>
+  </svg>
+</Figure>
+
 This is BMad's answer to the problem Böckeler raised about early SDD tools: that they forced the same heavyweight workflow on every change.[^boeckeler] The documentation even recommends using no BMad skill at all for an obvious, low-risk edit such as a typo. The `bmad` agent is supposed to recommend the smallest route that fits.
 
 ## The ticket is the spec
@@ -67,6 +100,20 @@ This is BMad's answer to the problem Böckeler raised about early SDD tools: tha
 Where Spec Kit has feature folders and OpenSpec has a tree of domain specs, BMad has a **ticket tree**. Work is organised as initiatives, epics and stories, with an optional program level above initiatives. The documentation states the central rule in a heading: "The Ticket Is the Spec".[^bmad-how]
 
 Each initiative and epic file is the single source of truth at its level. It records numbered requirements, constraints that must hold everywhere, what done looks like, what is out of scope and links to shared UX and technical documents. Stories carry acceptance criteria that a coding agent can verify, and each story gets a separate build plan that records progress. Every skill that works on a ticket reads it first and trusts it, so that later sessions do not have to replay old transcripts.
+
+The documentation illustrates the layout with its example app, a meeting-room booker:[^bmad-how]
+
+```text title="_bmad-output/ (from the BMad documentation)"
+_bmad-output/initiative-check-in/
+  initiative-check-in.md        # the spec for the whole initiative
+  prd-check-in/  ux-system-check-in/  arch-spine-check-in/
+  tickets/
+    epic-door-check-in/
+      epic-door-check-in.md     # the spec for this epic
+      tickets/
+        story-show-each-room-on-its-door-tablet.md        # refined story criteria
+        story-show-each-room-on-its-door-tablet-plan.md   # build plan and status
+```
 
 The product owner agent, Sofia, maintains this tree. She lifts decisions from PRDs, briefs, meeting notes or designs into the tickets, with citations. Planning is deliberately just in time: an **epic inception** expands an epic's stories right before it is built, while later epics stay thin. This avoids one of the classic failure modes of up-front specification, a detailed plan for work that will have changed by the time anyone reaches it.
 
