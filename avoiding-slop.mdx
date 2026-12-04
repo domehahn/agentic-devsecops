@@ -27,6 +27,28 @@ ai:
 
 If slop arises from an asymmetry, cheap production and expensive checking, then there are two ways to reduce it: make production better or make checking cheaper. The most effective measures do both. This article groups them into four areas: task, context, limits and evidence.
 
+<Figure caption="The order matters: an unclear task cannot be rescued by more context, and no limit replaces evidence.">
+  <svg viewBox="0 0 880 200" role="img" aria-label="Four levers against slop: task, context, limits and evidence" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-slop4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="20" y="50" width="190" height="70" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="115.0" y="80.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">1. Task</text>
+    <text x="115.0" y="97.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">what exactly, for whom</text>
+    <line x1="210" y1="85" x2="233" y2="85" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-slop4)" />
+    <rect x="235" y="50" width="190" height="70" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="330.0" y="80.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">2. Context</text>
+    <text x="330.0" y="97.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">what the agent must know</text>
+    <line x1="425" y1="85" x2="448" y2="85" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-slop4)" />
+    <rect x="450" y="50" width="190" height="70" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="545.0" y="80.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">3. Limits</text>
+    <text x="545.0" y="97.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">scope, form, tools</text>
+    <line x1="640" y1="85" x2="663" y2="85" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-slop4)" />
+    <rect x="665" y="50" width="190" height="70" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="760.0" y="80.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">4. Evidence</text>
+    <text x="760.0" y="97.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">how we know it is right</text>
+    <text x="440" y="160.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">Each lever narrows the space of plausible but wrong results.</text>
+  </svg>
+</Figure>
+
 ## First: the task
 
 The cheapest measure against slop is a better task. It costs minutes and saves hours.
@@ -72,6 +94,27 @@ For agents, this can be put into rules that belong in almost every project:
 - If you make an assumption, say so.
 
 And for organisations, the counterpart applies: quality gates that automatically check what can be checked automatically. Tests, type checks, linters, schema validation, link checkers. They cost no human attention and no model tokens, and they catch a considerable share of slop before a person ever sees it.
+
+Put together, the four measures fit on half a page. A task brief for an agent might look like this:
+
+```markdown title="task-brief.md"
+## Task
+Fix the rounding error in `calculate_vat` reported in issue #412.
+Amounts must be rounded half-up to two decimal places.
+
+## Context
+- Money is handled as `Decimal` throughout; see `billing/money.py`.
+- Existing tests: `tests/test_vat.py`.
+
+## Limits
+- Change only `billing/vat.py` and its tests.
+- No new dependencies, no refactoring of unrelated code.
+
+## Evidence
+- Add a failing test first, then make it pass.
+- Report the exact test command and its output.
+- List anything you did not check.
+```
 
 ## Less is a strategy
 

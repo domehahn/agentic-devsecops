@@ -57,6 +57,39 @@ Slop has recurring features, even though none of them is conclusive on its own.
 
 **Result without trace.** There is no indication of how the result came about, what was checked and what was not.
 
+<Figure caption="Slop is recognisable by what is missing: reference, weighting, evidence, density and a trace of how it was made.">
+  <svg viewBox="0 0 880 260" role="img" aria-label="Five signs of slop compared with substance" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-slop1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <text x="240" y="22.0" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="0.8">Slop</text>
+    <text x="640" y="22.0" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="0.8">Substance</text>
+    <rect x="120" y="34" width="240" height="36" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="240.0" y="56.5" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Generality</text>
+    <rect x="520" y="34" width="240" height="36" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="640.0" y="56.5" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Reference to this case</text>
+    <line x1="362" y1="52" x2="518" y2="52" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-slop1)" />
+    <rect x="120" y="78" width="240" height="36" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="240.0" y="100.5" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Completeness</text>
+    <rect x="520" y="78" width="240" height="36" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="640.0" y="100.5" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Relevance, weighted</text>
+    <line x1="362" y1="96" x2="518" y2="96" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-slop1)" />
+    <rect x="120" y="122" width="240" height="36" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="240.0" y="144.6" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Certainty without basis</text>
+    <rect x="520" y="122" width="240" height="36" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="640.0" y="144.6" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Claims with evidence</text>
+    <line x1="362" y1="140" x2="518" y2="140" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-slop1)" />
+    <rect x="120" y="166" width="240" height="36" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="240.0" y="188.6" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Length</text>
+    <rect x="520" y="166" width="240" height="36" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="640.0" y="188.6" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Density</text>
+    <line x1="362" y1="184" x2="518" y2="184" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-slop1)" />
+    <rect x="120" y="210" width="240" height="36" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="240.0" y="232.6" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Result without trace</text>
+    <rect x="520" y="210" width="240" height="36" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="640.0" y="232.6" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">What was checked, and how</text>
+    <line x1="362" y1="228" x2="518" y2="228" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-slop1)" />
+  </svg>
+</Figure>
+
 ## Slop in code
 
 In software development, slop takes a shape of its own. A pull request that compiles, is well formatted and has a detailed description can still be slop: if it duplicates functions that already exist, if its tests only check that the code runs rather than that it calculates correctly, if it rewrites files nobody wanted touched, or if the description reports results that were never measured.

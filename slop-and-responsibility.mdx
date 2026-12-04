@@ -43,6 +43,32 @@ This leads to a simple principle that I consider indispensable: **whoever publis
 
 This principle sounds strict but is actually a relief. It answers the question of who has to check unambiguously: the sender. And it makes slop expensive for the person who produces it rather than for the person who receives it. In doing so, it reverses the asymmetry that makes slop possible in the first place.
 
+<Figure caption="Every result needs a person who stands behind it; transparency about AI use makes that person visible.">
+  <svg viewBox="0 0 880 220" role="img" aria-label="Responsibility stays with the people who commission, check and send a result; the model cannot be held liable" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-slop5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="20" y="40" width="190" height="64" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="115.0" y="67.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Requester</text>
+    <text x="115.0" y="84.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">describes the task</text>
+    <line x1="210" y1="72" x2="233" y2="72" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-slop5)" />
+    <rect x="235" y="40" width="190" height="64" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="330.0" y="67.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Agent</text>
+    <text x="330.0" y="84.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">produces a draft</text>
+    <line x1="425" y1="72" x2="448" y2="72" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-slop5)" />
+    <rect x="450" y="40" width="190" height="64" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="545.0" y="67.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Reviewer</text>
+    <text x="545.0" y="84.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">checks the evidence</text>
+    <line x1="640" y1="72" x2="663" y2="72" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-slop5)" />
+    <rect x="665" y="40" width="190" height="64" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="760.0" y="67.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Sender</text>
+    <text x="760.0" y="84.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">signs off and sends</text>
+    <path d="M 20 130 L 210 130 M 450 130 L 860 130" stroke="currentColor" strokeOpacity="0.6" strokeWidth="2" />
+    <text x="115" y="150.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">accountable</text>
+    <text x="655" y="150.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">accountable</text>
+    <text x="330" y="150.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.6">not accountable</text>
+    <text x="440" y="196.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">If nobody in the chain checks, responsibility does not move to the model. It evaporates.</text>
+  </svg>
+</Figure>
+
 ## Transparency as a tool
 
 A second principle complements the first: **say what was checked.** A text that discloses that it was created with AI assistance, and which parts were checked, gives the recipient what they need for a fair assessment.

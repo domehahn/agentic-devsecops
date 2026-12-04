@@ -48,6 +48,40 @@ The answer is active selection. A good harness treats the context as a budget th
 
 **Compaction** condenses the context when it becomes too large. This carries a real risk, because a summary can lose exactly the decision that matters later. Harnesses such as Claude Code and Codex therefore offer lifecycle events before and after compaction through which important information can be saved and restored.[^claude-hooks][^codex-hooks]
 
+<Figure caption="Every token in the window competes with every other; curation is the harness’s job, not the model’s.">
+  <svg viewBox="0 0 880 250" role="img" aria-label="A context window budget: fixed instructions and tools, skill metadata, history, retrieved content and the current task compete for space" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-ctx" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <text x="20" y="26.0" textAnchor="start" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="0.8">Context window of one model call</text>
+    <rect x="20" y="40" width="120" height="56" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="80.0" y="73.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="1.0">System and rules</text>
+    <rect x="140" y="40" width="110" height="56" fill="currentColor" fillOpacity="0.17" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="195.0" y="73.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="1.0">Tool schemas</text>
+    <rect x="250" y="40" width="110" height="56" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="305.0" y="73.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="1.0">Skill metadata</text>
+    <rect x="360" y="40" width="200" height="56" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="460.0" y="73.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="1.0">History</text>
+    <rect x="560" y="40" width="150" height="56" fill="currentColor" fillOpacity="0.07" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="635.0" y="73.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="1.0">Retrieved content</text>
+    <rect x="710" y="40" width="70" height="56" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="745.0" y="73.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="1.0">Task</text>
+    <rect x="780" y="40" width="80" height="56" fill="none" stroke="currentColor" strokeOpacity="0.45" strokeDasharray="5 4" />
+    <text x="820.0" y="73.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.6">free</text>
+    <path d="M 460 96 L 460 140" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-ctx)" />
+    <rect x="365" y="142" width="190" height="50" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="460.0" y="162.4" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Compaction</text>
+    <text x="460.0" y="178.7" textAnchor="middle" fontSize="10.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">summarise older turns</text>
+    <path d="M 140 96 L 140 140" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-ctx)" />
+    <rect x="40" y="142" width="200" height="50" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="140.0" y="162.4" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Stable prefix</text>
+    <text x="140.0" y="178.7" textAnchor="middle" fontSize="10.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">cache-friendly, rarely changes</text>
+    <path d="M 650 96 L 650 140" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-ctx)" />
+    <rect x="575" y="142" width="200" height="50" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="675.0" y="162.4" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">Progressive disclosure</text>
+    <text x="675.0" y="178.7" textAnchor="middle" fontSize="10.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">load only when needed</text>
+    <text x="440" y="232.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">The harness decides what earns a place; more space does not mean better attention.</text>
+  </svg>
+</Figure>
+
 ## Stability is a property of the context
 
 A less obvious aspect is order. Many prompt caching methods rely on the beginning of a prompt staying identical between two calls. The inference engine can then reuse parts that have already been computed, which lowers cost and latency.[^prompt-caching]

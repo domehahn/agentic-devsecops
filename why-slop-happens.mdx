@@ -35,6 +35,24 @@ Generative AI has dissolved that relationship. A ten-page report is created in s
 
 Where two activities differ in cost, behaviour shifts. More is produced than checked. Not out of malice, but because it is the obvious thing to do: the result looks good, time is short, and someone will surely read it. Slop is what falls through that gap.
 
+<Figure caption="Generation got cheap; verification did not. Slop is what happens when nobody pays the verification cost up front.">
+  <svg viewBox="0 0 880 170" role="img" aria-label="The asymmetry of slop: producing it is cheap, checking and repairing it is expensive and falls on someone else" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    
+    <text x="20" y="26.0" textAnchor="start" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="0.8">Sender</text>
+    <rect x="140" y="12" width="90" height="24" rx="4" fill="currentColor" fillOpacity="0.25" />
+    <text x="240" y="29.0" textAnchor="start" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">generate: minutes</text>
+    <text x="20" y="76.0" textAnchor="start" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="0.8">Recipient</text>
+    <rect x="140" y="62" width="200" height="24" rx="4" fill="currentColor" fillOpacity="0.12" />
+    <rect x="340" y="62" width="220" height="24" rx="4" fill="currentColor" fillOpacity="0.2" />
+    <rect x="560" y="62" width="160" height="24" rx="4" fill="currentColor" fillOpacity="0.3" />
+    <text x="240" y="79.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="1.0">read</text>
+    <text x="450" y="79.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="1.0">check</text>
+    <text x="640" y="79.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="1.0">repair or redo</text>
+    <text x="440" y="130.0" textAnchor="middle" fontSize="12.5" fontWeight="400" fill="currentColor" fillOpacity="0.8">The time saved by the sender is paid, with interest, by the person who receives the result.</text>
+    <text x="440" y="152.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.6">Illustrative proportions, not measurements.</text>
+  </svg>
+</Figure>
+
 ## Plausibility is not correctness
 
 The second cause does lie in the model, but differently than one might think. Language models generate likely continuations. A likely text is one that looks the way texts of that kind usually look. A likely report has an introduction, a structure and a summary. Likely code has error handling, comments and tests.
