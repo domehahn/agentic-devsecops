@@ -1,0 +1,127 @@
+---
+title: "OpenSpec: Delta Specs for Existing Codebases"
+description: "How OpenSpec centres spec-driven development on changes, keeps a living source of truth and why that suits brownfield work."
+date: "2026-12-04"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+  - software-architecture
+tags:
+  - Spec-Driven Development
+  - OpenSpec
+  - Coding Agents
+featured: false
+draft: false
+language: en
+series:
+  slug: spec-driven-development-frameworks
+  title: "Spec-Driven Development – OpenSpec, BMAD and Spec Kit"
+  order: 3
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance and checked against the official documentation and repositories of the frameworks mentioned (as of December 2026)."
+  tools:
+    - "Claude"
+---
+
+Most software is not written from scratch. It is changed. A team inherits a codebase, adds a feature, fixes a bug, removes an option nobody uses. The frameworks that dominated the early discussion about spec-driven development were designed around the opposite case: a new feature, described from the ground up, implemented into a fresh directory.
+
+OpenSpec, developed by Fission AI, starts from the other end. Its documentation describes it as brownfield-first, and its central concept is not the specification but the **change**.[^openspec-readme] This part looks at how that shift in perspective plays out, and why it makes OpenSpec the lightest of the three frameworks in this series. Everything here follows the OpenSpec repository and documentation as of December 2026.
+
+## Two folders, two kinds of truth
+
+An OpenSpec project has a small, predictable structure:
+
+```text
+openspec/
+├── config.yaml
+├── specs/                  # what the system does today
+│   └── auth/
+│       └── spec.md
+└── changes/                # what we intend to change
+    ├── add-2fa/
+    │   ├── proposal.md
+    │   ├── design.md
+    │   ├── tasks.md
+    │   └── specs/
+    │       └── auth/
+    │           └── spec.md # delta against openspec/specs/auth
+    └── archive/
+```
+
+The distinction between the two folders is the whole idea. `openspec/specs/` is the **source of truth**: a description of the current behaviour of the system, organised by domain. `openspec/changes/` holds proposals that have not been completed yet. Each change lives in its own folder with a proposal, an optional design, a task list and the spec deltas it intends to apply.
+
+When a change is done, it is **archived**. Archiving merges its deltas into the main specs and moves the change folder into `changes/archive/` with a date prefix. The specs then describe the system as it is after the change, and the archive keeps a record of how it got there.
+
+This is the mechanism that the other frameworks lack. Spec Kit leaves a history of feature documents. OpenSpec maintains a current description of the system that changes with every completed change. On Böckeler's scale, that places it firmly at the spec-anchored level.[^boeckeler]
+
+## Delta specs
+
+The format of the specifications is deliberately constrained. Each requirement is a heading with a normative statement, followed by scenarios:
+
+```markdown
+### Requirement: Session timeout
+The system SHALL end a session after 30 minutes of inactivity.
+
+#### Scenario: Idle user is logged out
+- GIVEN a logged-in user
+- WHEN no request arrives for 30 minutes
+- THEN the next request is redirected to the login page
+```
+
+A change does not rewrite this file. It describes only what is different, in sections named `## ADDED Requirements`, `## MODIFIED Requirements` and `## REMOVED Requirements`. A change that shortens the timeout to 15 minutes contains a single modified requirement, not a copy of the whole authentication spec.
+
+Deltas have two consequences that are easy to miss.
+
+First, they keep **review focused**. A reviewer reads what is supposed to change, in the vocabulary of behaviour, before reading any code. That is exactly the review that spec-driven development promises to move forward, and deltas make it small enough that people actually do it.
+
+Second, they make **removal explicit**. Most change processes are good at describing additions and bad at describing what goes away. A `REMOVED` section forces the question of whether a behaviour is really no longer needed, and it leaves a trace when it is dropped.
+
+## The OPSX workflow
+
+The default workflow, the `spec-driven` schema, runs through proposal, specs, design, tasks and implementation. The current command set is called OPSX. Its core profile contains a handful of commands:
+
+| Command            | Purpose                                                          |
+| ------------------ | ---------------------------------------------------------------- |
+| `/opsx:explore`    | Think through an idea with the agent before committing to it     |
+| `/opsx:propose`    | Create a change folder with proposal, deltas, design and tasks   |
+| `/opsx:apply`      | Implement the tasks of a change                                  |
+| `/opsx:update`     | Revise a change when understanding improves                      |
+| `/opsx:sync`       | Merge deltas into the main specs without archiving               |
+| `/opsx:archive`    | Merge deltas and move the change to the archive                  |
+
+An expanded profile, selected with `openspec config profile`, adds finer-grained commands such as `/opsx:new`, `/opsx:continue`, `/opsx:ff` for fast-forwarding through the artifacts, and `/opsx:verify` for checking an implementation against its change. Older material refers to a legacy workflow with commands like `/openspec:proposal`; the concepts carried over, the names did not.
+
+Next to the slash commands, a small CLI handles the bookkeeping: `openspec init` sets up a project, `openspec list` and `openspec view` show active changes and specs, `openspec show` displays one of them, and `openspec validate` checks that specs and deltas follow the format.
+
+## Enablers, not gates
+
+The most telling phrase in the OpenSpec documentation is that the dependencies between its artifacts are "enablers, not gates". Where Spec Kit builds a pipeline in which each step depends on the last, OpenSpec treats the artifacts as aids that can be created in any order and revised at any time. A change can start with tasks and grow a design later. A proposal can be updated after implementation has revealed something new.
+
+The README describes OpenSpec as "a lightweight spec layer so you agree on what to build before any code is written." That framing is honest about what a specification can do. It does not claim to control the agent. It claims to give the person and the agent a shared, written understanding before code is produced.
+
+This flexibility is also the main answer to Böckeler's critique of one workflow for every size of change. A one-line fix can be a change folder with a two-sentence proposal and a single modified requirement. A larger feature can have a full design document. The structure is the same, the amount of text is not. The documentation calls this progressive rigor: a lite spec with a few behaviour-first requirements is the default, and a full spec is reserved for higher-risk work such as API changes, migrations or security concerns.
+
+## Where it gets harder
+
+OpenSpec's strengths come with their own costs.
+
+The main specs are only valuable if they are **accurate**. In a brownfield project, they start out empty or incomplete, and someone has to describe existing behaviour before deltas against it mean anything. OpenSpec makes this incremental, one domain at a time, but it does not remove the work. A spec that describes the system wrongly is worse than none, because the agent will trust it.
+
+**Concurrent changes** can collide. Two change folders that modify the same requirement are both valid on their own. Whoever archives second has to reconcile them, much like a merge conflict in code, except that no tool flags it as clearly.
+
+And the lightness that makes OpenSpec pleasant also means it **enforces little**. There is no constitution with gates, no mandatory clarification step, no structured check against architectural principles. Teams that need that kind of guidance have to bring it themselves, for example through their agent's instruction files or through the project context and per-artifact rules that `openspec/config.yaml` can carry.
+
+## Where OpenSpec fits
+
+OpenSpec is the natural choice for **teams that change existing systems continuously** and want a lasting, behaviour-level description of what those systems do. Its delta model keeps each change small enough to review, and its archive keeps the source of truth current, which is something neither of the other frameworks attempts.
+
+It is less suited to teams that want a framework to guide them through product discovery, architecture and planning. OpenSpec assumes that you already know roughly what you want to change. The next framework in this series assumes the opposite.
+
+<KeyTakeaway>
+OpenSpec centres spec-driven development on changes instead of features. A living set of specs describes the system as it is; each change carries only the deltas it adds, modifies or removes, and archiving merges them back. That makes it lightweight, brownfield-friendly and genuinely spec-anchored, at the price of keeping those specs accurate and bringing your own guardrails.
+</KeyTakeaway>
+
+[^openspec-readme]: Fission AI, OpenSpec repository and documentation. https://github.com/Fission-AI/OpenSpec
+[^boeckeler]: Birgitta Böckeler, "Understanding Spec-Driven-Development: Kiro, spec-kit, and Tessl", martinfowler.com, 15 October 2025. https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html

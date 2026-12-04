@@ -1,0 +1,110 @@
+---
+title: "What Is Spec-Driven Development?"
+description: "Why specifications are back in the age of coding agents, what Böckeler's three levels of commitment mean and what SDD does not solve."
+date: "2026-12-04"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+  - software-architecture
+tags:
+  - Spec-Driven Development
+  - Coding Agents
+  - Specifications
+featured: false
+draft: false
+language: en
+series:
+  slug: spec-driven-development-frameworks
+  title: "Spec-Driven Development – OpenSpec, BMAD and Spec Kit"
+  order: 1
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance and checked against the official documentation and repositories of the frameworks mentioned (as of December 2026)."
+  tools:
+    - "Claude"
+---
+
+For a while, the dominant way of working with coding agents had a name that was half joke, half confession: vibe coding. You describe what you want, the agent writes something, you look at the result, and you nudge until it feels right. For a prototype on a Sunday afternoon, that works surprisingly well. For a system that a team has to maintain for years, it does not.
+
+Spec-driven development, usually shortened to SDD, is the counter-movement. Its premise is simple: before an agent writes code, someone writes down what the code is supposed to do, in a form that both people and agents can read. The agent then works against that document instead of against a chat history.
+
+This series looks at three frameworks that turn this premise into a concrete workflow: **GitHub Spec Kit**, **OpenSpec** and the **BMad Method**. They share the idea but differ sharply in how much structure they impose, where the specification lives and who is supposed to write it. This first part asks what SDD actually is, and why it became interesting at exactly this moment.
+
+## Why specifications are back
+
+Specifications are not new. Requirements documents, use cases, user stories with acceptance criteria and API contracts have existed for decades. Many teams abandoned heavyweight specifications in favour of working software and short feedback loops, and for good reasons: documents went stale, and the code became the only reliable description of the system.
+
+Coding agents change the economics of that trade-off in two ways.
+
+First, **an agent cannot ask the hallway.** A developer who is unsure about a requirement asks a colleague, looks at an old ticket or remembers a conversation from last week. An agent only knows what is in its context. Everything that is not written down is filled with the most plausible assumption, which is exactly how slop is born.
+
+Second, **writing has become cheap, but reviewing has not.** An agent produces a thousand lines in minutes. Checking whether those lines do the right thing takes as long as it always did. A specification moves part of that review forward: it is easier to check whether a two-page description of the intended behaviour is right than to reverse-engineer that intention from a large diff.
+
+GitHub's own description of Spec Kit puts the shift bluntly: "Specifications don't serve code—code serves specifications."[^speckit-philosophy] That is the strongest version of the idea. Not every framework goes that far.
+
+## Three levels of commitment
+
+Birgitta Böckeler, writing on martinfowler.com, proposed a distinction that is useful for comparing the tools.[^boeckeler] She describes three levels:
+
+- **Spec-first:** a specification is written before the AI-assisted work on a task and used for that task.
+- **Spec-anchored:** the specification survives the task and is used for later changes to the same feature.
+- **Spec-as-source:** the specification becomes the primary artifact; people edit the spec, not the generated code.
+
+The difference matters. Spec-first is a discipline for a single change. Spec-anchored means maintaining a second description of the system next to the code, with all the cost that implies. Spec-as-source is a bet that generated code can be treated like a compiled artifact. Böckeler is sceptical of that last step and compares it to model-driven development, warning of "the downsides of both MDD and LLMs: Inflexibility and non-determinism".[^boeckeler]
+
+The three frameworks in this series sit at different points on that scale, and much of their behaviour follows from where they sit.
+
+## What a specification is, and is not
+
+In SDD, a specification is not a design document in the classical sense. The frameworks agree surprisingly well on what belongs in it:
+
+| Belongs in the specification              | Belongs elsewhere                          |
+| ----------------------------------------- | ------------------------------------------ |
+| What the system should do, and why        | Which framework or library to use          |
+| Observable behaviour and edge cases       | Class names and file structure             |
+| Acceptance criteria that can be checked   | Step-by-step implementation instructions   |
+| Open questions that block a decision      | Assumptions presented as facts             |
+
+The technical "how" still gets written down, but in a separate artifact: a plan in Spec Kit, a design document in OpenSpec, an architecture document in the BMad Method. The separation is deliberate. A specification that mixes intent and implementation is hard to review, because a reader cannot tell which sentences are requirements and which are guesses.
+
+The last row in the table is the most important one for avoiding slop. Spec Kit's templates instruct the model to "Mark all ambiguities: Use [NEEDS CLARIFICATION: specific question]" instead of guessing.[^speckit-philosophy] OpenSpec offers an explicit explore step for thinking through requirements before committing to a proposal. The BMad Method dedicates whole roles to asking questions. All three treat an unanswered question as a first-class result, not as a gap to be papered over.
+
+## The common workflow
+
+Underneath their different vocabularies, the three frameworks follow a recognisable sequence:
+
+1. **Clarify intent.** What problem is being solved, for whom, and how will we know it works?
+2. **Specify behaviour.** Requirements and scenarios, written so that they can be checked.
+3. **Plan the implementation.** Architecture, data model, interfaces, decisions and their reasons.
+4. **Break it down.** Small, ordered tasks that an agent can execute one at a time.
+5. **Implement and verify.** Execute the tasks, then check the result against the specification, not against the agent's own summary.
+
+What differs is how strictly the steps are enforced, how many documents each step produces, and whether the specification lives on after the change is done.
+
+## What SDD does not solve
+
+It would be easy to present SDD as the cure for everything that goes wrong with coding agents. It is not, and the more honest proponents say so.
+
+**Agents can still ignore the specification.** A specification is context, and context is a recommendation to a probabilistic model, not a constraint. Böckeler observed agents duplicating existing classes and over-applying rules despite detailed specifications.[^boeckeler] Verification against the specification, by tests or by a separate check, remains necessary.
+
+**More documents mean more review.** A framework that produces six markdown files for a small change has not reduced the review burden; it has moved it. Böckeler's verdict on one tool was direct: "I'd rather review code than all these markdown files."[^boeckeler] The frameworks have since responded with lighter paths for small changes, as later parts of this series show.
+
+**A wrong specification produces wrong code very efficiently.** SDD makes the specification the point of leverage. That cuts both ways.
+
+## How this series is structured
+
+The following parts look at each framework in turn and then compare them:
+
+1. **What spec-driven development is** (this article).
+2. **GitHub Spec Kit:** constitution, specify, plan, tasks, implement and converge.
+3. **OpenSpec:** delta specs and changes for existing codebases.
+4. **The BMad Method:** a team of specialised agents and scale-adaptive planning.
+5. **Choosing a framework:** where each one fits, and where none of them does.
+
+<KeyTakeaway>
+Spec-driven development writes down intent before an agent writes code, so that the agent works against a reviewable description instead of a chat history. It reduces assumptions and moves review forward, but it does not replace verification, and it only helps if the specification stays smaller and clearer than the code it describes.
+</KeyTakeaway>
+
+[^speckit-philosophy]: GitHub, "Specification-Driven Development (SDD)", spec-kit repository. https://github.com/github/spec-kit/blob/main/spec-driven.md
+[^boeckeler]: Birgitta Böckeler, "Understanding Spec-Driven-Development: Kiro, spec-kit, and Tessl", martinfowler.com, 15 October 2025. https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html
