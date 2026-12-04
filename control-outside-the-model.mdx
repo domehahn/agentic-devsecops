@@ -53,11 +53,69 @@ In the harness, this means concretely:
 
 None of these measures requires the model to cooperate. That is where their value lies.
 
+<Figure caption="Control is enforced where actions are executed, in layers the model cannot talk its way through.">
+  <svg viewBox="0 0 880 300" role="img" aria-label="Defense in depth: a proposed action passes several independent layers before it reaches a system" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-ctl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="20" y="118" width="150" height="64" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="95.0" y="145.1" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor" fillOpacity="1.0">Model</text>
+    <text x="95.0" y="162.6" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">proposes an action</text>
+    <rect x="196" y="40" width="82" height="220" rx="6" fill="currentColor" fillOpacity="0.050" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="237.0" y="154.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Permissions</text>
+    <rect x="284" y="40" width="82" height="220" rx="6" fill="currentColor" fillOpacity="0.075" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="325.0" y="146.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Narrow</text>
+    <text x="325.0" y="162.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">tools</text>
+    <rect x="372" y="40" width="82" height="220" rx="6" fill="currentColor" fillOpacity="0.100" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="413.0" y="138.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Secrets</text>
+    <text x="413.0" y="154.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">outside</text>
+    <text x="413.0" y="170.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">context</text>
+    <rect x="460" y="40" width="82" height="220" rx="6" fill="currentColor" fillOpacity="0.125" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="501.0" y="154.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Hooks</text>
+    <rect x="548" y="40" width="82" height="220" rx="6" fill="currentColor" fillOpacity="0.150" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="589.0" y="138.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Approval</text>
+    <text x="589.0" y="154.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">bound to</text>
+    <text x="589.0" y="170.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">action</text>
+    <rect x="636" y="40" width="82" height="220" rx="6" fill="currentColor" fillOpacity="0.175" stroke="currentColor" strokeOpacity="0.45" />
+    <text x="677.0" y="146.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">Sandbox</text>
+    <text x="677.0" y="162.0" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">and egress</text>
+    <line x1="170" y1="150" x2="194" y2="150" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-ctl)" />
+    <rect x="746" y="118" width="114" height="64" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="803.0" y="145.4" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" fillOpacity="1.0">System</text>
+    <text x="803.0" y="161.7" textAnchor="middle" fontSize="10.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">repo, DB, API</text>
+    <line x1="720" y1="150" x2="744" y2="150" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-ctl)" />
+    <text x="440" y="286.0" textAnchor="middle" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">Each layer works without trusting the model’s judgement; no single layer has to be perfect.</text>
+  </svg>
+</Figure>
+
 ## Approvals must be bound to specific actions
 
 Human-in-the-loop is often seen as the ultimate safeguard. A human looks at what the agent is about to do and approves it. But here, too, the implementation in the harness decides whether the control works.
 
 An approval is only worth as much as its binding to a specific action with specific parameters. A blanket permission for "all deployments in this session" shifts responsibility without exercising it. Likewise, the harness must ensure that an approved action is not changed afterwards: whoever approves a command with a certain target environment must not find that a different target was substituted between approval and execution.
+
+In code, binding means the approval refers to a fingerprint of the exact action, and the harness checks that fingerprint again immediately before execution:
+
+```python title="bound_approval.py"
+import hashlib
+import json
+
+
+def fingerprint(action: dict) -> str:
+    canonical = json.dumps(action, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+def request_approval(action, approvals):
+    token = approvals.ask_human(summary=action, fingerprint=fingerprint(action))
+    return token  # valid for exactly this action, once
+
+
+def execute(action, token, approvals, runtime):
+    if not approvals.consume(token, fingerprint(action)):
+        raise PermissionError("approval does not match this action")
+    return runtime.run(action)
+```
+
+If the agent changes the target environment after approval, the fingerprint changes and execution fails. The approval cannot be reused for a second action either.
 
 This is not theoretical hair-splitting. The more an agent does on its own, the more often people are asked for approvals, and the greater the temptation to grant them routinely. A good harness therefore makes approvals rare, precise and well-justified rather than frequent and vague.
 

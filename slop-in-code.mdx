@@ -42,6 +42,30 @@ Working with coding agents reveals recurring patterns. None of them is new; peop
 
 **4. The test that checks nothing.** Test coverage goes up. The tests call the function and check that no error occurs. Whether the result is right, they don't check. Sometimes the expected result is computed from the same logic that is supposed to be tested.
 
+```python title="test_vat.py"
+from decimal import Decimal
+
+from billing.vat import VAT_RATE, calculate_vat
+
+
+# Slop: runs the code, raises coverage, proves nothing.
+def test_calculate_vat():
+    result = calculate_vat(100)
+    assert result is not None
+
+
+# Also slop: the expectation repeats the implementation.
+def test_calculate_vat_mirrors_code():
+    assert calculate_vat(100) == 100 * VAT_RATE
+
+
+# A test: independent expected values, including the edge cases.
+def test_calculate_vat_standard_rate():
+    assert calculate_vat(Decimal("100.00")) == Decimal("19.00")
+    assert calculate_vat(Decimal("0.05")) == Decimal("0.01")   # rounding
+    assert calculate_vat(Decimal("0")) == Decimal("0")
+```
+
 **5. The invented interface.** The code calls a method that doesn't exist in the library version in use, or a configuration field that never existed. If the path isn't tested, it only shows up in production.
 
 **6. The commented obvious.** `// increment counter` above `counter++`. Comments that describe what the code does instead of why. They double the length without adding information.
