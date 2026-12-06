@@ -1,0 +1,98 @@
+---
+title: "Configuration That Was Never Run Is a Hope: Why Skills and Hooks Need Tests"
+description: "Skills and hooks shape what an agent does, yet most teams ship them untested. Why that fails, and what a test strategy for agent extensions looks like."
+date: "2026-12-06"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+  - platform-engineering
+tags:
+  - Testing
+  - Skills
+  - Hooks
+  - Harness Engineering
+  - Quality Gates
+featured: false
+draft: false
+language: en
+series:
+  slug: testing-and-validating-skills-and-hooks
+  title: "Testing and Validating Skills and Hooks"
+  order: 1
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance from the author's own notes and checked against the current Claude Code and Codex documentation."
+  tools:
+    - "Claude"
+---
+
+Every team that adopts a coding agent eventually writes its first skill and its first hook. The skill describes how the team reviews a pull request. The hook blocks writes to the production Terraform directory. Both are small, both look obviously correct, and both are committed after a single successful try. That is the moment the trouble begins, because a single successful try is the weakest evidence a piece of software can have.
+
+The earlier articles in this blog treated skills and hooks as design material: what they are, where they sit in the harness, what belongs in which layer. This series asks the uncomfortable follow-up. How do you know that any of it works?
+
+## Extensions are code, but nobody treats them that way
+
+A hook is a program. It reads input, makes a decision and returns an exit code. A skill is a folder of instructions, scripts and references that is loaded into a model's context under certain conditions. A permission rule is a pattern that matches or fails to match. Each of these artefacts has a precise job, and each can be wrong in the ways any code can be wrong: a regular expression that is too greedy, a path that only exists on one laptop, a condition that was true when it was written and false after the next refactoring.
+
+And yet these files rarely pass through the process that protects the rest of the repository. They are not linted, they have no test directory, and a change to `settings.json` is reviewed with a glance because it is "just config". The result is a strange asymmetry. The application code that the agent writes is scrutinised by unit tests, static analysis and review, while the rules that govern the agent itself are trusted on faith.
+
+This matters more than it first appears, because extensions fail quietly. A failing unit test turns a pipeline red. A hook that never fires turns nothing red at all. The agent simply behaves as if the rule did not exist, and the team learns about it only when the rule would have mattered.
+
+## Two kinds of failure
+
+It helps to separate the failures into two families, because they need different remedies.
+
+The first family is **wiring failure**. The hook script is correct, but the matcher does not match the tool name, the path in the configuration is relative to the wrong directory, the file lacks the executable bit, or the harness version in CI does not know the event at all. The rule is perfect and it never runs. Wiring failures are boring, binary and entirely deterministic, which means they can be caught with certainty.
+
+The second family is **behavioural failure**. A skill's description is too vague, so the model does not load it when it should. It is too eager, so the model loads it for unrelated tasks and spends tokens on irrelevant instructions. The instructions are followed in nine runs out of ten and ignored in the tenth. Behavioural failures involve a probabilistic component, which means they cannot be caught with a single run. They have to be measured.
+
+Most of the confusion about testing agent extensions comes from mixing these two families up. Teams try to apply deterministic thinking to a skill ("it worked when I tried it") or probabilistic hand-waving to a hook ("the model usually respects it"). A hook should never need statistics. A skill should never be trusted without them.
+
+<KeyTakeaway>
+Wiring failures are deterministic and must be tested with certainty. Behavioural failures are probabilistic and must be measured over many runs. Confusing the two produces either false confidence or needless doubt.
+</KeyTakeaway>
+
+## A pyramid for the harness
+
+The familiar test pyramid translates well, provided the layers are renamed. At the base sit **static checks**: is the frontmatter valid, does the skill name match its directory, is the JSON in the settings file well formed, are the referenced scripts present and executable? These run in milliseconds, need no model and no network, and they catch a surprising share of real defects.
+
+One level up are **unit tests for hooks**. A hook is fed a fabricated event on standard input and is expected to answer with a particular exit code and message. This is where the deterministic part of the harness earns its keep, because the whole point of a hook is that its behaviour can be specified exactly. The second article in this series is devoted to it.
+
+Above that sit **trigger tests for skills**. Given a prompt, is the skill selected or not? Here the model enters the picture for the first time, so the tests are repeated and judged by rate rather than by single outcome. Then come **behavioural evaluations**, which compare an agent with the skill against the same agent without it on realistic tasks. Finally, at the top, a small number of **end-to-end runs** exercise the complete configuration in a throwaway repository, exactly as a developer would meet it.
+
+<Figure caption="The test pyramid for a harness: the cheap, certain layers at the base run constantly, the statistical layers at the top run rarely.">
+  <svg viewBox="0 0 880 300" role="img" aria-label="Test pyramid with five layers from static checks at the base to end-to-end runs at the top" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <polygon points="270,20 330,20 376,72 224,72" fill="currentColor" fillOpacity="0.30" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <polygon points="224,72 376,72 422,124 178,124" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <polygon points="178,124 422,124 468,176 132,176" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <polygon points="132,176 468,176 514,228 86,228" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <polygon points="86,228 514,228 560,280 40,280" fill="currentColor" fillOpacity="0.07" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="300" y="50" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">End-to-end</text>
+    <text x="300" y="102" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">Behavioural evals</text>
+    <text x="300" y="154" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">Skill trigger tests</text>
+    <text x="300" y="206" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">Hook fixtures</text>
+    <text x="300" y="258" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">Static checks</text>
+    <text x="600" y="50" fontSize="12" fill="currentColor" fillOpacity="0.8">few runs · scheduled · model involved</text>
+    <text x="600" y="102" fontSize="12" fill="currentColor" fillOpacity="0.8">repeated tasks · scheduled · model involved</text>
+    <text x="600" y="154" fontSize="12" fill="currentColor" fillOpacity="0.8">repeated prompts · on skill changes</text>
+    <text x="600" y="206" fontSize="12" fill="currentColor" fillOpacity="0.8">fabricated events · every commit · no model</text>
+    <text x="600" y="258" fontSize="12" fill="currentColor" fillOpacity="0.8">lint and wiring · every commit · no model</text>
+  </svg>
+</Figure>
+
+The shape is deliberate. The cheap, certain tests are numerous and run on every commit. The expensive, statistical ones are few and run on a schedule or when something relevant changes. A team that builds only the top of the pyramid pays too much for too little information. A team that builds only the bottom is certain that everything is wired correctly and has no idea whether the agent is any better for it.
+
+## What a test is allowed to claim
+
+There is a second, quieter reason to test: it forces precision about what an extension is supposed to do. Try to write the test for a skill whose purpose is "help with security reviews" and the difficulty is immediate. Which prompts should load it? Which must not? What would a better result look like, in terms a script could check? Vague skills resist testing for the same reason they resist being followed. A description that cannot be turned into a positive and a negative example is a description the model will also misjudge.
+
+Testing therefore improves the artefact even before the first test runs. The act of writing down "this prompt should trigger the skill, this similar-looking one should not" is a form of specification, and it tends to expose overlapping skills, contradictory hooks and rules whose scope nobody actually agreed on.
+
+## The cost of not testing
+
+The objection is predictable: this is a lot of ceremony for a few small files. The answer is that the files are small precisely because the leverage is large. A single hook runs on every tool call of every developer on the team. A single skill description is read in every session, whether or not the skill is used. When such an artefact is wrong, it is wrong everywhere, repeatedly and silently.
+
+The remaining articles in this series build the pyramid from the bottom. They start with hooks as ordinary programs, move to the static validation and triggering of skills, then to evaluating whether a skill actually improves outcomes, and finally to running the complete harness in CI and keeping it honest as models and tools change.
+
+The next article starts where certainty is cheapest: with the hook.

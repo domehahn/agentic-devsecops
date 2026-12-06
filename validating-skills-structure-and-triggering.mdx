@@ -1,0 +1,119 @@
+---
+title: "Validating Skills: Structure You Can Lint and Triggers You Can Measure"
+description: "Before asking whether a skill improves results, ask whether it is valid and whether it loads at the right moments. Static checks and trigger tests."
+date: "2026-12-06"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+tags:
+  - Skills
+  - Testing
+  - Validation
+  - Progressive Disclosure
+  - Claude Code
+featured: false
+draft: false
+language: en
+series:
+  slug: testing-and-validating-skills-and-hooks
+  title: "Testing and Validating Skills and Hooks"
+  order: 3
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance from the author's own notes and checked against the current Claude Code and Codex documentation."
+  tools:
+    - "Claude"
+---
+
+A skill has two lives. In the first, it is a folder in a repository: a `SKILL.md` file, perhaps some scripts and reference documents. In the second, it is a short description that sits in a model's context and a body of instructions that arrives only when the model decides it is relevant. The first life is entirely deterministic and can be validated with the same tools as any other file. The second depends on a judgement made by a language model and can only be measured.
+
+Most skill problems that look mysterious turn out to belong to one of these two lives, and it saves a great deal of effort to find out which before investigating anything else.
+
+## The first life: static validation
+
+Because a skill has a defined structure, a great deal of it can be checked mechanically.[^agentskills] The checks are modest and each one prevents a real class of failure.
+
+The frontmatter must parse and must contain the required fields. The `name` must follow the naming rules and match the name of the containing directory, since a mismatch is a common reason why a skill is silently ignored. The `description` must exist and must not exceed the permitted length. Every file that the instructions refer to must actually be there, because a skill that says "see `references/rubric.md`" and ships no such file sends the agent searching. Every script must be executable and should answer a `--help` call without side effects. And the body should stay within a sensible size, with a warning when it grows past a few hundred lines, since the instructions are paid for in full on every activation.
+
+A small validation script in the repository, run on every commit, turns these from conventions into guarantees:
+
+```bash title="scripts/validate-skills.sh"
+#!/usr/bin/env bash
+set -euo pipefail
+status=0
+
+for dir in .claude/skills/*/; do
+  name=$(basename "$dir")
+  file="$dir/SKILL.md"
+
+  [ -f "$file" ] || { echo "$name: SKILL.md missing"; status=1; continue; }
+
+  declared=$(awk '/^name:/{print $2; exit}' "$file")
+  [ "$declared" = "$name" ] || { echo "$name: name field is '$declared'"; status=1; }
+
+  grep -q '^description:' "$file" || { echo "$name: description missing"; status=1; }
+
+  lines=$(wc -l < "$file")
+  [ "$lines" -le 400 ] || echo "$name: warning, $lines lines of instructions"
+done
+
+exit $status
+```
+
+The Agent Skills specification points to a reference library that performs this validation properly, which is preferable to a hand-written script once the checks grow beyond a few lines.[^agentskills] What matters is not which tool does it but that it runs without anybody having to remember.
+
+One more static check is worth having, and it concerns the relationship between skills rather than any single one. Collect all descriptions and look at them together. Two skills whose descriptions overlap will compete for the same prompts, and the model's choice between them will look random from the outside. Reading the full list once, as the model reads it, is often enough to find the collision.
+
+## The second life: does it load?
+
+Passing validation proves that a skill is well formed. It says nothing about whether the model will ever pick it. That decision rests almost entirely on the frontmatter description, which is the only part of the skill that is always in context. A description is therefore best understood as a classifier written in natural language, and it should be tested like one.
+
+A classifier is tested with labelled examples. For a skill there are three kinds, and each answers a different question.
+
+**Positive prompts** are requests the skill is meant to handle, phrased the way real users phrase them, including the lazy and the indirect ones. "Review this PR" and "can you check whether this diff is safe to merge" should both load a review skill. If only the first does, the description is keyed to a vocabulary that users do not share.
+
+**Negative prompts** are requests that have nothing to do with the skill. They guard against the opposite defect, a skill so broad that it loads for everything and spends tokens in every session.
+
+**Near-miss prompts** are the valuable ones. They look like positives and are not: asking *about* code review practices as opposed to asking for a review, or a security question that belongs to a different skill. These are the cases in which a description that is almost right fails, and they are where most refinement happens.
+
+| Prompt type  | Example for a review skill                  | Expected outcome       | Defect it reveals                         |
+| ------------ | ------------------------------------------- | ---------------------- | ----------------------------------------- |
+| Positive     | "Can you check whether this diff is safe?"  | Loads in nearly all runs | Description uses the author's vocabulary |
+| Negative     | "Write a function that parses ISO dates"    | Loads in almost no run | Description is too broad                  |
+| Near miss    | "What makes a good code review culture?"    | Watched for drift      | Description is almost, but not quite, right |
+
+A tiny fixture file keeps the examples together and under version control:
+
+```yaml title=".claude/skills/pr-review/tests/triggers.yaml"
+should_trigger:
+  - "Review this pull request before I merge it"
+  - "Can you check whether this diff is safe?"
+  - "Look over my changes in the auth module"
+should_not_trigger:
+  - "Write a function that parses ISO dates"
+  - "Explain how Git rebase works"
+near_misses:
+  - "What makes a good code review culture?"
+  - "Summarise the changes in the last release"
+```
+
+## Measuring a trigger rate
+
+Running these prompts once proves little, because the model's choice is not perfectly stable. Each prompt is sent several times in a fresh session and the outcome is recorded: was the skill loaded or not? The result is a rate, and the expectations are expressed as thresholds. Positives should load in nearly every run, negatives in almost none, and near misses are watched for drift rather than held to a hard limit.
+
+Headless modes of the coding agents make this practical, since a prompt can be run non-interactively and the output, including which tools and skills were used, can be inspected as structured data. The details differ between harnesses and change between versions, so it is worth wrapping the invocation in one small function and keeping the rest of the test suite independent of it.
+
+Two cautions apply. First, the tests are only as good as their isolation: a fresh session with no prior context, because a skill that was loaded earlier in the conversation will appear to trigger for everything that follows. Second, the number of runs should be proportional to the stakes. Five runs per prompt reveal a gross problem. Detecting a skill that loads in eight out of ten cases instead of ten out of ten needs more, and a team should decide how much certainty a description deserves before paying for it.
+
+## What the results tell you
+
+A low positive rate points almost always at the description: too abstract, too narrow, or phrased in the author's vocabulary instead of the user's. A high negative rate points at the same place from the other side. The remedy is rarely more instructions. It is a sharper first sentence that says what the skill does and when it applies, and the tests turn that editing from guesswork into a loop with feedback.
+
+<KeyTakeaway>
+Validate a skill's structure with a linter on every commit, and treat its description as a classifier that is tested with positive, negative and near-miss prompts, repeated enough times to see a rate instead of an anecdote.
+</KeyTakeaway>
+
+A skill that is valid and loads at the right moments can still make things worse. The next article asks how to find out whether it makes them better.
+
+[^agentskills]: Agent Skills Specification. https://agentskills.io/specification
