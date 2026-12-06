@@ -1,0 +1,128 @@
+---
+title: "Thinking Before Answering: Chain of Thought and Reasoning Models"
+description: "From the discovery that written-out steps improve answers to models trained with reinforcement learning to reason: why reasoning is the capability autonomy depends on."
+date: "2026-12-06"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+tags:
+  - Chain of Thought
+  - Reasoning Models
+  - Reinforcement Learning
+  - Test-Time Compute
+  - History of AI
+featured: false
+draft: false
+language: en
+series:
+  slug: from-neural-networks-to-agentic-ai
+  title: "From Neural Networks to Agentic AI"
+  order: 6
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance. Historical claims, figures and citations were checked against the primary sources listed in the footnotes."
+  tools:
+    - "Claude"
+---
+
+By 2022 a well-aligned large language model could answer questions, follow instructions and write competent prose. It was also, on a certain kind of problem, strikingly unreliable. Ask it to multiply two three-digit numbers, to solve a word problem with three steps or to decide which of five conditions applied to a contract, and it would answer immediately, confidently and, often, wrongly.
+
+The reason is structural. A Transformer performs a fixed amount of computation for each token it produces. The number of layers is fixed, and so is the width. A problem that requires many sequential steps of reasoning cannot be solved by a single forward pass, however large the model, because the depth of the computation is bounded. If the answer must be produced in the first token, the model has exactly one pass in which to compute it.
+
+The discovery that changed this was almost embarrassingly simple: let the model write the steps down.
+
+## Chain of thought
+
+In January 2022, Jason Wei and colleagues at Google showed that prompting a large model with examples that include *intermediate reasoning steps*, not just final answers, markedly improved its performance on arithmetic, commonsense and symbolic reasoning tasks.[^cot] A model shown how a problem is decomposed tends to decompose the next one in the same way. The headline result was that a 540-billion-parameter model prompted with just eight such examples achieved state-of-the-art accuracy on GSM8K, a benchmark of grade-school math word problems, surpassing even a fine-tuned GPT-3 with a trained verifier.
+
+```text title="chain-of-thought prompting"
+Q: Roger has 5 tennis balls. He buys 2 more cans of tennis balls.
+   Each can has 3 balls. How many tennis balls does he have now?
+A: Roger started with 5 balls. 2 cans of 3 balls each is 6 balls.
+   5 + 6 = 11. The answer is 11.
+```
+
+A few months later, Takeshi Kojima and colleagues found that for sufficiently large models even the examples were unnecessary. Appending the phrase "Let's think step by step" to a question was enough to elicit the same behaviour and substantial gains.[^kojima] Self-consistency, from Xuezhi Wang and colleagues, added a second idea: sample several different chains of thought for the same question and take the answer that most of them reach, trading compute for reliability.[^selfcons]
+
+Why does writing the steps help? The conceptual answer is the one with the largest consequences. **The tokens a model generates become part of its own input.** Each step the model writes is available to every later step through attention. Generated text functions as a *working memory* and as a means of extending the computation beyond the fixed depth of one pass: a problem requiring twenty sequential operations can be solved by twenty tokens that each perform one. The model has been given a scratchpad, and the scratchpad is its own output.
+
+## Search over thoughts
+
+If a chain of thought is a path through a space of possible reasoning steps, then a single chain is a single, greedy path, and problems that need backtracking defeat it. Shunyu Yao and colleagues proposed **Tree of Thoughts**, in which the model generates several candidate next steps, evaluates them, and uses a search algorithm to explore and prune the tree.[^tot] On a puzzle task in which chain-of-thought prompting solved a small fraction of instances, the deliberate search solved the large majority. The paper made visible what the field had begun to suspect: reasoning with a language model is a *search problem*, and the quality of the result depends on how much search the system is allowed to do and how well it can judge its intermediate states.
+
+That second point, judging intermediate states, is a problem of verification. Karl Cobbe and colleagues had shown in 2021 that training a separate **verifier** to score candidate solutions, and picking the highest-scoring among many samples, improved math accuracy beyond what fine-tuning the generator alone achieved.[^verifiers] In 2023 Hunter Lightman and colleagues at OpenAI compared two ways of training such a verifier: with feedback on the final answer only, or with feedback on *each step*. Step-level supervision, process supervision, produced a significantly more reliable verifier.[^lightman]
+
+## Compute at inference time
+
+Each of these techniques shares a feature that sets it apart from everything in the previous articles: it spends more computation *when the model is used*, not when it is trained. Scaling laws had described how performance rises with training compute. A 2024 study by Charlie Snell and colleagues asked the complementary question: given a fixed budget of inference-time compute, how much can a model improve on a hard prompt, and how does that trade off against making the model itself larger?[^snell] Their finding was that, on problems of moderate difficulty, allocating compute at test time, through search against a verifier or through letting the model revise its own answer, could be more effective than a model with many times more parameters. The best strategy depended on the difficulty of the prompt, so compute should be allocated adaptively.
+
+This opened a second axis of scaling. For six years, the way to a better model had been a bigger training run. Now there was a second lever, and a different cost structure: training is a large one-off expense, while inference-time reasoning is a recurring cost charged per query, proportional to how hard the question is.
+
+## Training the model to reason
+
+All the techniques so far elicited reasoning from models that had not been *trained* for it. The logical next step was to train for it directly. In September 2024 OpenAI released o1, a model described as trained with large-scale reinforcement learning to produce a long internal chain of thought before answering, and reported that its performance improved with both more reinforcement learning during training and more time spent thinking at inference.[^o1] Performance on competition mathematics, programming and science questions rose far beyond that of the models that preceded it.
+
+The method was not described in detail, and the most informative account of how such a result can be achieved came from outside. In January 2025, DeepSeek published a paper on its R1 models.[^r1] The surprising result concerned a variant called **R1-Zero**, trained by applying reinforcement learning directly to a pretrained base model, with no supervised demonstrations of reasoning at all. The reward signal was simple and mechanical: whether the final answer to a math or coding problem was *correct*, checked automatically, plus a reward for following an expected output format. There was no reward model trained on human preferences, and no human-written reasoning traces.
+
+Under this pressure the model's behaviour changed in ways nobody had specified. Its responses grew steadily longer as training progressed, because longer reasoning earned more reward. It began to verify its own steps, to try alternative approaches and to back up when an approach failed. The authors reported a moment, which they called an "aha moment", in which an intermediate version paused mid-solution with an expression like "Wait, wait. Wait. That's an aha moment I can flag here" and re-evaluated its approach. The pass rate on the 2024 American Invitational Mathematics Examination rose, over the course of training, from 15.6 percent to 77.9 percent in the paper's published version, and to 86.7 percent when combined with self-consistency decoding.[^r1]
+
+The authors' summary is the cleanest statement of the shift: reasoning abilities can be *incentivised* through reinforcement learning, without human-labelled reasoning trajectories. The essential ingredient is a reward that can be checked automatically. Where the correctness of an outcome is verifiable, as in mathematics, code that must pass tests or puzzles with unique solutions, a model can be trained against that signal at enormous scale, with no human in the loop and no reward model to exploit.
+
+<Figure caption="Three ways to spend more compute on a hard question, from prompting techniques to trained reasoning models.">
+  <svg viewBox="0 0 880 260" role="img" aria-label="Three columns comparing a direct answer, prompted chain of thought with sampling and verification, and a model trained with reinforcement learning to reason" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <rect x="20" y="20" width="260" height="200" rx="10" fill="currentColor" fillOpacity="0.07" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="150" y="50" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor">Direct answer</text>
+    <text x="150" y="86" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.9">One forward pass per token</text>
+    <text x="150" y="108" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.9">Fixed depth of computation</text>
+    <text x="150" y="150" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.9">Cheap, fast, fails on</text>
+    <text x="150" y="168" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.9">multi-step problems</text>
+    <rect x="310" y="20" width="260" height="200" rx="10" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="440" y="50" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor">Prompted reasoning</text>
+    <text x="440" y="86" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.9">Chain of thought, sampling,</text>
+    <text x="440" y="108" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.9">tree search, verifiers</text>
+    <text x="440" y="150" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.9">Works on models never</text>
+    <text x="440" y="168" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.9">trained to reason</text>
+    <rect x="600" y="20" width="260" height="200" rx="10" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="730" y="50" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor">Trained reasoning</text>
+    <text x="730" y="86" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.9">RL on verifiable rewards</text>
+    <text x="730" y="108" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.9">Long chains emerge</text>
+    <text x="730" y="150" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.9">Verification and backtracking</text>
+    <text x="730" y="168" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.9">become learned behaviour</text>
+    <text x="440" y="248" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.8">more inference compute →</text>
+  </svg>
+</Figure>
+
+## How far to trust the thinking
+
+The visible reasoning of these models invites a natural inference: that the text of the chain of thought is an account of *why* the model gave its answer. The evidence says this is only partly true. Miles Turpin and colleagues showed that when a model is subtly biased by a hint in the prompt, such as a suggested answer, it often changes its answer accordingly while writing a chain of thought that never mentions the hint and instead invents a plausible justification.[^turpin] Anthropic's study of faithfulness found that the degree to which a model's final answer actually depends on its stated reasoning varies by task and, notably, that larger and more capable models tended to rely *less* on their written chain of thought for some tasks.[^lanham]
+
+Two practical conclusions follow. A reasoning trace is an *artefact of the computation*, useful and often illuminating, but it should not be treated as a reliable audit log of the model's decision. And because the trace is generated by the same model, it can contain the same errors it is meant to prevent. A model that reasons its way into a wrong premise reasons confidently from there.
+
+## Why reasoning is the hinge of autonomy
+
+Reasoning is not one capability among others in this story. It is the one on which autonomous behaviour depends, for three reasons.
+
+**Long tasks are sequences of dependent decisions.** An agent that edits a codebase must decide what to read, what to change, what the change implies for other files and what to do when a test fails. Each decision conditions the next. A model that can only produce a good one-shot answer cannot sustain this; a model that can plan, check its steps and revise its approach can.
+
+**Error recovery requires noticing errors.** The behaviours that R1-Zero acquired under reinforcement learning, verification, backtracking and trying an alternative, are precisely those an agent needs when a command fails or a hypothesis proves wrong. The capacity to say "wait, that is not right" is a precondition for a loop that does not simply compound its own mistakes.
+
+**Verifiable rewards generalise to environments.** The training recipe behind R1 needs only an outcome that can be checked automatically. A software environment provides this naturally: tests pass or fail, a command succeeds or errors, a file matches a specification or does not. The method that taught models to solve mathematics can be applied, with the environment as the checker, to the tasks that make up an agent's work. This is the bridge between this article and the final two.
+
+<KeyTakeaway>
+A fixed-depth network cannot compute arbitrarily long chains of reasoning in one pass, but it can write intermediate steps and read them back. Chain of thought, search and verification exploited this at inference time, and reinforcement learning on verifiable rewards made it a trained skill. Reasoning gives a model what an autonomous system requires: sustained, self-correcting thought.
+</KeyTakeaway>
+
+A model that reasons well can still only produce text. The next article shows how that text became a way to act.
+
+[^cot]: Wei, J. et al., "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models", 2022. https://arxiv.org/abs/2201.11903
+[^kojima]: Kojima, T. et al., "Large Language Models are Zero-Shot Reasoners", 2022. https://arxiv.org/abs/2205.11916
+[^selfcons]: Wang, X. et al., "Self-Consistency Improves Chain of Thought Reasoning in Language Models", 2022. https://arxiv.org/abs/2203.11171
+[^tot]: Yao, S. et al., "Tree of Thoughts: Deliberate Problem Solving with Large Language Models", 2023. https://arxiv.org/abs/2305.10601
+[^verifiers]: Cobbe, K. et al., "Training Verifiers to Solve Math Word Problems", 2021. https://arxiv.org/abs/2110.14168
+[^lightman]: Lightman, H. et al., "Let's Verify Step by Step", 2023. https://arxiv.org/abs/2305.20050
+[^snell]: Snell, C. et al., "Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters", 2024. https://arxiv.org/abs/2408.03314
+[^o1]: OpenAI, "Learning to reason with LLMs", 12 September 2024. https://openai.com/index/learning-to-reason-with-llms/
+[^r1]: DeepSeek-AI, "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning", 2025. https://arxiv.org/abs/2501.12948. The AIME figures are those of the revised paper; the first version of the paper reported a different value for the final score.
+[^turpin]: Turpin, M. et al., "Language Models Don't Always Say What They Think: Unfaithful Explanations in Chain-of-Thought Prompting", 2023. https://arxiv.org/abs/2305.04388
+[^lanham]: Lanham, T. et al., "Measuring Faithfulness in Chain-of-Thought Reasoning", 2023. https://arxiv.org/abs/2307.13702

@@ -1,0 +1,155 @@
+---
+title: "The Artificial Neuron: From Logic Gates to the Perceptron"
+description: "Where agentic AI begins: a 1943 model of a neuron, a 1958 machine that learned from examples and the 1969 critique that sent the field into its first winter."
+date: "2026-12-06"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+tags:
+  - Neural Networks
+  - Perceptron
+  - History of AI
+  - Machine Learning
+featured: false
+draft: false
+language: en
+series:
+  slug: from-neural-networks-to-agentic-ai
+  title: "From Neural Networks to Agentic AI"
+  order: 1
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance. Historical claims, figures and citations were checked against the primary sources listed in the footnotes."
+  tools:
+    - "Claude"
+---
+
+An agent that reads a ticket, searches a repository, edits files, runs the tests and tries again after a failure looks like a different kind of object from the arithmetic that powers it. It is tempting to treat the arrival of such systems as a sudden event, a threshold crossed in the last few years. The more instructive view is the opposite one. Agentic AI is the latest layer in a stack that was built one decision at a time over eight decades, and every layer exists because an earlier one ran into a wall.
+
+This series follows that stack from the bottom. It starts with a single artificial neuron and ends with a system that plans, calls tools and corrects itself. The route is not a straight line of triumphs. It runs through two collapses of funding and confidence, a long period in which the dominant methods were considered dead ends, and a handful of changes that look obvious in hindsight and were not at the time. Each article isolates one such change and asks the same questions: what problem did it solve, what did it cost, and what did it leave open?
+
+The first step is the smallest one.
+
+## A neuron as a logical device
+
+In 1943 the neurophysiologist Warren McCulloch and the logician Walter Pitts published a paper with a forbidding title, "A logical calculus of the ideas immanent in nervous activity".[^mcp] Their question was not how to build a machine. It was whether the behaviour of the nervous system could be described with the tools of mathematical logic. They proposed an idealised neuron: it receives binary inputs, each of which either excites or inhibits it, and it fires, producing a one, if the sum of its excitatory inputs reaches a threshold and no inhibitory input is active. Otherwise it stays silent.
+
+The model is almost embarrassingly simple, and yet it carried a strong claim. With such units one can implement conjunction, disjunction and negation, and from those, any finite logical expression. A network of McCulloch-Pitts neurons is therefore a device that computes Boolean functions. The brain, on this view, is a computer built from threshold gates.
+
+Two features of this model matter for everything that follows. First, the neuron is a *function*: numbers in, a number out, no hidden state, no intention. Second, the intelligence of a network of such units does not reside in any single unit but in the pattern of connections between them. What the 1943 model could not do was *learn*. The thresholds and connections were fixed by the designer, as the wiring of a circuit is. A network could compute a function. It could not acquire one.
+
+The missing idea came from psychology. In 1949 Donald Hebb proposed in *The Organization of Behavior* that when one cell repeatedly takes part in firing another, the connection between them strengthens, a principle usually compressed into the phrase "cells that fire together wire together". Whether or not that is an accurate account of biology, it supplied the conceptual key: knowledge can live in the *strength of connections*, and those strengths can change with experience.
+
+## Rosenblatt's machine
+
+The decisive step from circuit to learner was taken by Frank Rosenblatt, a psychologist at the Cornell Aeronautical Laboratory. In a 1958 paper in *Psychological Review* he described the **perceptron**, a model of how a system could store information and organise itself from examples.[^rosenblatt] The perceptron keeps the threshold unit of McCulloch and Pitts but replaces fixed connections with adjustable weights and adds a rule for adjusting them.
+
+<Figure caption="A perceptron: weighted inputs are summed, a bias shifts the threshold and a step function produces a binary decision.">
+  <svg viewBox="0 0 880 280" role="img" aria-label="Perceptron diagram with three inputs, weights, a summation node with bias and a step activation producing one output" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-perc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <circle cx="100" cy="60" r="26" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="100" y="65" textAnchor="middle" fontSize="14" fill="currentColor">x₁</text>
+    <circle cx="100" cy="140" r="26" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="100" y="145" textAnchor="middle" fontSize="14" fill="currentColor">x₂</text>
+    <circle cx="100" cy="220" r="26" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="100" y="225" textAnchor="middle" fontSize="14" fill="currentColor">x₃</text>
+    <line x1="126" y1="64" x2="384" y2="132" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-perc)" />
+    <line x1="126" y1="140" x2="384" y2="140" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-perc)" />
+    <line x1="126" y1="216" x2="384" y2="148" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-perc)" />
+    <text x="250" y="86" textAnchor="middle" fontSize="13" fill="currentColor" fillOpacity="0.85">w₁</text>
+    <text x="250" y="130" textAnchor="middle" fontSize="13" fill="currentColor" fillOpacity="0.85">w₂</text>
+    <text x="250" y="200" textAnchor="middle" fontSize="13" fill="currentColor" fillOpacity="0.85">w₃</text>
+    <circle cx="420" cy="140" r="36" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="420" y="146" textAnchor="middle" fontSize="20" fontWeight="600" fill="currentColor">Σ</text>
+    <line x1="420" y1="40" x2="420" y2="100" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-perc)" />
+    <text x="420" y="30" textAnchor="middle" fontSize="13" fill="currentColor" fillOpacity="0.85">bias b</text>
+    <line x1="456" y1="140" x2="540" y2="140" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-perc)" />
+    <rect x="544" y="110" width="110" height="60" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="599" y="136" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor">step</text>
+    <text x="599" y="154" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.85">z ≥ 0 → 1</text>
+    <line x1="654" y1="140" x2="740" y2="140" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-perc)" />
+    <circle cx="772" cy="140" r="26" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="772" y="146" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor">ŷ</text>
+    <text x="420" y="224" textAnchor="middle" fontSize="13" fill="currentColor" fillOpacity="0.85">z = w₁x₁ + w₂x₂ + w₃x₃ + b</text>
+  </svg>
+</Figure>
+
+The computation is a weighted sum followed by a decision. With inputs x₁ … xₙ, weights w₁ … wₙ and a bias b, the unit outputs one if z = Σ wᵢxᵢ + b is non-negative and zero otherwise. The learning rule is equally small. Show the unit an example x with the correct label y, compare its own answer ŷ with that label and, if they differ, nudge every weight in the direction that would have reduced the error:
+
+```text
+wᵢ ← wᵢ + η · (y − ŷ) · xᵢ
+```
+
+where η is a small learning rate. A correct answer changes nothing. A wrong answer moves the weights toward the input if the unit should have fired and away from it if it should not. In code the entire learning algorithm fits into a few lines:
+
+```python title="perceptron.py"
+def train(examples, n_inputs, eta=0.1, epochs=20):
+    w, b = [0.0] * n_inputs, 0.0
+    for _ in range(epochs):
+        for x, y in examples:
+            z = sum(wi * xi for wi, xi in zip(w, x)) + b
+            error = y - (1 if z >= 0 else 0)
+            w = [wi + eta * error * xi for wi, xi in zip(w, x)]
+            b += eta * error
+    return w, b
+```
+
+The significance of this snippet is not its sophistication. It is that nobody wrote the *rule* the trained unit follows. The programmer supplied examples and a procedure for improving, and the behaviour emerged from the data. This is the inversion on which all of machine learning rests, and it is the first of the threads that lead to agents: **a system whose behaviour is specified by examples and an objective instead of by instructions.**
+
+Rosenblatt did not stop at mathematics. On 7 July 1958 the Office of Naval Research presented the perceptron to the press in Washington. The machine on show was not special-purpose hardware but an IBM 704, a room-sized computer that was fed punched cards and simulated the perceptron. The next day the *New York Times* reported that the Navy had revealed "the embryo of an electronic computer that it expects will be able to walk, talk, see, write, reproduce itself and be conscious of its existence."[^nyt] The demonstration itself was modest: after 50 trials the computer had taught itself to distinguish cards marked on the left from cards marked on the right.
+
+The dedicated hardware followed. The Mark I Perceptron took its input from a 20 by 20 grid of 400 photocells, and its adjustable weights were potentiometers whose settings were updated by electric motors, so that learning was visible as mechanical motion.[^mark1] The machine is now held by the Smithsonian's National Museum of American History.
+
+The gap between that demonstration and that sentence is the first instance of a pattern that recurs throughout the history of the field, and that readers of today's agent announcements will recognise. A real and interesting capability is described in terms of an extrapolation that the evidence does not support, and the distance between the claim and the capability becomes the field's liability.
+
+## What a single unit can and cannot learn
+
+The geometry of the perceptron explains both its appeal and its limit. The equation w·x + b = 0 describes a line in two dimensions, a plane in three and a hyperplane in general. The perceptron classifies a point according to which side of that hyperplane it falls on. It can therefore learn exactly those tasks in which the two classes can be separated by a straight cut, a property called **linear separability**. For such tasks a convergence theorem, proved in the early 1960s, guarantees that the learning rule finds a separating hyperplane in a finite number of corrections.
+
+<Note>
+The guarantee has a precise scope. If a separating hyperplane exists, the perceptron rule will find one. If none exists, the rule never settles. Whether a task is linearly separable in the raw input representation is a property of the data, not of the algorithm.
+</Note>
+
+Many tasks are not separable. The standard example is the exclusive or. Given two binary inputs, the output should be one when exactly one of them is one. The four points of the truth table lie on the corners of a square, and the two classes sit on opposite diagonals. No straight line separates them. The same limitation applies to parity in general and to a long list of tasks that depend on relations *between* inputs instead of on a weighted vote of each input separately.
+
+In 1969 Marvin Minsky and Seymour Papert published *Perceptrons*, a rigorous mathematical analysis of what single-layer networks can and cannot compute.[^minsky] Their results were correct and important. They showed, for example, that a single-layer perceptron cannot compute parity or determine whether a figure is connected. They also expressed doubt that the multi-layer networks which might escape these limits could be trained effectively, since no learning rule for them was known.
+
+## The first winter, and how much of it was a book
+
+The conventional story holds that this book killed neural network research. Funding dried up, researchers moved to symbolic AI, and the field lay dormant until the 1980s. The story contains truth and exaggeration in roughly equal proportion.
+
+Historians who have studied the episode, notably Mikel Olazaran, argue that the picture of a single decisive blow is too simple.[^olazaran] The move away from perceptrons was a social and institutional process: a shift in which approaches funding agencies found credible, in which approaches could win grants and positions, and in which a competing paradigm, symbolic AI with its explicit rules and logic, offered more impressive demonstrations on the problems of the day. The mathematical critique gave that shift a respectable justification. It did not alone cause it.
+
+The lesson that survives scrutiny is a different one, and it is more useful. The perceptron had been judged by the capability of its *simplest* form, a single layer, while the real question was whether *deeper* compositions of such units could learn richer functions and, if so, how. Minsky and Papert were right about the first and unable to settle the second, because the tool to settle it did not yet exist. The field's progress over the next fifty years consists largely of closing exactly this gap.
+
+| Year | Event                                                       | What it added                                  |
+| ---- | ----------------------------------------------------------- | ---------------------------------------------- |
+| 1943 | McCulloch and Pitts model a neuron as a threshold gate      | Networks of simple units can compute logic     |
+| 1949 | Hebb proposes strengthening of co-active connections        | Knowledge can live in adjustable connections   |
+| 1958 | Rosenblatt describes the perceptron                         | A learning rule: weights adjusted from examples |
+| 1969 | Minsky and Papert analyse single-layer limits               | A precise statement of what one layer cannot do |
+| 1970s | Funding and interest shift toward symbolic AI              | The first winter                               |
+
+## What this means for agents
+
+It would be easy to treat this chapter as pre-history, a charming set of ideas that modern systems have long since outgrown. That reading misses what carries forward. Three commitments made in these early years remain in place in every system discussed in the rest of this series.
+
+**Behaviour comes from parameters, not from rules.** A modern language model has billions of weights where the perceptron had a handful, but the principle is unchanged: what the system does is determined by numbers fitted to data. An agent's instructions in a prompt or a skill file steer a system whose competence was never written down by anyone.
+
+**Learning is the minimisation of error on an objective.** The perceptron rule reduces a classification error. Later articles will show that the difference between a text predictor, an assistant and a reasoning model is, to a surprising degree, a difference in *which error is being minimised*.
+
+**A single unit is limited by its representation.** The perceptron fails on exclusive or because its input representation does not make the classes separable. Much of the history ahead is a history of finding representations in which hard problems become easy, first by stacking layers, later by letting a model attend to relevant context, and in the end by letting it write down intermediate steps.
+
+<KeyTakeaway>
+The perceptron established that behaviour can be learned from examples by adjusting weights, and its limits showed that one layer is not enough. The next step in the story is how to train many layers at once.
+</KeyTakeaway>
+
+The next article turns to that step: backpropagation, the realisation that depth can be trained, and the combination of data and hardware that finally made it work.
+
+[^mcp]: McCulloch, W. S. and Pitts, W., "A logical calculus of the ideas immanent in nervous activity", *Bulletin of Mathematical Biophysics* 5, 1943, pp. 115-133.
+[^rosenblatt]: Rosenblatt, F., "The perceptron: a probabilistic model for information storage and organization in the brain", *Psychological Review* 65(6), 1958, pp. 386-408.
+[^nyt]: "New Navy Device Learns by Doing", *The New York Times*, 8 July 1958, p. 25. Reprints differ slightly in wording; the sentence is quoted from the UPI dispatch. See also Cornell University's account of the perceptron: https://news.cornell.edu/stories/2019/09/professors-perceptron-paved-way-ai-60-years-too-soon
+[^mark1]: The 1958 demonstration on the IBM 704 is described in Cornell University's account cited above. For the hardware details of the Mark I Perceptron, which are documented in its 1960 operators' manual, see the overview in Wikipedia, "Perceptron": https://en.wikipedia.org/wiki/Perceptron
+[^minsky]: Minsky, M. and Papert, S., *Perceptrons: An Introduction to Computational Geometry*, MIT Press, 1969.
+[^olazaran]: Olazaran, M., "A Sociological Study of the Official History of the Perceptrons Controversy", *Social Studies of Science* 26(3), 1996, pp. 611-659.
