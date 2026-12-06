@@ -1,0 +1,142 @@
+---
+title: "Tokens and Embeddings: How Text Becomes Numbers"
+description: "A neural network never sees a word. It sees integers that index into a table of vectors. How subword tokenization works, why it produces the quirks everyone has noticed, and what an embedding actually is."
+date: "2026-12-06"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+tags:
+  - Tokenization
+  - Embeddings
+  - BPE
+  - word2vec
+  - History of AI
+featured: false
+draft: false
+language: en
+series:
+  slug: from-neural-networks-to-agentic-ai
+  title: "From Neural Networks to Agentic AI"
+  order: 3
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance. Figures and citations were checked against the primary sources listed in the footnotes; the tokenizer outputs were produced by running the tiktoken library."
+  tools:
+    - "Claude"
+---
+
+The previous article ended with a network that learns its own features from data. Language raises a problem that images did not: before a network can learn anything about text, the text has to become numbers, and the way it becomes numbers is a design decision with consequences that last through the whole stack. It determines what the model can spell, what it finds cheap or expensive, how much a request costs, and why a model that writes a convincing report on botany can still miscount the letters in a word.
+
+The conversion happens in two steps. A **tokenizer** cuts the text into pieces and replaces each piece with an integer. An **embedding table** replaces each integer with a vector. Everything the network does afterwards happens on those vectors. The words never enter.
+
+## Three ways to cut text
+
+The obvious choice is to cut at spaces, so that every word is a unit. It fails quickly. A vocabulary that covers a language has hundreds of thousands of entries, each rare word gets too few training examples to learn from, and any word that was not in the training data, a new product name, a typo, a German compound, is simply unknown. Translation systems of the early 2010s handled this with a catch-all "unknown" symbol or a back-off dictionary, which is as bad as it sounds.
+
+The opposite choice is to cut into single characters. Nothing is ever unknown, and the vocabulary is tiny, but sequences become very long. A sentence of twenty words becomes more than a hundred symbols, and since the cost of attention grows with the square of the sequence length, as the next article explains, this is expensive.
+
+The solution that won sits in between. In 2015 Rico Sennrich, Barry Haddow and Alexandra Birch adapted **byte pair encoding**, a compression algorithm published by Philip Gage in 1994, to the segmentation of words.[^bpe] The procedure is simple enough to describe in a paragraph. Start with every character as its own symbol. Count which pair of adjacent symbols occurs most often in the training text, merge that pair into a new symbol, and repeat until the vocabulary has the desired size. Frequent words end up as single symbols, rarer words are assembled from a few pieces, and a word never seen before can always be spelled out from smaller parts. Nothing is ever unknown.
+
+<Figure caption="Three granularities. Subword units keep sequences short without ever meeting an unknown word.">
+  <svg viewBox="0 0 880 250" role="img" aria-label="Three tokenization strategies compared for the word unbelievably: whole words give one unit but an unbounded vocabulary, characters give twelve units with a tiny vocabulary, subwords give three units with a vocabulary of tens of thousands" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <rect x="20" y="30" width="260" height="170" rx="10" fill="currentColor" fillOpacity="0.06" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="150" y="58" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor">Words</text>
+    <rect x="95" y="80" width="110" height="30" rx="5" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeOpacity="0.5" />
+    <text x="150" y="100" textAnchor="middle" fontSize="13" fill="currentColor">unbelievably</text>
+    <text x="150" y="140" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.85">1 unit per word</text>
+    <text x="150" y="160" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.85">vocabulary: huge, open-ended</text>
+    <text x="150" y="180" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.85">unseen words fail</text>
+    <rect x="310" y="30" width="260" height="170" rx="10" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="440" y="58" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor">Subwords (BPE)</text>
+    <rect x="352" y="80" width="30" height="30" rx="5" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeOpacity="0.5" />
+    <text x="367" y="100" textAnchor="middle" fontSize="13" fill="currentColor">un</text>
+    <rect x="388" y="80" width="64" height="30" rx="5" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeOpacity="0.5" />
+    <text x="420" y="100" textAnchor="middle" fontSize="13" fill="currentColor">belie</text>
+    <rect x="458" y="80" width="70" height="30" rx="5" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeOpacity="0.5" />
+    <text x="493" y="100" textAnchor="middle" fontSize="13" fill="currentColor">vably</text>
+    <text x="440" y="140" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.85">3 units</text>
+    <text x="440" y="160" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.85">vocabulary: tens of thousands</text>
+    <text x="440" y="180" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.85">nothing is unknown</text>
+    <rect x="600" y="30" width="260" height="170" rx="10" fill="currentColor" fillOpacity="0.06" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="730" y="58" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor">Characters</text>
+    <text x="730" y="100" textAnchor="middle" fontSize="13" letterSpacing="3" fill="currentColor">u n b e l i e v a b l y</text>
+    <text x="730" y="140" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.85">12 units</text>
+    <text x="730" y="160" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.85">vocabulary: tiny</text>
+    <text x="730" y="180" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.85">sequences become long</text>
+    <text x="440" y="232" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.8">Subword split as produced by the cl100k_base tokenizer</text>
+  </svg>
+</Figure>
+
+Two refinements followed. Taku Kudo's **SentencePiece** treats the input as a raw stream of characters, spaces included, so that no language-specific pre-splitting is needed, and it offers a probabilistic alternative to BPE, the unigram language model.[^sp][^unigram] OpenAI's GPT-2 applied BPE to **bytes** rather than characters, which guarantees that any string in any encoding can be represented. Its vocabulary has 50,257 entries; the tokenizers of later OpenAI models grew to roughly 100,000 and 200,000.
+
+## What the tokenizer actually does
+
+The easiest way to build intuition is to run one. The following snippet uses `tiktoken`, the open-source tokenizer library of OpenAI, with the `cl100k_base` vocabulary.
+
+```python title="inspect_tokens.py"
+import tiktoken
+
+enc = tiktoken.get_encoding("cl100k_base")
+
+for text in ["The cat sat on the mat.", "unbelievably", "strawberry", "12345678"]:
+    ids = enc.encode(text)
+    print(len(ids), [enc.decode([i]) for i in ids])
+```
+
+The output for these four inputs is:
+
+```text
+7 ['The', ' cat', ' sat', ' on', ' the', ' mat', '.']
+3 ['un', 'belie', 'vably']
+3 ['str', 'aw', 'berry']
+3 ['123', '456', '78']
+```
+
+Several things are visible at once. Common English words are single tokens, and they include the leading space, so `' cat'` and `'cat'` are different symbols. A rarer word is cut at boundaries that follow frequency, not linguistics: "unbelievably" is not un-believ-ably but un-belie-vably. Numbers are cut into chunks of up to three digits, which means that the model never sees "12345678" as a number with a place-value structure, only as three arbitrary symbols.
+
+These are not defects of one implementation. They follow from the method, and they explain a family of behaviours that look like stupidity and are really a view problem.
+
+## Why models are bad at spelling and arithmetic
+
+A model that is asked how many times the letter "r" occurs in "strawberry" is not looking at letters. It sees `str`, `aw`, `berry`, three integers whose internal spelling it has to infer from patterns in its training data. When it answers correctly, it has learned to do so from examples of text about spelling, not by inspection. Reversing a string, counting characters, and solving anagrams are tasks on which tokenization works directly against the model.
+
+Arithmetic is affected for a similar reason. Digit groups of irregular size hide the place-value structure that a human calculation relies on, and the way numbers are tokenized is widely regarded as one factor in how well a model handles them. The deeper lesson is that "the model cannot do X" is sometimes a statement about the interface rather than the intelligence. Letting the model call a tool for such tasks, as a later article will describe, sidesteps the problem entirely.
+
+## The price of a language
+
+The vocabulary of a tokenizer is built from a training corpus, and a corpus is dominated by whichever languages are most common in it. Frequent patterns get long tokens; rare patterns are spelled out in pieces.
+
+The same sentence therefore costs different amounts in different languages. In the `cl100k_base` vocabulary the English sentence above takes seven tokens, the German "Die Katze sitzt auf der Matte." takes nine, and the Chinese "猫坐在垫子上。", seven characters long, takes twelve, several of them fragments of a single character that was split into bytes. A 2023 study by Aleksandar Petrov and colleagues measured this systematically and found that the same text translated into different languages can differ in tokenized length by up to a factor of fifteen, even for tokenizers trained to be multilingual.[^petrov] Because context windows, latency and API prices are all denominated in tokens, the consequence is not just aesthetic. It means that a speaker of one language can have a smaller effective context window and pay more for the same content than a speaker of another.
+
+| Consequence | Mechanism |
+|---|---|
+| Spelling and counting errors | The model sees subword pieces, not letters |
+| Irregular arithmetic behaviour | Digits are grouped by frequency, not place value |
+| Different cost per language | Vocabulary fitted to the dominant training languages |
+| Odd behaviour around rare strings | Rare strings are split into many low-information pieces |
+| Whitespace and formatting sensitivity | A leading space is part of the token |
+
+## From integers to vectors
+
+The tokenizer's output is a sequence of integers. The first layer of the network is a lookup table, the **embedding matrix**, with one row per vocabulary entry. Looking up token 4,821 means reading row 4,821, a vector of a few hundred to a few tens of thousands of numbers. These rows are parameters like any others. They start random and are adjusted by gradient descent, which is the backpropagation procedure from the earlier article, until tokens that behave similarly in text have similar vectors.
+
+The idea of learning such vectors predates the Transformer. In 2013 Tomas Mikolov and colleagues at Google proposed two very cheap architectures, continuous bag-of-words and skip-gram, in which a word is represented by a vector trained to predict the words around it, or to be predicted by them.[^w2v] A follow-up paper added negative sampling and phrase handling and made training on large corpora practical.[^w2v2] The resulting vectors were notable for their regularities: relationships such as country and capital, or singular and plural, appeared as roughly consistent directions in the space.
+
+The meaning of a single dimension is not interpretable, and the positions are not absolute. Only distances and directions carry information. That is the property on which a later article builds the whole of retrieval: if texts with related meaning are close, finding relevant text becomes a nearest-neighbour search.
+
+Two details matter for the architecture that followed. First, a word2vec vector is **static**: "bank" has one vector regardless of whether the sentence is about rivers or money. The Transformer layers that sit on top of the embedding table are what make the representation contextual, by mixing information from other positions. After the first layer a token's vector already depends on its neighbours. Second, the table at the input has a mirror image at the output. The final layer produces a score for every vocabulary entry, and Ofir Press and Lior Wolf showed that sharing the input and output embedding matrices, **weight tying**, improves language models while reducing the parameter count.[^tying] The model's vocabulary is thus a small, fixed interface through which every thought enters and every word leaves.
+
+<KeyTakeaway>
+A language model is a function from sequences of integers to probabilities over the next integer. Tokenization decides which pieces of the world are visible as single units, and the embedding table gives every unit a position in a space where distance means something. Many odd behaviours of language models, from miscounted letters to uneven prices across languages, are properties of this interface, not of the reasoning behind it.
+</KeyTakeaway>
+
+With text now represented as a sequence of vectors, the next question is how a network should process a sequence at all. The answer took the field from recurrence to attention, and it is the subject of the following article.
+
+[^bpe]: Sennrich, R., Haddow, B. and Birch, A., "Neural Machine Translation of Rare Words with Subword Units", 2015. https://arxiv.org/abs/1508.07909. The paper adapts byte pair encoding from Gage, P., "A New Algorithm for Data Compression", *The C Users Journal*, 1994.
+[^sp]: Kudo, T. and Richardson, J., "SentencePiece: A simple and language independent subword tokenizer and detokenizer for Neural Text Processing", 2018. https://arxiv.org/abs/1808.06226
+[^unigram]: Kudo, T., "Subword Regularization: Improving Neural Network Translation Models with Multiple Subword Candidates", 2018. https://arxiv.org/abs/1804.10959
+[^petrov]: Petrov, A., La Malfa, E., Torr, P. H. S. and Bibi, A., "Language Model Tokenizers Introduce Unfairness Between Languages", 2023. https://arxiv.org/abs/2305.15425
+[^w2v]: Mikolov, T., Chen, K., Corrado, G. and Dean, J., "Efficient Estimation of Word Representations in Vector Space", 2013. https://arxiv.org/abs/1301.3781
+[^w2v2]: Mikolov, T., Sutskever, I., Chen, K., Corrado, G. and Dean, J., "Distributed Representations of Words and Phrases and their Compositionality", 2013. https://arxiv.org/abs/1310.4546
+[^tying]: Press, O. and Wolf, L., "Using the Output Embedding to Improve Language Models", 2016. https://arxiv.org/abs/1608.05859

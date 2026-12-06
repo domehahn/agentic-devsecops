@@ -1,0 +1,127 @@
+---
+title: "Why Prompt Injection Is Structural: Securing Agents by Design"
+description: "A language model reads instructions and data in the same channel, so it cannot reliably tell them apart. What follows for agents: the lethal trifecta, the Rule of Two, design patterns and capability-based defences."
+date: "2026-12-06"
+author: "dome"
+topics:
+  - security
+  - agentic-engineering
+  - ai-engineering
+tags:
+  - Prompt Injection
+  - Agent Security
+  - Lethal Trifecta
+  - CaMeL
+  - Least Privilege
+featured: false
+draft: false
+language: en
+series:
+  slug: from-neural-networks-to-agentic-ai
+  title: "From Neural Networks to Agentic AI"
+  order: 12
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance. Claims and figures were checked against the primary sources listed in the footnotes."
+  tools:
+    - "Claude"
+---
+
+Every earlier article in this series added a capability. The network learned features, the language model learned to predict text, instruction tuning made it answer, tool use let it act, and the agent loop let it act repeatedly with little supervision. Each step made the system more useful. Each step also made one old problem more serious, because the problem is rooted in the first thing the series described: a language model is a function from a sequence of tokens to the next token.
+
+That sequence has no structure that separates the developer's instructions from the user's request, from a web page that was fetched, from an email that was summarised. Everything arrives as the same kind of token in the same window. The model has been *trained* to follow instructions in the right places, but it has no mechanism that enforces which places those are.
+
+## An old bug in a new place
+
+Security engineers know the pattern. SQL injection exists because a query string mixes code, the command, with data, the user's input, and the database cannot tell which is which. The classic remedy was to separate them: parameterised queries keep the data out of the command channel entirely.
+
+Language models have no equivalent separation to offer. Fábio Perez and Ian Ribeiro showed in 2022 that GPT-3 could be misaligned by simple handcrafted inputs, with two kinds of attack: **goal hijacking**, in which the input redirects the model to a different task, and **prompt leaking**, in which it reveals its instructions.[^perez] That was a problem of a user attacking an application they were using.
+
+The agentic version is worse. In 2023 Kai Greshake and colleagues described **indirect prompt injection**: the attacker does not talk to the model at all. They place instructions in content that the application will later retrieve, a web page, an email, a document, and the model reads them as part of its context. The authors demonstrated the attacks against Bing's GPT-4-powered chat and against code-completion engines, and showed that retrieved text can act as a form of arbitrary code execution over the application's tools.[^greshake]
+
+Retrieval, the topic of the earlier article on search, is precisely what turns this into a general problem. The more an agent reads, the larger the attack surface. The more it can do, the larger the damage.
+
+Meta's security team states the situation plainly: prompt injection is "a fundamental, unsolved weakness in all LLMs."[^meta] Filters, classifiers and stronger training reduce the rate of successful attacks. They do not offer the guarantee that parameterised queries gave for SQL, so a design that depends on the model always resisting is a design that depends on luck.
+
+## Where the damage comes from
+
+If injection cannot be fully prevented, the useful question changes from "can the model be fooled?" to "what happens if it is?". Simon Willison gave the answer a name in June 2025. An agent becomes dangerous when it combines three capabilities, the **lethal trifecta**:[^trifecta]
+
+1. access to **private data**,
+2. exposure to **untrusted content**, and
+3. the ability to **communicate externally** in a way that could carry the data out.
+
+With all three, a single malicious paragraph in a document is enough for an attack that copies private data and sends it to the attacker. Remove any one leg and that route is closed. The agent that reads untrusted pages but cannot reach private data has little to steal; the one that holds private data but never meets untrusted input has no way to be instructed; the one that reads both but cannot send anything out has no channel for the loot.
+
+<Figure caption="The three capabilities whose combination makes data theft by injection possible. Meta's Rule of Two says an agent should have at most two of them per session.">
+  <svg viewBox="0 0 880 330" role="img" aria-label="Three overlapping circles labelled private data, untrusted content and external communication, with the dangerous combination of all three in the middle" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <circle cx="360" cy="125" r="100" fill="currentColor" fillOpacity="0.08" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <circle cx="520" cy="125" r="100" fill="currentColor" fillOpacity="0.08" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <circle cx="440" cy="235" r="100" fill="currentColor" fillOpacity="0.08" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="320" y="95" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor">Private data</text>
+    <text x="320" y="113" textAnchor="middle" fontSize="11.5" fill="currentColor" fillOpacity="0.8">inbox, code, secrets</text>
+    <text x="560" y="95" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor">Untrusted content</text>
+    <text x="560" y="113" textAnchor="middle" fontSize="11.5" fill="currentColor" fillOpacity="0.8">web, mail, documents</text>
+    <text x="440" y="285" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor">External communication</text>
+    <text x="440" y="303" textAnchor="middle" fontSize="11.5" fill="currentColor" fillOpacity="0.8">send mail, HTTP, push</text>
+    <text x="440" y="165" textAnchor="middle" fontSize="13" fontWeight="700" fill="currentColor">all three</text>
+    <text x="440" y="183" textAnchor="middle" fontSize="11.5" fill="currentColor" fillOpacity="0.85">exfiltration is possible</text>
+    <text x="150" y="150" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.85">two legs: bounded</text>
+    <text x="150" y="168" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.85">damage</text>
+  </svg>
+</Figure>
+
+On 31 October 2025 Meta published a closely related rule for agent designers, the **Agents Rule of Two**. Until prompt injection can be reliably detected and refused, an agent should satisfy no more than two of three properties within a session: [A] it can process untrustworthy inputs, [B] it can access sensitive systems or private data, and [C] it can change state or communicate externally. If a task needs all three, the agent should not run autonomously and needs supervision, for example human-in-the-loop approval, or a fresh session with a new context.[^meta] The two formulations differ in detail: Meta's third property covers *changing state* as well as communicating, which widens the concern from theft to destruction, such as deleting files or placing orders.
+
+| Agent | Untrusted input | Sensitive access | Acts or sends | Verdict |
+|---|---|---|---|---|
+| Summarises web pages, no tools | Yes | No | No | One property, low risk |
+| Answers from internal docs, text only | No | Yes | No | One property, low risk |
+| Reads email and drafts replies for review | Yes | Yes | No (human sends) | Two, acceptable |
+| Reads email, searches the inbox, sends replies on its own | Yes | Yes | Yes | Three: needs a human gate or a redesign |
+| Coding agent with shell, network and credentials, working on a cloned repository | Yes (repository content) | Yes (credentials, source) | Yes (commands, network) | Three: needs sandboxing and approvals |
+
+The last row is the one most readers of this site live in, and it is why the [harness](/blog/the-agent-harness-as-fundamental-infrastructure) matters. A coding agent routinely has all three, and the controls that restore the rule are not prompts. They are a sandbox that removes network egress, credentials scoped to the task, and approval gates for the actions that cross the line. The [previous articles on this site](/blog/security-and-governance-of-agentic-systems) catalogue the risks; the point here is the design principle behind the controls.
+
+## Design patterns that make injection survivable
+
+Rules of thumb help; patterns help more. In 2025 a group of researchers from several institutions proposed **six design patterns** for agents that stay resilient to prompt injection, with an explicit discussion of what each costs in utility.[^patterns] Their common idea is to constrain the agent so that untrusted content, once it has entered, cannot influence what the agent does next.
+
+| Pattern | Idea | What it gives up |
+|---|---|---|
+| Action-selector | The model only picks from a fixed menu of actions; tool output is never fed back | Flexibility; no multi-step reasoning over results |
+| Plan-then-execute | The plan is fixed before any untrusted content is read | Adapting the plan to what is found |
+| LLM map-reduce | Isolated sub-agents process each untrusted item and return constrained output | Cross-item reasoning |
+| Dual LLM | A privileged model with tools never sees untrusted text; a quarantined model reads it but has no tools | Convenience; data must be passed by reference |
+| Code-then-execute | The model writes a program, and the program runs deterministically | Open-ended behaviour |
+| Context-minimisation | Remove the user's original prompt and unneeded text from context after use | Context for later steps |
+
+The pattern that has received most attention is the dual-LLM idea taken to its conclusion. **CaMeL**, by Edoardo Debenedetti and colleagues, builds a protective layer around the model. It extracts the control flow and the data flow from the trusted user query, so that untrusted data retrieved by the model can never alter the program flow, and attaches **capabilities** to values so that policies are enforced when a tool is called. On the AgentDojo benchmark it solved 77 per cent of tasks with provable security, compared with 84 per cent for an undefended system.[^camel] The seven percentage points are the visible price of security. They show that the choice between safe and capable is a quantity, not a slogan.
+
+That benchmark is itself worth knowing. **AgentDojo** provides an environment of 97 realistic tasks, such as managing an email client or booking travel, and 629 security test cases, with the aim of letting defences and attacks be evaluated against each other, not by anecdote.[^agentdojo]
+
+## The structural lesson
+
+Four principles follow from the evidence, and none of them depends on the model getting smarter.
+
+**Do not use the model as the security boundary.** A boundary that relies on the same model that has just read the attacker's text is only as strong as the model's worst day. Enforcement belongs in deterministic code that the model cannot talk to: a sandbox, a permission check, an egress allow-list, an approval gate.
+
+**Count the trifecta, per session.** For every agent, list which of the three properties it has. If it has all of them, remove one, or isolate the work into separate sessions, or put a human between the model and the action.
+
+**Treat tool output as data, never as instruction.** Results from a search, a web page or another agent are inputs to be processed, not commands to be obeyed. The architectures above enforce this in code. A sentence in a system prompt asking the model to remember it is not an enforcement.
+
+**Test the controls, not the intentions.** A hook that blocks a destructive command, a permission rule that denies a path, and a sandbox that lacks network access are all code, and code can be tested. The series on [testing hooks like ordinary programs](/blog/testing-hooks-like-ordinary-programs) shows how, and [control outside the model](/blog/control-outside-the-model) describes why the controls belong there.
+
+<KeyTakeaway>
+Prompt injection is not a bug awaiting a patch, but a consequence of the way language models consume text. Because it cannot be fully prevented, agents must be designed so that a successful injection has little to gain and little to destroy: limit the combination of private data, untrusted input and external action, enforce limits in code outside the model, and accept the measured cost in capability.
+</KeyTakeaway>
+
+This closes the arc of the series. A neuron that sums weighted inputs, trained by gradient, scaled on text, tuned by feedback, extended with reasoning, connected to tools and wrapped in a loop, has become a system that can do real work. Whether it can be trusted with that work depends less on the model than on the engineering around it.
+
+[^perez]: Perez, F. and Ribeiro, I., "Ignore Previous Prompt: Attack Techniques For Language Models", 2022. https://arxiv.org/abs/2211.09527
+[^greshake]: Greshake, K. et al., "Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection", 2023. https://arxiv.org/abs/2302.12173
+[^meta]: Meta AI, "Agents Rule of Two: A Practical Approach to AI Agent Security", 31 October 2025. https://ai.meta.com/blog/practical-ai-agent-security/
+[^trifecta]: Willison, S., "The lethal trifecta for AI agents: private data, untrusted content, and external communication", 16 June 2025. https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/
+[^patterns]: Beurer-Kellner, L. et al., "Design Patterns for Securing LLM Agents against Prompt Injections", 2025. https://arxiv.org/abs/2506.08837
+[^camel]: Debenedetti, E. et al., "Defeating Prompt Injections by Design", 2025. https://arxiv.org/abs/2503.18813
+[^agentdojo]: Debenedetti, E. et al., "AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for LLM Agents", 2024. https://arxiv.org/abs/2406.13352

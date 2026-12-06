@@ -18,7 +18,7 @@ language: en
 series:
   slug: from-neural-networks-to-agentic-ai
   title: "From Neural Networks to Agentic AI"
-  order: 3
+  order: 4
 ai:
   assisted: true
   disclosure: "This article was written with AI assistance. Historical claims, figures and citations were checked against the primary sources listed in the footnotes."
@@ -42,7 +42,7 @@ This is the seed of the idea that dominates the following years: **predicting te
 
 The first architectural answer to sequences was the recurrent neural network. At each step it reads one element, combines it with a hidden state carried over from the previous step and produces a new state. The same weights are applied at every position, so the network can in principle handle any length. In 1990 Jeffrey Elman showed that such a network trained to predict the next word developed internal states that reflected grammatical structure.[^elman]
 
-In practice, simple recurrent networks were difficult to train for the reason described in the previous article. Gradients must travel backward through every time step, and over long distances they vanish or explode. A network could learn that a verb follows a subject a few words away and fail to connect a clause to its antecedent twenty words earlier.
+In practice, simple recurrent networks were difficult to train for the reason described in the article on backpropagation. Gradients must travel backward through every time step, and over long distances they vanish or explode. A network could learn that a verb follows a subject a few words away and fail to connect a clause to its antecedent twenty words earlier.
 
 The solution, published by Sepp Hochreiter and Jürgen Schmidhuber in 1997, was the **long short-term memory** cell.[^lstm] Instead of overwriting its state at each step, an LSTM maintains a separate cell state and controls it with learned gates: an input gate decides what to write, a forget gate what to erase and an output gate what to expose. The cell state is updated mostly by addition, which lets gradients flow across many steps without shrinking. For nearly two decades, the LSTM was the workhorse of sequence modelling, used in speech recognition, handwriting recognition and, increasingly, translation.
 
