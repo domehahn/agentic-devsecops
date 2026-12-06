@@ -18,7 +18,7 @@ language: en
 series:
   slug: from-neural-networks-to-agentic-ai
   title: "From Neural Networks to Agentic AI"
-  order: 4
+  order: 5
 ai:
   assisted: true
   disclosure: "This article was written with AI assistance. Historical claims, figures and citations were checked against the primary sources listed in the footnotes."
@@ -109,7 +109,7 @@ At the end of this stage, a large pretrained model is an impressive and peculiar
 
 What it is *not* is an assistant. Asked a question, it does not necessarily answer. It continues the text in the most probable way, and the most probable continuation of a question may be another question, a list of similar questions or an answer in the style of a forum post that happens to be wrong. It has no notion that the person typing wants something from it. It optimises likelihood, not usefulness, and the two diverge more often than one would hope.
 
-Closing this gap required changing the objective once more, and that is the subject of the next article.
+Closing this gap required changing the objective once more. Before that, the next article looks at what happens when a finished model is used: how its scores become text and what that costs. The change of objective is the subject of the article after it.
 
 <KeyTakeaway>
 Next-token prediction on web-scale text is a single, label-free objective that forces a model to learn about the world. Pretraining moved the interface from retraining to prompting, scaling laws made size a plannable variable, and the Chinchilla correction showed that data matters as much as parameters. The result is a powerful text continuer that is not yet an assistant.

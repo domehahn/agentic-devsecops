@@ -1,0 +1,160 @@
+---
+title: "From Probabilities to Text: Decoding, Context and the Cost of Inference"
+description: "A language model does not write sentences. It produces one probability distribution at a time. How sampling turns scores into text, why the KV cache dominates serving cost, and how a prompt became a program."
+date: "2026-12-06"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+tags:
+  - Decoding
+  - Sampling
+  - KV Cache
+  - Inference
+  - In-Context Learning
+featured: false
+draft: false
+language: en
+series:
+  slug: from-neural-networks-to-agentic-ai
+  title: "From Neural Networks to Agentic AI"
+  order: 6
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance. Figures and citations were checked against the primary sources listed in the footnotes; the probability tables and the memory arithmetic were computed directly."
+  tools:
+    - "Claude"
+---
+
+The article on pretraining described how a model becomes large: it is trained to predict the next token over a vast amount of text. What it did not describe is what happens when the finished model is used. Training and use are different computations, and nearly everything about the cost, speed and behaviour of a deployed model, including the behaviour of an agent built on it, comes from the second.
+
+At inference time the model does one thing. Given a sequence of tokens, it outputs a **score for every entry in its vocabulary**, one number per possible next token. Those scores are called logits. They are not yet probabilities, and they are certainly not text. Two further steps are needed, and both involve choices that change what the model appears to be.
+
+## From scores to a choice
+
+The first step is the **softmax** function, which turns the scores into a probability distribution that sums to one. The second is a **decoding strategy**, the rule that picks one token from that distribution. The chosen token is appended to the input, and the whole procedure runs again for the next one. This loop, one token at a time with each output fed back as input, is what **autoregressive generation** means.
+
+The simplest rule is **greedy decoding**: always take the most probable token. It is deterministic and, for open-ended text, surprisingly poor. Ari Holtzman and colleagues showed in 2019 that maximising probability produces text that is repetitive and dull, and that human text is in fact *not* the most probable sequence at each step.[^holtzman] The alternative is to **sample** from the distribution, and sampling is controlled by a few parameters.
+
+**Temperature** divides the scores before the softmax. A low temperature sharpens the distribution toward the top choice, a high temperature flattens it. The idea is borrowed from statistical physics and appears in Hinton's work on distillation under the same name.[^distill] The effect is easiest to see on a toy example. Take the prompt "The cat sat on the" and five candidate continuations with scores 4.0, 3.0, 2.5, 0.5 and -1.0.
+
+<Figure caption="The same five scores at three temperatures. Low temperature collapses onto the top word; high temperature makes unlikely words plausible.">
+  <svg viewBox="0 0 880 270" role="img" aria-label="Next-token probabilities for five candidate words at temperature 0.2, 1.0 and 1.5: low temperature concentrates almost all probability on the top word, high temperature spreads it out" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <text x="150" y="24" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor">Temperature 0.2</text>
+    <line x1="20" y1="200" x2="280" y2="200" stroke="currentColor" strokeOpacity="0.5" />
+    <rect x="28" y="51.1" width="34" height="148.9" rx="2" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeOpacity="0.6" />
+    <text x="45" y="47.1" textAnchor="middle" fontSize="11" fill="currentColor">99.3%</text>
+    <text x="45" y="218" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.9">mat</text>
+    <rect x="78" y="199.0" width="34" height="1.0" rx="2" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeOpacity="0.6" />
+    <text x="95" y="195.0" textAnchor="middle" fontSize="11" fill="currentColor">0.7%</text>
+    <text x="95" y="218" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.9">sofa</text>
+    <rect x="128" y="199.9" width="34" height="0.1" rx="2" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeOpacity="0.6" />
+    <text x="145" y="195.9" textAnchor="middle" fontSize="11" fill="currentColor">0.1%</text>
+    <text x="145" y="218" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.9">floor</text>
+    <rect x="178" y="200.0" width="34" height="0.0" rx="2" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeOpacity="0.6" />
+    <text x="195" y="196.0" textAnchor="middle" fontSize="11" fill="currentColor">0.0%</text>
+    <text x="195" y="218" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.9">moon</text>
+    <rect x="228" y="200.0" width="34" height="0.0" rx="2" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeOpacity="0.6" />
+    <text x="245" y="196.0" textAnchor="middle" fontSize="11" fill="currentColor">0.0%</text>
+    <text x="245" y="218" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.9">tax</text>
+    <text x="440" y="24" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor">Temperature 1.0</text>
+    <line x1="310" y1="200" x2="570" y2="200" stroke="currentColor" strokeOpacity="0.5" />
+    <rect x="318" y="107.9" width="34" height="92.1" rx="2" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeOpacity="0.6" />
+    <text x="335" y="103.9" textAnchor="middle" fontSize="11" fill="currentColor">61.4%</text>
+    <text x="335" y="218" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.9">mat</text>
+    <rect x="368" y="166.1" width="34" height="33.9" rx="2" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeOpacity="0.6" />
+    <text x="385" y="162.1" textAnchor="middle" fontSize="11" fill="currentColor">22.6%</text>
+    <text x="385" y="218" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.9">sofa</text>
+    <rect x="418" y="179.4" width="34" height="20.6" rx="2" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeOpacity="0.6" />
+    <text x="435" y="175.4" textAnchor="middle" fontSize="11" fill="currentColor">13.7%</text>
+    <text x="435" y="218" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.9">floor</text>
+    <rect x="468" y="197.2" width="34" height="2.8" rx="2" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeOpacity="0.6" />
+    <text x="485" y="193.2" textAnchor="middle" fontSize="11" fill="currentColor">1.9%</text>
+    <text x="485" y="218" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.9">moon</text>
+    <rect x="518" y="199.4" width="34" height="0.6" rx="2" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeOpacity="0.6" />
+    <text x="535" y="195.4" textAnchor="middle" fontSize="11" fill="currentColor">0.4%</text>
+    <text x="535" y="218" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.9">tax</text>
+    <text x="730" y="24" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor">Temperature 1.5</text>
+    <line x1="600" y1="200" x2="860" y2="200" stroke="currentColor" strokeOpacity="0.5" />
+    <rect x="608" y="125.5" width="34" height="74.5" rx="2" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeOpacity="0.6" />
+    <text x="625" y="121.5" textAnchor="middle" fontSize="11" fill="currentColor">49.7%</text>
+    <text x="625" y="218" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.9">mat</text>
+    <rect x="658" y="161.8" width="34" height="38.2" rx="2" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeOpacity="0.6" />
+    <text x="675" y="157.8" textAnchor="middle" fontSize="11" fill="currentColor">25.5%</text>
+    <text x="675" y="218" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.9">sofa</text>
+    <rect x="708" y="172.6" width="34" height="27.4" rx="2" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeOpacity="0.6" />
+    <text x="725" y="168.6" textAnchor="middle" fontSize="11" fill="currentColor">18.3%</text>
+    <text x="725" y="218" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.9">floor</text>
+    <rect x="758" y="192.8" width="34" height="7.2" rx="2" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeOpacity="0.6" />
+    <text x="775" y="188.8" textAnchor="middle" fontSize="11" fill="currentColor">4.8%</text>
+    <text x="775" y="218" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.9">moon</text>
+    <rect x="808" y="197.3" width="34" height="2.7" rx="2" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeOpacity="0.6" />
+    <text x="825" y="193.3" textAnchor="middle" fontSize="11" fill="currentColor">1.8%</text>
+    <text x="825" y="218" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.9">tax</text>
+    <text x="440" y="254" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.8">Same five scores, three temperatures. Prompt: "The cat sat on the ..."</text>
+    </svg>
+</Figure>
+
+| Word | Score | T = 0.2 | T = 0.7 | T = 1.0 | T = 1.5 |
+|---|---|---|---|---|---|
+| mat | 4.0 | 99.3 % | 73.3 % | 61.4 % | 49.7 % |
+| sofa | 3.0 | 0.7 % | 17.6 % | 22.6 % | 25.5 % |
+| floor | 2.5 | 0.1 % | 8.6 % | 13.7 % | 18.3 % |
+| moon | 0.5 | 0.0 % | 0.5 % | 1.9 % | 4.8 % |
+| tax | -1.0 | 0.0 % | 0.1 % | 0.4 % | 1.8 % |
+
+At temperature 1.0 the word "tax" has a probability of 0.4 per cent. That sounds negligible until one remembers that a long answer consists of hundreds of such draws, and that a real vocabulary has tens of thousands of entries whose tails add up. This is the practical problem that **truncation** methods address. **Top-k** sampling, used by Angela Fan and colleagues for story generation, keeps only the k most probable tokens before sampling.[^fan] **Nucleus** or **top-p** sampling, proposed by Holtzman and colleagues, keeps the smallest set of tokens whose cumulative probability reaches a threshold p, so the candidate set grows when the model is uncertain and shrinks when it is confident.[^holtzman] With p = 0.9 and the distribution at T = 1.0 above, the nucleus is "mat", "sofa" and "floor", whose cumulative probability is 97.7 per cent, and "moon" and "tax" are never drawn.
+
+Why does this matter for agents? Because sampling is the source of **variance**. The same prompt can produce different tool calls, different plans, and different failures on different runs. An evaluation that runs a prompt once measures a single draw. This is the reason the series on testing skills insisted on repeated runs and pass-rates rather than single outcomes, and why a lower temperature is a common, though not sufficient, setting for agents whose actions must be predictable.
+
+## The cost of remembering: the KV cache
+
+Generating the hundredth token requires the model to attend to the previous ninety-nine. Recomputing the keys and values of all previous tokens at every step would make generation quadratically expensive in the length of the output. Systems avoid this by storing them. This store is the **KV cache**, and it turns generation into two distinct phases.
+
+In the **prefill** phase the whole prompt is processed in parallel, which suits the hardware well and keeps the compute units busy. In the **decode** phase one token is produced per step, and each step has to read the entire model weights and the entire cache from memory to compute a very small amount of arithmetic. Decode is limited by memory bandwidth, not by arithmetic. Noam Shazeer pointed this out in 2019, noting that incremental decoding is slow because of the cost of repeatedly loading the large key and value tensors.[^mqa]
+
+How large is that cache? For each token and each layer, the model stores one key and one value vector of the model's width. The arithmetic, using the published dimensions of GPT-3 175B (96 layers, model width 12,288) and 16-bit numbers, is:
+
+```text
+2 (key and value) × 96 layers × 12,288 values × 2 bytes
+  = 4,718,592 bytes per token ≈ 4.5 MiB per token
+
+2,048 tokens of context × 4.5 MiB ≈ 9 GiB for a single conversation
+```
+
+These are not the figures of any particular production deployment, which will use compressed or shared caches, but they show the order of magnitude: eight such conversations running side by side add up to 72 GiB, close to the whole memory of an 80 GiB accelerator, and the cache is held for as long as each conversation is live.[^gpt3] Much of modern inference engineering is an attack on this number.
+
+| Technique | What it changes | Reported effect |
+|---|---|---|
+| Multi-query attention[^mqa] | All heads share one set of keys and values | Cache shrinks by the number of heads |
+| Grouped-query attention[^gqa] | Heads share keys and values in groups | Between full and multi-query size, close to full quality |
+| PagedAttention[^paged] | Cache managed in blocks like virtual memory | 2–4× throughput at the same latency, in the authors' tests |
+| Speculative decoding[^spec] | A small model drafts tokens, the large one verifies them | 2–3× speed-up with identical output, on T5-XXL |
+| FlashAttention[^flash] | Attention computed in a memory-aware order | Exact attention, faster and with less memory traffic |
+
+Grouped-query attention is a direct illustration of the arithmetic above. If the 96 heads shared eight key-value groups instead, the cache per token would fall by a factor of twelve, to 0.375 MiB, and the same 2,048 tokens would need 0.75 GiB. The idea was introduced by Joshua Ainslie and colleagues and adopted in the Llama 2 models.[^llama2]
+
+## The prompt as a program
+
+The same machinery explains a discovery that changed how software is written. In the GPT-3 paper of 2020, Tom Brown and colleagues observed that a sufficiently large model could perform a task it had not been trained for if the prompt contained a description of the task or a few examples, with no change to the weights.[^gpt3] They called this **in-context learning**: zero-shot with a description, one-shot with one example, few-shot with several.
+
+Nothing is learned in the sense of training. The weights are fixed, and the examples only shift the distribution of the next token toward continuations that fit the pattern. But the effect for software is profound. The prompt became the program, and the context window became its working memory. Everything an agent knows about its task, its tools, its instructions and its history is text in that window, and every token of it is paid for twice: once in the cache that must be held, and once in the attention computed over it at every step.
+
+This is why the later articles in this series, and the earlier material on the site, treat context as a scarce resource. [Context as a scarce resource](/blog/context-as-a-scarce-resource) develops the consequences for agent design, and [cached tokens and token efficiency](/blog/cached-tokens-and-token-efficiency) describes how providers reuse a stored prefix so that a stable beginning of the prompt becomes cheaper. Both are applications of the facts of this article: the prompt is processed in a parallel prefill, the cache is the cost, and a prefix that does not change need not be recomputed.
+
+<KeyTakeaway>
+A model produces probabilities, and a decoding rule turns them into text. Sampling gives variety and variance; the KV cache gives speed and a memory bill that grows with every token in the context. An agent inherits both: it behaves slightly differently on every run, and every extra token it carries is paid for at every step.
+</KeyTakeaway>
+
+A model that has only been pretrained, however, will continue any prompt in the style of the web. It will not necessarily answer a question, and it will not refuse a harmful request. The next article describes the step that changed this.
+
+[^holtzman]: Holtzman, A., Buys, J., Du, L., Forbes, M. and Choi, Y., "The Curious Case of Neural Text Degeneration", 2019. https://arxiv.org/abs/1904.09751
+[^distill]: Hinton, G., Vinyals, O. and Dean, J., "Distilling the Knowledge in a Neural Network", 2015. https://arxiv.org/abs/1503.02531
+[^fan]: Fan, A., Lewis, M. and Dauphin, Y., "Hierarchical Neural Story Generation", 2018. https://arxiv.org/abs/1805.04833
+[^mqa]: Shazeer, N., "Fast Transformer Decoding: One Write-Head is All You Need", 2019. https://arxiv.org/abs/1911.02150
+[^gqa]: Ainslie, J. et al., "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints", 2023. https://arxiv.org/abs/2305.13245
+[^paged]: Kwon, W. et al., "Efficient Memory Management for Large Language Model Serving with PagedAttention", 2023. https://arxiv.org/abs/2309.06180
+[^spec]: Leviathan, Y., Kalman, M. and Matias, Y., "Fast Inference from Transformers via Speculative Decoding", 2022. https://arxiv.org/abs/2211.17192
+[^flash]: Dao, T., Fu, D. Y., Ermon, S., Rudra, A. and Ré, C., "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness", 2022. https://arxiv.org/abs/2205.14135
+[^llama2]: Touvron, H. et al., "Llama 2: Open Foundation and Fine-Tuned Chat Models", 2023. https://arxiv.org/abs/2307.09288. The paper states that Llama 2 adopts grouped-query attention.
+[^gpt3]: Brown, T. B. et al., "Language Models are Few-Shot Learners", 2020. https://arxiv.org/abs/2005.14165. The model dimensions are those of Table 2.1; the memory figures are the author's arithmetic from them.

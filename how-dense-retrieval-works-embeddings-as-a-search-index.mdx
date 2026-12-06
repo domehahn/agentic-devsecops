@@ -1,0 +1,129 @@
+---
+title: "How Dense Retrieval Works: Embeddings as a Search Index"
+description: "Retrieval-augmented generation rests on one geometric idea: texts with related meaning lie close together. Bi-encoders, cross-encoders, approximate nearest-neighbour search and the limits of similarity."
+date: "2026-12-06"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+tags:
+  - Retrieval
+  - Embeddings
+  - Vector Search
+  - HNSW
+  - RAG
+featured: false
+draft: false
+language: en
+series:
+  slug: from-neural-networks-to-agentic-ai
+  title: "From Neural Networks to Agentic AI"
+  order: 9
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance. Figures and citations were checked against the primary sources listed in the footnotes."
+  tools:
+    - "Claude"
+---
+
+A language model knows what it absorbed during training, frozen at a date, compressed into weights, and impossible to inspect. It does not know what is in a company's documentation, in yesterday's incident ticket, or in the file a user just uploaded. The most direct remedy is to put that information into the prompt. The difficulty is deciding *which* information, out of millions of passages, belongs in a window that holds only a few thousand tokens.
+
+This article is about the mechanism that makes the selection possible. The practical engineering of a retrieval pipeline, chunking, hybrid search, reranking and permissions, is covered in [Retrieval-Augmented Generation Is a Search Problem](/blog/retrieval-augmented-generation-is-a-search-problem). Here the question is lower down: what does it mean for a machine to find a passage "about" something, and why does it work as well as it does, and no better.
+
+## Memory that can be looked up
+
+In 2020 Patrick Lewis and colleagues at Facebook AI Research gave the combination a name. Their models paired a pretrained sequence-to-sequence generator, which they called **parametric memory**, with a dense vector index of Wikipedia, **non-parametric memory**, accessed through a pretrained neural retriever.[^rag] The distinction is useful beyond that paper. Knowledge in the weights is fluent but static and cannot be cited. Knowledge in an index can be updated by adding a document, can be attributed to a source, and can be removed. The cost is that the generator is now only as good as what the retriever returns.
+
+## Search before neural networks
+
+Until the late 2010s, search meant **lexical** matching. A query and a document were compared by the words they shared, weighted by how informative each word was. The standard scoring function, BM25, rewards terms that are frequent in the document but rare in the collection, with a saturation effect so that repeating a word ten times does not count ten times. It is fast, needs no training, and works extremely well whenever the query and the answer use the same vocabulary.
+
+It fails exactly when they do not. A question about "reducing cloud spend" does not contain the word "FinOps", and a passage that explains FinOps does not contain the question's words. Lexical search sees two unrelated strings. The idea of embeddings, introduced in the earlier article on tokens, is the remedy: map both to vectors in which meaning determines position, and the mismatch disappears.
+
+## Two encoders, one space
+
+The natural way to use a pretrained language model for this is to feed it the query and a candidate passage together, let it attend across both, and read out a relevance score. This is a **cross-encoder**. It is accurate, because every query word can interact with every passage word, and it is unusable for search at scale, because the score depends on the pair, so each query would require one full forward pass per document in the collection.
+
+Nils Reimers and Iryna Gurevych put a number on this problem. Finding the most similar pair among 10,000 sentences with BERT requires about 50 million inference computations, roughly 65 hours. Their **Sentence-BERT** reduced it to about five seconds by encoding each sentence once, independently, into a fixed vector and comparing vectors with cosine similarity.[^sbert] This is a **bi-encoder**, sometimes called a dual encoder: one network, applied separately to queries and documents, producing vectors in a shared space. Because the document side does not depend on the query, all document vectors can be computed in advance and stored.
+
+For passage retrieval, Vladimir Karpukhin and colleagues trained such a pair of encoders on question-answer data and called the result **Dense Passage Retrieval**. On open-domain question answering benchmarks it outperformed a strong BM25 baseline by 9 to 19 points of absolute accuracy in top-20 retrieval.[^dpr]
+
+<Figure caption="Three ways to score a query against a passage. The trade is between interaction and the ability to precompute.">
+  <svg viewBox="0 0 880 270" role="img" aria-label="Three retrieval architectures: cross-encoder reads query and passage together and is accurate but slow; bi-encoder embeds them separately and compares vectors, which is fast and precomputable; late interaction keeps one vector per token and compares them token by token" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <rect x="20" y="20" width="260" height="200" rx="10" fill="currentColor" fillOpacity="0.06" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="150" y="48" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor">Cross-encoder</text>
+    <rect x="60" y="66" width="180" height="30" rx="5" fill="currentColor" fillOpacity="0.15" stroke="currentColor" strokeOpacity="0.5" />
+    <text x="150" y="86" textAnchor="middle" fontSize="12.5" fill="currentColor">query + passage together</text>
+    <text x="150" y="116" textAnchor="middle" fontSize="12.5" fill="currentColor">↓ one joint model</text>
+    <text x="150" y="136" textAnchor="middle" fontSize="12.5" fill="currentColor">relevance score</text>
+    <text x="150" y="168" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.85">most accurate</text>
+    <text x="150" y="186" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.85">nothing precomputable</text>
+    <text x="150" y="204" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.85">use to rerank a short list</text>
+    <rect x="310" y="20" width="260" height="200" rx="10" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="440" y="48" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor">Bi-encoder</text>
+    <rect x="334" y="66" width="100" height="30" rx="5" fill="currentColor" fillOpacity="0.15" stroke="currentColor" strokeOpacity="0.5" />
+    <text x="384" y="86" textAnchor="middle" fontSize="12.5" fill="currentColor">query → vector</text>
+    <rect x="446" y="66" width="100" height="30" rx="5" fill="currentColor" fillOpacity="0.15" stroke="currentColor" strokeOpacity="0.5" />
+    <text x="496" y="86" textAnchor="middle" fontSize="12.5" fill="currentColor">passage → vector</text>
+    <text x="440" y="116" textAnchor="middle" fontSize="12.5" fill="currentColor">↓ dot product or cosine</text>
+    <text x="440" y="136" textAnchor="middle" fontSize="12.5" fill="currentColor">similarity</text>
+    <text x="440" y="168" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.85">passage vectors precomputed</text>
+    <text x="440" y="186" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.85">nearest-neighbour index</text>
+    <text x="440" y="204" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.85">use to search millions</text>
+    <rect x="600" y="20" width="260" height="200" rx="10" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="730" y="48" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor">Late interaction</text>
+    <rect x="630" y="66" width="200" height="30" rx="5" fill="currentColor" fillOpacity="0.15" stroke="currentColor" strokeOpacity="0.5" />
+    <text x="730" y="86" textAnchor="middle" fontSize="12.5" fill="currentColor">one vector per token</text>
+    <text x="730" y="116" textAnchor="middle" fontSize="12.5" fill="currentColor">↓ match each query token</text>
+    <text x="730" y="136" textAnchor="middle" fontSize="12.5" fill="currentColor">to its best passage token</text>
+    <text x="730" y="168" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.85">finer than one vector</text>
+    <text x="730" y="186" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.85">passage side precomputable</text>
+    <text x="730" y="204" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.85">larger index</text>
+    <text x="440" y="252" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.8">Cross-encoder as in monoBERT-style rerankers; bi-encoder as in SBERT and DPR; late interaction as in ColBERT</text>
+  </svg>
+</Figure>
+
+A third design sits between the two. **ColBERT**, by Omar Khattab and Matei Zaharia, keeps one vector for each token instead of one for the whole passage, and scores a pair by matching every query token against its best passage token. Because the two sides are still encoded independently, the passage side can be precomputed. The authors report effectiveness competitive with BERT-based cross-encoders at roughly two orders of magnitude lower latency.[^colbert] The price is a larger index, since a passage is now stored as many vectors.
+
+## Finding the neighbours quickly
+
+With vectors in hand, retrieval becomes a geometric problem: given a query vector, find the stored vectors closest to it. Closeness is usually measured by cosine similarity, the angle between two vectors, or by their dot product, which is the same thing once the vectors are normalised to unit length.
+
+The exact answer requires comparing the query against every stored vector, a cost that grows linearly with the collection. For a few hundred thousand passages that is acceptable; for hundreds of millions it is not. Practical systems therefore use **approximate nearest-neighbour** search, which trades a small loss of recall for a large gain in speed. The most widely used method is **HNSW**, Hierarchical Navigable Small World graphs, introduced by Yury Malkov and Dmitry Yashunin. It organises the vectors in a layered graph in which the upper layers hold a sparse set of long links and the lower layers a dense set of short ones. A search enters at the top, moves greedily toward the query, and drops down a layer when it can get no closer. The authors show that this gives search cost that scales logarithmically with the size of the collection.[^hnsw]
+
+For agent builders the consequence is operational rather than mathematical. A vector database is a service with a tunable accuracy-speed trade-off, so a retrieval failure can mean that the right passage was never indexed, that the index missed it, or that the embedding did not place it near the query. These failures look identical in the final answer and have different fixes.
+
+## What similarity cannot do
+
+Dense retrieval is a learned approximation of relevance, and its limits are as important as its strengths.
+
+**Out-of-domain behaviour is uneven.** The BEIR benchmark by Nandan Thakur and colleagues evaluated ten retrieval systems on 18 datasets from different tasks and domains without task-specific training. Its central finding was that BM25 is a robust baseline, and that re-ranking and late-interaction models achieved the best zero-shot results on average, though at higher computational cost.[^beir] A dense model that excels on the data it was trained on is not guaranteed to beat keyword search on a new corpus. This is the empirical reason why combining both has become the default.
+
+**Similarity is not truth, and not answerability.** The nearest passage to a question is the one that *looks* most like it. A passage that states the opposite, or that discusses the topic without answering, can be closer than the one that contains the answer.
+
+**More context is not better context.** Even when the right passage is retrieved, the generator does not use all positions equally. Nelson Liu and colleagues found that performance on multi-document question answering is often highest when the relevant information is at the beginning or end of the input, and degrades significantly when it sits in the middle, even for models built for long contexts.[^lost] Returning twenty passages and hoping the model finds the relevant one is a worse strategy than returning the five best in a sensible order.
+
+**The system must be measured in parts.** Because retrieval and generation fail independently, they have to be evaluated independently, as the earlier article on RAG argued. Frameworks such as Ragas were proposed to automate the evaluation of retrieval-augmented pipelines without relying only on hand-labelled answers.[^ragas]
+
+| Question | Failure | Where to look |
+|---|---|---|
+| Was the answer passage in the collection? | Missing or stale data | Ingestion and update process |
+| Was it found among the candidates? | Embedding or index miss | Recall at k, hybrid search |
+| Was it ranked high enough to be used? | Weak ranking | Reranker, passage count |
+| Did the model use it? | Position and distraction effects | Ordering, fewer and better passages |
+| Is it allowed to be shown? | Access-control gap | Filtering in the search layer |
+
+<KeyTakeaway>
+Dense retrieval works because embeddings turn "about the same thing" into "close together", and because a bi-encoder lets the expensive part be done once, in advance. It fails where similarity and relevance diverge. Treating retrieval as a search system with its own recall, ranking and evaluation, instead of as a feature of the model, is what separates a demo from a dependable component.
+</KeyTakeaway>
+
+Retrieval gives a model facts. It does not yet let the model *do* anything with them. The next article turns to the step that added that: the model deciding to call a search, a database or an API of its own accord.
+
+[^rag]: Lewis, P. et al., "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks", 2020. https://arxiv.org/abs/2005.11401
+[^sbert]: Reimers, N. and Gurevych, I., "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks", 2019. https://arxiv.org/abs/1908.10084
+[^dpr]: Karpukhin, V. et al., "Dense Passage Retrieval for Open-Domain Question Answering", 2020. https://arxiv.org/abs/2004.04906
+[^colbert]: Khattab, O. and Zaharia, M., "ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT", 2020. https://arxiv.org/abs/2004.12832
+[^hnsw]: Malkov, Y. A. and Yashunin, D. A., "Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs", 2016. https://arxiv.org/abs/1603.09320
+[^beir]: Thakur, N., Reimers, N., Rücklé, A., Srivastava, A. and Gurevych, I., "BEIR: A Heterogenous Benchmark for Zero-shot Evaluation of Information Retrieval Models", 2021. https://arxiv.org/abs/2104.08663
+[^lost]: Liu, N. F. et al., "Lost in the Middle: How Language Models Use Long Contexts", 2023. https://arxiv.org/abs/2307.03172
+[^ragas]: Es, S., James, J., Espinosa-Anke, L. and Schockaert, S., "Ragas: Automated Evaluation of Retrieval Augmented Generation", 2023. https://arxiv.org/abs/2309.15217
