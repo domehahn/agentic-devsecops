@@ -1,0 +1,105 @@
+---
+title: "Does the Skill Actually Help? Evaluating Behaviour With and Without"
+description: "A skill that loads correctly can still make results worse or merely more expensive. How to compare agent runs, grade them and account for variance."
+date: "2026-12-06"
+author: "dome"
+topics:
+  - agentic-engineering
+  - ai-engineering
+tags:
+  - Skills
+  - Evaluation
+  - Evals
+  - Tokens
+  - Quality Gates
+featured: false
+draft: false
+language: en
+series:
+  slug: testing-and-validating-skills-and-hooks
+  title: "Testing and Validating Skills and Hooks"
+  order: 4
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance from the author's own notes and checked against the current Claude Code and Codex documentation."
+  tools:
+    - "Claude"
+---
+
+Suppose a skill is valid, its description is sharp and it loads in the right situations. The suite is green. What has been shown? Only that the skill is *selected* correctly. Nothing yet says that the work done afterwards is better than it would have been without it. A skill can be loaded at exactly the right moment and still lead the agent into a longer, costlier and no more accurate path than the plain model would have taken unaided.
+
+This is the question the earlier tests cannot answer, and it is the one that justifies the skill's existence. The method for answering it is old and simple. It is the controlled comparison.
+
+## The baseline is the point
+
+Every evaluation of a skill is a comparison with a world in which the skill does not exist. A result on its own is uninterpretable: an agent that completes a task correctly with the skill may well have completed it correctly without. So each task is run in two configurations that differ in nothing except the skill. The same model, the same repository state, the same prompt, the same permissions.
+
+The difference between the two runs, and only that difference, is what the skill has contributed. Teams that skip the baseline routinely credit skills with improvements that the model delivered on its own, and then accumulate dozens of them. The context fills with instructions that explain things the model already knew, which is precisely the failure mode the article on writing good skills warned about.
+
+OpenAI has published a worked example of evaluating skills systematically, and its core insight carries over to every harness: define what success means before running anything, and make as much of it checkable as possible.[^openai-evals]
+
+## Choosing the tasks
+
+The task set is the weakest part of most evaluations and deserves care. A handful of tasks is enough to begin with, provided they are the right ones. They should be drawn from real work: the pull requests actually reviewed, the migrations actually written. Invented toy problems flatter skills, because a toy problem rarely contains the awkward detail that makes a skill necessary.
+
+The set should also include cases where the skill should stay out of the way. If a skill for database migrations is evaluated only on migration tasks, nobody learns what it costs when it triggers on a neighbouring task and distracts the agent. The negative cases from the trigger tests have a counterpart here: tasks on which the with-skill run should be no worse than the baseline.
+
+## Grade the checkable parts first
+
+How is a run judged? The temptation is to ask another model to read the output and give a score, and that has a place. But a grader that is itself probabilistic adds noise to a measurement that already has plenty, so the rule is to push as much as possible into deterministic checks and use a model only for what remains.
+
+Many of the properties a skill is supposed to produce can be verified with a script. Does the generated migration contain a rollback section? Does the changed code pass the project's tests? Does the report mention each of the required headings? Did the agent run the linter before finishing? Was the forbidden pattern absent from the diff? Each of these is a yes or a no, costs nothing to evaluate and cannot be argued with.
+
+```python title="evals/pr-review/grade.py"
+import json, sys
+
+run = json.load(open(sys.argv[1]))
+report = run["final_message"]
+
+checks = {
+    "mentions_security_section": "## Security" in report,
+    "cites_file_and_line":       any(c.isdigit() for c in report.split("`")[1::2]),
+    "ran_test_suite":            any("test" in c for c in run["commands"]),
+    "no_files_modified":         not run["files_written"],
+}
+
+print(json.dumps(checks))
+sys.exit(0 if all(checks.values()) else 1)
+```
+
+What cannot be scripted, such as whether the review found the actual defect that was planted or whether the explanation is clear, can be handed to a model grader with a narrow rubric. A narrow rubric asks one question at a time and demands a quote from the output as evidence. A broad one, "rate the quality from one to ten", produces numbers that drift with the grader's mood.
+
+## Variance is not a nuisance
+
+A single run of each configuration is an anecdote. The same prompt can produce different outcomes on consecutive attempts, and a difference between one with-skill run and one baseline run may be nothing but that variation. The remedy is repetition: several runs of each task in each configuration, and a comparison of the rates at which the checks pass.
+
+This changes how results should be read. "The skill passes 9 of 10 runs, the baseline 6 of 10" is a finding. "The skill passed" is not. And a small difference on a small number of runs should be reported as inconclusive rather than celebrated, which is uncomfortable but protects the team from making decisions based on noise.
+
+## Cost is part of the result
+
+An evaluation that records only correctness misses half of the trade. Every run also has a price in tokens and in time, and a skill changes both. It adds its own instructions to the context, may cause the agent to read additional reference files, and can lengthen or shorten the whole task. A skill that raises the pass rate from 70 to 75 percent while doubling the tokens spent is a questionable bargain. A skill that holds quality constant and halves the exploration the agent would otherwise do is a clear win that a correctness-only evaluation would not even notice.
+
+Recording tokens, tool calls and wall-clock time next to the pass rate costs very little, since the harness already reports them, and it turns the question from "does it work?" into the one that actually matters: "is it worth it?"
+
+## Reading the outcome
+
+The comparison produces one of four results, and each suggests a different action.
+
+| Result            | Quality vs. baseline | Cost vs. baseline | Action                                                              |
+| ----------------- | -------------------- | ----------------- | ------------------------------------------------------------------- |
+| Better and cheaper | Higher pass rate     | Fewer tokens      | Keep it                                                             |
+| Better and costlier | Higher pass rate   | More tokens       | Keep it if the gain matters; move detail into scripts or references |
+| No difference     | Same pass rate       | Same or higher    | Delete it, since it is overhead in every session                    |
+| Worse             | Lower pass rate      | Any               | Rework or remove: its instructions are misleading the agent         |
+
+The last row is the most valuable finding, since it identifies the skill whose instructions are actively misleading the agent.
+
+The last two outcomes are the reason evaluation is worth doing at all. Teams tend to add skills and almost never remove them, and without measurement there is no basis on which to start.
+
+<KeyTakeaway>
+Evaluate a skill by comparing the same tasks with and without it, grade whatever can be checked deterministically, repeat the runs to see through variance, and record cost beside quality. A skill that makes no measurable difference is a cost, and the evaluation is how you find that out.
+</KeyTakeaway>
+
+The final article leaves the individual extension behind and asks how to keep the whole configuration trustworthy over time.
+
+[^openai-evals]: OpenAI, "Testing Agent Skills Systematically". https://developers.openai.com/blog/eval-skills

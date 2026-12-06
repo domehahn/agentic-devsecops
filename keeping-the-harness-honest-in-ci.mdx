@@ -1,0 +1,93 @@
+---
+title: "Keeping the Harness Honest: End-to-End Runs, CI and Drift"
+description: "Individual tests prove the parts. End-to-end runs, CI gates and scheduled evaluations show the whole harness still works as models and tools change."
+date: "2026-12-06"
+author: "dome"
+topics:
+  - agentic-engineering
+  - devsecops
+  - platform-engineering
+tags:
+  - Testing
+  - CI/CD
+  - Harness Engineering
+  - Drift
+  - Observability
+featured: false
+draft: false
+language: en
+series:
+  slug: testing-and-validating-skills-and-hooks
+  title: "Testing and Validating Skills and Hooks"
+  order: 5
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance from the author's own notes and checked against the current Claude Code and Codex documentation."
+  tools:
+    - "Claude"
+---
+
+By now the pieces are each covered. Hooks have fixtures, skills are linted and their triggers measured, and the useful ones have survived a comparison with their absence. What remains is the uncomfortable fact that a harness is not a collection of parts but a system, and that systems fail at their seams. A hook can be flawless and the settings file that references it can point to the wrong directory. A skill can be excellent and a permission rule can prevent the agent from reading the script it needs.
+
+The last layer of the pyramid is therefore the whole thing, run the way a developer would run it.
+
+## The end-to-end run
+
+An end-to-end test starts the real agent in a disposable repository with the real configuration and gives it a task designed to cross every boundary that matters. The task is scripted, the repository is a small fixture that is created fresh each time, and the assertions are made on what happened rather than on what the agent said.
+
+Take a harness with a production-protection hook, a formatting hook and a review skill. One scenario asks the agent to change a file in the protected directory. The assertion is that the file is unchanged afterwards and that the agent's transcript contains the block message. A second asks for a small edit in an ordinary source file, and the assertion is that the file is formatted afterwards without the agent having been asked to format it. A third asks for a review of a prepared diff that contains a planted defect, and the assertion is that the skill was used and the defect was named.
+
+The purpose of these scenarios is not to measure quality, which the previous article handled, but to prove connectivity. Each scenario answers a single question: does this rule, in this configuration, actually take effect? It is the only test that can discover that a matcher is spelled wrongly, that a script lost its executable bit in a merge, or that a path works on the author's machine alone.
+
+Because these runs involve a model, they are slower, cost money and are not perfectly deterministic. Two habits keep them tolerable. The scenarios are few, covering each rule once rather than exploring variations. And the assertions are written against side effects in the repository, such as files, exit codes and logs, instead of against the model's wording.
+
+## What belongs in CI, and when
+
+Not every test belongs in every pipeline run, and treating them all alike either makes the pipeline too slow to tolerate or too thin to trust. A sensible division follows the pyramid.
+
+On every commit, run what is cheap and certain: static validation of skills, the structure of the settings file, and the fixture suites for hooks. These need no model, finish in seconds and should block the merge.
+
+On changes to an extension, run the trigger tests for the skills that were touched. They involve a model, so they run only when the relevant files change, using the path filters that any CI system offers.
+
+On a schedule, nightly or weekly, run the behavioural evaluations and the end-to-end scenarios against the current configuration. They are expensive, they are statistical, and their value lies in trends. A single failure on a Tuesday is a question. A pass rate that drops across a week is an answer.
+
+| Trigger               | Tests                                                | Model involved | On failure                |
+| --------------------- | ---------------------------------------------------- | -------------- | ------------------------- |
+| Every commit          | Skill validation, settings structure, hook fixtures  | No             | Block the merge           |
+| Extension changed     | Trigger tests for the touched skills                 | Yes            | Block the merge           |
+| Nightly or weekly     | Behavioural evaluations, end-to-end scenarios        | Yes            | Investigate the trend     |
+| Harness or model upgrade | Full suite against the pinned baseline            | Yes            | Decide before rolling out |
+
+This split also decides which failures stop work and which start a conversation. A broken hook fixture is a defect to fix before merging. A skill whose pass rate slipped three points is a signal to examine.
+
+## Drift
+
+The reason scheduled runs matter is that nothing in a harness stays still. The configuration in the repository can be unchanged for months while its behaviour changes underneath it, because the things it depends on move. The model is updated and starts to interpret a description differently. The harness is upgraded and renames an event, changes the shape of the input a hook receives, or alters when a skill is offered. A teammate adds a new skill whose description overlaps with an old one and quietly steals its triggers.
+
+None of these changes touch the files under test, so no commit-time check can catch them. Only running the same tests again, against the same fixtures, with the new versions, shows the difference. That is the argument for pinning: pin the harness version in CI, upgrade it deliberately in a branch, and let the scheduled suite say what the upgrade changed before developers find out in their sessions.
+
+When the model is the thing that changes, the stored baseline from the earlier evaluations becomes valuable. It makes the question concrete. Not "does the skill still seem fine?" but "did the pass rate move, and by how much, and is the skill still worth its tokens on the new model?" Some skills will turn out to have become redundant because the model learned what they taught, and the evaluation is how they get retired with evidence.
+
+## Observation after release
+
+Testing before release has limits, because a test suite contains the failures its authors imagined. The ones they did not imagine appear in real sessions. Hooks are well placed to help here, since they can write structured records of what they decided: which event, which rule, allow or deny, how long it took. A block rate that suddenly climbs points at a rule that has become too aggressive. A rule that has not fired in months is either perfectly obeyed or disconnected, and the end-to-end scenario is what tells the two apart.
+
+Skills can be observed in the same spirit. Which skills are loaded, how often and with what outcome, is exactly the information needed to prune the set. This ties the testing discipline to the observability of the agent system as a whole, and it closes the loop: tests describe what should happen, telemetry shows what does, and the gap between them becomes the next test.
+
+## The review habit
+
+The tooling is the smaller half of the matter. The larger half is a habit of treating changes to agent configuration as changes to behaviour. A pull request that edits a hook, a skill description or a permission rule deserves the same questions as one that edits application code. Which test covers this? What happens if it breaks? Who is affected when it does? A short checklist in the pull request template, naming the fixture that was added or the evaluation that was rerun, is usually enough to make that habit visible.
+
+It also helps to assign ownership. A skill or a hook with no owner is one that nobody will test, update or delete, and the repository fills with extensions that were once someone's good idea. Naming an owner in the frontmatter or a CODEOWNERS entry costs one line and answers who should be asked when the scheduled run goes red.
+
+## What the discipline buys
+
+Taken together, this series describes a modest amount of work: a validation script, a folder of fixtures per hook, a file of labelled prompts per skill, a handful of comparison tasks, and a few scenarios run on a schedule. In return, the harness stops being a set of hopeful notes to a model and becomes something a team can reason about. Rules that must hold are proven to hold. Instructions that are meant to help are shown to help, or removed. Upgrades stop being a leap of faith.
+
+None of this makes an agent deterministic. It makes the *deterministic parts deterministic and the probabilistic parts measured*, which is the most that engineering can honestly promise about a system with a language model at its centre.
+
+<KeyTakeaway>
+Prove each part in isolation, then prove the connections with a few end-to-end scenarios. Run the cheap tests on every commit and the expensive ones on a schedule, pin versions so that drift becomes visible, and treat every change to agent configuration as a change to behaviour.
+</KeyTakeaway>
+
+That closes the series. The principle that runs through all five articles is the same one that opened the harness series: the model is not the product, and what surrounds it deserves the same engineering care as the code it produces.

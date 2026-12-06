@@ -1,0 +1,141 @@
+---
+title: "Testing Hooks Like Ordinary Programs: Fixtures, Exit Codes and Failing Closed"
+description: "A hook is a small program with a precise contract. How to test it with fabricated events, and why the failure mode matters more than the happy path."
+date: "2026-12-06"
+author: "dome"
+topics:
+  - agentic-engineering
+  - devsecops
+  - platform-engineering
+tags:
+  - Hooks
+  - Testing
+  - Exit Codes
+  - Claude Code
+  - Quality Gates
+featured: false
+draft: false
+language: en
+series:
+  slug: testing-and-validating-skills-and-hooks
+  title: "Testing and Validating Skills and Hooks"
+  order: 2
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance from the author's own notes and checked against the current Claude Code and Codex documentation."
+  tools:
+    - "Claude"
+---
+
+The most reassuring property of a hook is that it does not involve the model. It receives an event, runs ordinary code and answers. Everything that makes language models hard to test, the variance, the sensitivity to wording, the cost per run, is absent. A hook can be tested the way a command-line tool is tested, and a team that does not test its hooks has no excuse that the problem is difficult.
+
+What it has instead is a contract, and the whole craft of testing a hook is the craft of taking that contract seriously.
+
+## The contract
+
+In Claude Code, a command hook receives a JSON document on standard input. It contains the session identifier, the working directory, the name of the event and, for tool events, the tool name and its input.[^claude-hooks] The hook answers through its exit code and its output streams. An exit code of zero means the hook has no objection. An exit code of two is a blocking error: for a pre-tool-use hook the tool call does not happen, and whatever the hook wrote to standard error is handed back to the model so that it can correct course. Any other non-zero code is treated as a non-blocking error. The action proceeds, and the failure is merely noted.
+
+That last sentence deserves to be read twice, because it is the source of the most common hook defect.
+
+## The failure mode is the feature
+
+Consider a hook that guards a directory:
+
+```bash title=".claude/hooks/protect-infra.sh"
+#!/usr/bin/env bash
+set -euo pipefail
+
+input=$(cat)
+path=$(printf '%s' "$input" | jq -r '.tool_input.file_path // empty')
+
+case "$path" in
+  */infrastructure/production/*)
+    echo "Blocked: production infrastructure is changed through the pipeline only." >&2
+    exit 2
+    ;;
+esac
+
+exit 0
+```
+
+It looks correct, and on the happy path it is. Now imagine that `jq` is not installed on a colleague's machine. The script fails with exit code 127, a non-blocking error, and the write goes through. The guard has silently become a no-op, on exactly the machines where nobody is looking at it.
+
+This is the central design question for every blocking hook: **when the hook itself breaks, should the action be allowed or denied?** Failing open keeps developers productive and turns every defect into a hole. Failing closed is safer and turns every defect into an outage of the agent. Neither answer is universally right, but the choice has to be made on purpose, and it has to be tested. A hook whose failure mode was never exercised has an arbitrary failure mode.
+
+For hooks that enforce a security boundary, the sensible default is to make the failure explicit. A guard can verify its own preconditions and exit with code two when they do not hold, so that "I cannot decide" is treated as "no".
+
+```bash title=".claude/hooks/protect-infra.sh (excerpt)" {1-4}
+command -v jq >/dev/null 2>&1 || {
+  echo "Blocked: the protect-infra hook needs jq and cannot evaluate this call." >&2
+  exit 2
+}
+```
+
+## Fixtures instead of sessions
+
+The way to test the contract is to stop running agents. A hook is a function from a JSON event to an exit code and a message, so the tests are a table of events and expectations. Each event is a small file that lives next to the hook:
+
+```json title=".claude/hooks/tests/fixtures/write-production.json"
+{
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Write",
+  "tool_input": { "file_path": "/repo/infrastructure/production/main.tf" }
+}
+```
+
+A test runner feeds each fixture to the hook and compares the result with what the specification demands:
+
+```bash title=".claude/hooks/tests/run.sh"
+#!/usr/bin/env bash
+set -u
+hook=".claude/hooks/protect-infra.sh"
+fail=0
+
+check() { # fixture, expected exit code
+  "$hook" < "$1" >/dev/null 2>&1
+  actual=$?
+  if [ "$actual" -ne "$2" ]; then
+    echo "FAIL $1: expected $2, got $actual"
+    fail=1
+  fi
+}
+
+check tests/fixtures/write-production.json  2
+check tests/fixtures/write-staging.json     0
+check tests/fixtures/write-no-path.json     0
+check tests/fixtures/malformed.json         2
+
+exit $fail
+```
+
+Nothing in this runner is specific to agents, and that is the point. It runs in a second, needs no credentials, and can sit in the same pipeline as the rest of the unit tests.
+
+## What the fixtures must contain
+
+The happy path and the obvious violation are the easy two fixtures. The ones that earn their keep are the awkward ones.
+
+**Near misses.** A path called `production-notes.md` in a docs folder should not be blocked. A path with the production directory in the middle of a longer segment should. Pattern matching defects live at these boundaries.
+
+**Missing and malformed input.** What happens when the field is absent, when the JSON is truncated, when the tool is not one the hook anticipated? The harness will eventually send an event the author never imagined, and the hook's reaction to it is part of its behaviour.
+
+**Path tricks.** Relative segments, symbolic links and doubled slashes are the standard ways a naive string match is walked around, sometimes by the model itself in an attempt to be helpful. A guard that compares raw strings will lose these cases, and a fixture is the cheapest place to find that out.
+
+**Output as well as exit code.** The message on standard error is read by the model, so it is part of the interface. A fixture can assert that the message names the rule and the permitted alternative, because a block that merely says "denied" produces an agent that tries the same thing again.
+
+## Wiring is a separate test
+
+A perfect script still does nothing if the harness never calls it. This is why the unit tests above are necessary but not sufficient, and why a second, equally cheap layer exists: static checks of the configuration. Is the settings file valid JSON? Does every `command` point to a file that exists and is executable? Does every matcher name a tool that the harness actually has? Does the event name exist in the harness version the team pins?
+
+These checks can be written as a short script that parses the configuration and walks through it, and they catch an entire class of defects, the ones where a rename, a moved directory or a typo disconnects a rule without anyone noticing. Only an end-to-end run, which the last article of this series covers, proves the connection from the other side.
+
+## Timeouts, idempotence and speed
+
+Two more properties are worth a test because they affect every session. A hook that runs on every tool call must be fast, since its latency is paid dozens of times per task. A fixture run can measure it, and a budget of a few hundred milliseconds is a reasonable tripwire. And a hook that writes something, such as a log entry or a formatted file, should be idempotent: running it twice on the same event must not change the outcome, because the harness may well run it more than once.
+
+<KeyTakeaway>
+A hook is a function from an event to an exit code, so test it as one: a table of fixtures, including the near misses and the malformed input. Decide deliberately whether the hook fails open or closed, and test that decision, because every non-blocking error is a silently disabled rule.
+</KeyTakeaway>
+
+Hooks are the part of the harness that can be specified exactly. Skills are not, and the next article turns to how they can still be validated.
+
+[^claude-hooks]: Anthropic, "Hooks reference", Claude Code documentation. https://code.claude.com/docs/en/hooks
