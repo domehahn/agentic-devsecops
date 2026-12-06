@@ -1,0 +1,159 @@
+---
+title: "Giving Models Hands: Retrieval, Tool Use and the Birth of the Action Loop"
+description: "A model that only produces text cannot look anything up or change anything. How retrieval, program execution, ReAct and function calling connected language models to the world."
+date: "2026-12-06"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+tags:
+  - Tool Use
+  - Function Calling
+  - ReAct
+  - RAG
+  - MCP
+  - History of AI
+featured: false
+draft: false
+language: en
+series:
+  slug: from-neural-networks-to-agentic-ai
+  title: "From Neural Networks to Agentic AI"
+  order: 7
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance. Historical claims, figures and citations were checked against the primary sources listed in the footnotes."
+  tools:
+    - "Claude"
+---
+
+The capabilities described so far all have one thing in common: they produce text. A pretrained model continues it, an aligned model answers with it and a reasoning model thinks in it. None of them can look up today's date, read a file, run a calculation they cannot do reliably in their heads or change anything in the world. Their knowledge is a snapshot of the training data, compressed lossily into weights, and their only output is a string.
+
+This is a stronger limitation than it first appears, and it comes in two forms that call for different remedies. The first is *epistemic*. The model's knowledge is frozen, incomplete and sometimes wrong, and it cannot tell which parts. The second is *practical*. Even a model that knows exactly what should be done has no means of doing it.
+
+This article follows the progressive removal of both limitations.
+
+## Looking things up: retrieval
+
+The first remedy addressed knowledge. In 2020 Patrick Lewis and colleagues at Facebook AI Research proposed **retrieval-augmented generation**, a model that, before producing an answer, retrieves relevant passages from an external corpus and conditions its output on them.[^rag] The knowledge no longer had to live in the weights. It could be stored in an index that was updatable without retraining, inspectable by a human, and citable. The approach also reduced a failure mode that would become notorious: confident statements without a basis, usually called hallucination.
+
+The same idea, retrieve first and generate second, became a standard architectural pattern. Its significance for this series is conceptual. It is the first case in which the model's output depends on something *outside the model that the system chose to bring in*. The text that reaches the model is no longer only the user's prompt. It is assembled by software. This is the origin of what the later articles in this blog call context engineering, and it makes the first appearance of a theme that dominates the rest of the story: the model is one component of a larger system, and what the system puts in front of it matters as much as the model.
+
+## Offloading what a model is bad at
+
+A second line of work started from a different observation. Language models are poor at exact computation. A model that writes a plausible-looking multiplication may get a digit wrong, because it is predicting the likely look of the answer, not performing the operation. A calculator, a search engine or a database does these things perfectly. The question was how to combine them.
+
+Several 2022 and 2023 papers explored answers. **MRKL Systems**, proposed by Ehud Karpas and colleagues, described a modular architecture in which a language model acts as a router that delegates sub-problems to discrete expert modules, such as a calculator or a database, and integrates their results.[^mrkl] **Program-aided language models** and **program of thoughts prompting** took a more concrete step: the model writes a short program that expresses the reasoning and a Python interpreter executes it, so that the language model supplies the *logic* and the interpreter supplies the *arithmetic*.[^pal] The division of labour is natural, since a language model is good at turning a problem description into a procedure, and a computer is good at executing one.
+
+In 2021, OpenAI's **WebGPT** went further by letting a model operate a text-based web browser, issuing searches, clicking links and quoting passages, and training it with human feedback to produce answers with references.[^webgpt] It was an early and influential example of a language model that *takes actions in an environment* to gather what it needs, though the environment was a narrow one.
+
+## Teaching a model when to call a tool
+
+Each of these systems relied on hand-designed wiring or on carefully crafted prompts that told the model when to use a tool. **Toolformer**, from Timo Schick and colleagues at Meta in 2023, asked whether a model could learn this by itself.[^toolformer] The method was self-supervised. The model was shown a few examples of how to insert an API call into text, then asked to annotate a large corpus with candidate calls to a calculator, a question-answering system, search engines, a translator and a calendar. The crucial step was the filter: a candidate call was kept only if including its result made the model *better at predicting the tokens that followed*. Calls that did not help were discarded. The model was then fine-tuned on the filtered corpus.
+
+The result, a relatively small model that decided on its own which APIs to call, when, with what arguments and how to use the answer, achieved zero-shot performance competitive with much larger models on a range of tasks, without losing its core language modelling ability. What Toolformer demonstrated was a principle: *whether to use a tool is itself a learnable decision*, and the signal for learning it can be as simple as "did this help me predict what comes next?"
+
+## Reasoning and acting, interleaved
+
+The previous article showed that reasoning in text improves answers. The tool-use work showed that acting outside the model improves answers. In 2022 Shunyu Yao and colleagues combined the two in a paper that gave the decisive pattern its name. **ReAct** has the model produce an interleaved sequence of *thoughts*, *actions* and *observations*.[^react]
+
+```text title="a ReAct trajectory (abridged)"
+Question: Which magazine was started first, Arthur's Magazine or First for Women?
+
+Thought 1: I need to find when each magazine was started.
+Action 1: Search[Arthur's Magazine]
+Observation 1: Arthur's Magazine (1844-1846) was an American literary periodical ...
+Thought 2: Arthur's Magazine started in 1844. Now I need First for Women.
+Action 2: Search[First for Women]
+Observation 2: First for Women is a woman's magazine published by Bauer Media Group ... started in 1989.
+Thought 3: 1844 is earlier than 1989, so Arthur's Magazine was started first.
+Action 3: Finish[Arthur's Magazine]
+```
+
+Three things are worth noticing in this trace. The *thought* is not decoration: it records the plan, tracks what is known and what is missing, and decides the next step. The *action* is a structured string that a program can recognise and execute. The *observation* is text produced by the environment and appended to the context, so the model sees the real result before deciding what to do. Hallucinating an answer is replaced by looking it up.
+
+Quantitatively, the paper reported that on question answering and fact verification, ReAct reduced the hallucination and error propagation typical of pure chain-of-thought reasoning by interacting with a simple Wikipedia API. On two interactive decision-making benchmarks, ALFWorld and WebShop, it outperformed imitation and reinforcement learning methods by an absolute success rate of 34 and 10 percentage points respectively, with only one or two in-context examples.[^react]
+
+The significance of ReAct goes beyond its benchmarks. It is, in a few lines, the structure of every agent loop that followed: *reason, act, observe, repeat*. The control flow is not written in the surrounding program. The model decides at each step whether to continue and what to do next.
+
+<Figure caption="The ReAct pattern: the model reasons and proposes an action, a program executes it, and the observation is appended to the context for the next step.">
+  <svg viewBox="0 0 880 300" role="img" aria-label="Loop diagram: the model produces a thought and an action, the harness executes the action in the environment, and the observation returns to the model's context" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-react" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="40" y="100" width="220" height="100" rx="10" fill="currentColor" fillOpacity="0.20" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="150" y="136" textAnchor="middle" fontSize="15" fontWeight="600" fill="currentColor">Language model</text>
+    <text x="150" y="160" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.9">thought → action</text>
+    <text x="150" y="180" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.9">(text only)</text>
+    <rect x="330" y="100" width="220" height="100" rx="10" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="440" y="136" textAnchor="middle" fontSize="15" fontWeight="600" fill="currentColor">Harness</text>
+    <text x="440" y="160" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.9">parses, checks,</text>
+    <text x="440" y="180" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.9">executes the action</text>
+    <rect x="620" y="100" width="220" height="100" rx="10" fill="currentColor" fillOpacity="0.07" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="730" y="136" textAnchor="middle" fontSize="15" fontWeight="600" fill="currentColor">Environment</text>
+    <text x="730" y="160" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.9">files, search, APIs,</text>
+    <text x="730" y="180" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.9">a shell, a browser</text>
+    <line x1="260" y1="130" x2="326" y2="130" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-react)" />
+    <text x="293" y="120" textAnchor="middle" fontSize="12" fill="currentColor" fillOpacity="0.85">action</text>
+    <line x1="550" y1="130" x2="616" y2="130" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-react)" />
+    <path d="M 730 200 L 730 252 L 150 252 L 150 204" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" strokeDasharray="5 4" markerEnd="url(#arrow-react)" />
+    <text x="440" y="244" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.9">observation, appended to the model's context</text>
+    <text x="440" y="285" textAnchor="middle" fontSize="12.5" fill="currentColor" fillOpacity="0.8">the loop repeats until the model emits a final answer</text>
+  </svg>
+</Figure>
+
+## Function calling: the convention becomes an interface
+
+In the research prototypes, actions were strings in an agreed format, extracted from the model's output with pattern matching. That is fragile. A missing bracket, a stray sentence or a reformatted argument breaks the parser. The next step was to turn the convention into a *trained, structured interface*.
+
+In June 2023, OpenAI introduced function calling for its chat models.[^fc] The developer describes available functions in a schema, with a name, a natural-language description and a JSON Schema for the parameters. The model, fine-tuned to recognise when a function is appropriate, responds not with prose but with a structured request naming the function and supplying arguments. The application executes the function, returns the result as a new message and calls the model again. Other providers adopted equivalent mechanisms, and structured-output modes that constrain generation to a schema made the arguments reliably parseable.
+
+```json title="a tool definition and the model's call (generic form)"
+{
+  "name": "get_weather",
+  "description": "Current weather for a city. Use when the user asks about weather.",
+  "input_schema": {
+    "type": "object",
+    "properties": { "city": { "type": "string" } },
+    "required": ["city"]
+  }
+}
+```
+
+```json title="what the model returns instead of prose"
+{ "tool": "get_weather", "arguments": { "city": "Berlin" } }
+```
+
+Three properties of this design shape everything built on it.
+
+**The model never executes anything.** It *proposes* a call. The program around it decides whether to run it, with what permissions and after what checks. This separation, between a probabilistic proposer and a deterministic executor, is the architectural fact that makes the control mechanisms discussed elsewhere in this blog, such as hooks, permissions and sandboxes, possible at all. Every guard sits in the gap between the proposal and the execution.
+
+**The tool description is a prompt.** The name, description and parameter documentation are the only things the model knows about a tool, and they are read like any other text. A vague description produces wrong calls and an over-broad one produces unnecessary calls. The skill descriptions treated in the earlier series work the same way.
+
+**The action space is open.** A classical reinforcement learning agent has a fixed, enumerated set of actions. A language model with tools has whatever the tool descriptions say it has. Adding a capability requires writing a description, not retraining the policy. A follow-up line of work found that letting the model emit executable code as its action, in a single unified space instead of a fixed menu of tools, improved agent performance on a range of tasks.[^codeact]
+
+## Standardising the connection
+
+Once every vendor offered tool calling and every application wrote its own adapters, the integration problem multiplied: *n* models times *m* tools. In November 2024 Anthropic published the **Model Context Protocol**, an open specification for how a model-facing application discovers and calls tools, reads resources and uses prompt templates exposed by a server, and other vendors adopted it. It plays for tools roughly the role that the language server protocol plays for editors: one interface, many implementations. The protocol, and its relatives for communication between agents, are treated in detail in [Agentic Communication Protocols: MCP, A2A and ACP](/blog/agent-communication-protocols-mcp-a2a-acp).
+
+## The price of connection
+
+Giving a model hands also gives it new ways to be harmed and to cause harm, and it changes the nature of security. A pure text model's output can mislead, but it cannot by itself delete a directory. A model with a shell can.
+
+The structural vulnerability was described early. Kai Greshake and colleagues showed in 2023 that applications which integrate a language model with retrieval and tools are exposed to **indirect prompt injection**: an attacker places instructions in content that the model will later read, such as a web page, an email or a document, and the model, which cannot reliably distinguish instructions from data, follows them.[^greshake] The attack surface is not the user's prompt but *everything the agent reads*. Each new tool, and each new source of text, widens it.
+
+The consequence is a design discipline that this blog develops at length: untrusted content must be treated as data and not as authority, permissions must follow least privilege, destructive actions need gates that do not depend on the model's judgement, and the harness, not the model, must be the place where the rules are enforced.
+
+<KeyTakeaway>
+Retrieval gave models access to knowledge, program execution gave them exact computation, and ReAct combined reasoning with action in a loop. Function calling turned the convention into an interface in which the model proposes and the harness executes. That separation is what makes agents powerful and what makes them controllable, and it is also where their security problems begin.
+</KeyTakeaway>
+
+The model can now reason, call tools and see the results. What remains is to put these pieces into a system that pursues a goal over many steps. That system is an agent.
+
+[^rag]: Lewis, P. et al., "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks", 2020. https://arxiv.org/abs/2005.11401
+[^mrkl]: Karpas, E. et al., "MRKL Systems: A modular, neuro-symbolic architecture that combines large language models, external knowledge sources and discrete reasoning", 2022. https://arxiv.org/abs/2205.00445
+[^pal]: Gao, L. et al., "PAL: Program-aided Language Models", 2022. https://arxiv.org/abs/2211.10435; Chen, W. et al., "Program of Thoughts Prompting: Disentangling Computation from Reasoning for Numerical Reasoning Tasks", 2022. https://arxiv.org/abs/2211.12588
+[^webgpt]: Nakano, R. et al., "WebGPT: Browser-assisted question-answering with human feedback", 2021. https://arxiv.org/abs/2112.09332
+[^toolformer]: Schick, T. et al., "Toolformer: Language Models Can Teach Themselves to Use Tools", 2023. https://arxiv.org/abs/2302.04761
+[^react]: Yao, S. et al., "ReAct: Synergizing Reasoning and Acting in Language Models", 2022. https://arxiv.org/abs/2210.03629
+[^fc]: OpenAI, "Function calling and other API updates", 13 June 2023. https://openai.com/index/function-calling-and-other-api-updates/
+[^codeact]: Wang, X. et al., "Executable Code Actions Elicit Better LLM Agents", 2024. https://arxiv.org/abs/2402.01030
+[^greshake]: Greshake, K. et al., "Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection", 2023. https://arxiv.org/abs/2302.12173

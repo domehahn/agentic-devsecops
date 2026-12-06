@@ -1,0 +1,148 @@
+---
+title: "Sequences and Attention: The Road to the Transformer"
+description: "Language needs memory. Recurrent networks, LSTMs and encoder-decoder translation led to attention, and attention turned out to be all that was needed."
+date: "2026-12-06"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+tags:
+  - Transformer
+  - Attention
+  - LSTM
+  - Machine Translation
+  - History of AI
+featured: false
+draft: false
+language: en
+series:
+  slug: from-neural-networks-to-agentic-ai
+  title: "From Neural Networks to Agentic AI"
+  order: 3
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance. Historical claims, figures and citations were checked against the primary sources listed in the footnotes."
+  tools:
+    - "Claude"
+---
+
+A convolutional network sees an image all at once. Language does not arrive that way. A sentence unfolds in order, its length is not known in advance, and its meaning depends on relations that can span many words: a pronoun in the third sentence refers to a noun in the first, a negation reverses a clause that comes after it. A model that handles language has to carry information through time, and that requirement shaped the architectures of the 2010s.
+
+The story of this article is the story of three attempts to give a neural network memory, and of why the third attempt abandoned the idea of memory as it had been understood.
+
+## Words as vectors
+
+Before sequences, there is the question of what a word is to a neural network. A network consumes numbers, and the obvious encoding, one dimension per vocabulary entry with a single one marking the word, treats every word as equally different from every other. "Cat" and "kitten" are as unrelated as "cat" and "tax".
+
+The remedy was to *learn* a dense vector for each word, an **embedding**, with the training signal coming from context. Words that occur in similar contexts receive similar vectors. In 2013 Tomas Mikolov and colleagues at Google showed that simple models trained on large text corpora produced vectors with striking geometric regularities, the famous example being that the vector for "king" minus "man" plus "woman" lies close to the vector for "queen".[^w2v] The point was not the party trick. It was that meaning, which had seemed to demand hand-built ontologies, could be extracted from raw text by a system optimising nothing more than the prediction of neighbouring words.
+
+This is the seed of the idea that dominates the following years: **predicting text forces a model to learn about the world that the text describes.**
+
+## Recurrence: memory as a state
+
+The first architectural answer to sequences was the recurrent neural network. At each step it reads one element, combines it with a hidden state carried over from the previous step and produces a new state. The same weights are applied at every position, so the network can in principle handle any length. In 1990 Jeffrey Elman showed that such a network trained to predict the next word developed internal states that reflected grammatical structure.[^elman]
+
+In practice, simple recurrent networks were difficult to train for the reason described in the previous article. Gradients must travel backward through every time step, and over long distances they vanish or explode. A network could learn that a verb follows a subject a few words away and fail to connect a clause to its antecedent twenty words earlier.
+
+The solution, published by Sepp Hochreiter and Jürgen Schmidhuber in 1997, was the **long short-term memory** cell.[^lstm] Instead of overwriting its state at each step, an LSTM maintains a separate cell state and controls it with learned gates: an input gate decides what to write, a forget gate what to erase and an output gate what to expose. The cell state is updated mostly by addition, which lets gradients flow across many steps without shrinking. For nearly two decades, the LSTM was the workhorse of sequence modelling, used in speech recognition, handwriting recognition and, increasingly, translation.
+
+## Translation as a bottleneck
+
+Machine translation became the proving ground. In 2014 Ilya Sutskever, Oriol Vinyals and Quoc Le showed that two LSTMs could be chained: one **encoder** reads the source sentence and compresses it into a fixed-length vector, and one **decoder** generates the translation from that vector, word by word.[^s2s] On the WMT 2014 English-to-French task their system achieved a BLEU score of 34.8, against 33.3 for a strong phrase-based statistical system. A neural system that knew nothing about grammar, built without any of the carefully engineered components of its predecessors, matched and then exceeded them. One small detail from the paper illustrates how fragile the setup was: reversing the order of the words in the source sentences, but not the target, improved performance markedly, because it shortened the distance between the first words of each side.
+
+The design had an obvious flaw, which the authors acknowledged and which the next paper addressed. Everything the decoder knows about the source sentence must pass through a single vector of fixed size. A five-word sentence and a fifty-word sentence are compressed into the same number of dimensions. Translation quality degraded as sentences grew longer.
+
+## Attention: looking back instead of remembering
+
+Dzmitry Bahdanau, Kyunghyun Cho and Yoshua Bengio proposed in 2014 to remove the bottleneck.[^bahdanau] Instead of forcing the encoder to summarise the sentence into one vector, keep *all* of the encoder's states. When the decoder generates each target word, let it compute a weighted combination of those states, with weights reflecting how relevant each source position is to the word currently being produced. In their words, the model "soft-searches" the source sentence for the parts relevant to the next output.
+
+The mechanism is a differentiable lookup. For the word being generated, the decoder forms a **query**. Each source position offers a **key** that describes it and a **value** that carries its content. The similarity between the query and every key is turned into a probability distribution by a softmax, and the output is the average of the values weighted by that distribution. Because every step is differentiable, the whole procedure is trained end to end with backpropagation, and the network learns *where to look*.
+
+Visualising the weights produced a pleasing result. When translating between English and French, the attention matrix showed the model aligning words across the two languages, including the reordering of adjectives and nouns, without ever having been given alignment information. Luong and colleagues refined and simplified the mechanism the following year, and attention quickly became a standard component of sequence models.[^luong]
+
+At that point the architecture was a recurrent network with attention bolted on. The recurrent part still carried the sequence step by step. And that was becoming the problem.
+
+## The cost of recurrence
+
+A recurrent network computes the state at position t from the state at position t−1. The dependency is strict, so the positions of a sentence must be processed one after another. Modern accelerators derive their power from doing thousands of operations in parallel, and recurrence prevents this along the time axis. Training on long sequences was slow, and the hardware was underused. By 2016 production systems such as Google's neural translation service had reached impressive quality, but they did so with deep stacks of LSTMs that took substantial effort and compute to train.[^gnmt]
+
+Meanwhile attention seemed to be doing the important work. The recurrent states were mostly there to provide good inputs for it.
+
+## Attention is all you need
+
+The paper that followed, by Ashish Vaswani and seven co-authors at Google in 2017, took the argument to its conclusion. If attention does the useful work, why keep the recurrence? Its title is the thesis: "Attention Is All You Need".[^vaswani] The proposed architecture, the **Transformer**, dispensed with recurrence and with convolution entirely.
+
+The central operation is **scaled dot-product attention**. Given matrices of queries Q, keys K and values V:
+
+```text
+Attention(Q, K, V) = softmax( Q·Kᵀ / √d_k ) · V
+```
+
+The scaling factor √d_k keeps the dot products from growing with the dimension and pushing the softmax into regions where its gradient vanishes. The Transformer applies this operation in a particular way, and each design choice solves a specific problem.
+
+**Self-attention.** Instead of attending from a decoder to an encoder only, every position in a sequence attends to every other position of the same sequence. Each token's representation is rebuilt as a weighted mixture of all tokens' representations. A pronoun can draw directly on its antecedent, however distant, in a single step. The path between any two positions has length one, where in a recurrent network it grows with their distance.
+
+**Multiple heads.** The model runs several attention operations in parallel, each in its own learned projection of the representation, and concatenates the results. Different heads can specialise in different relations, such as syntactic dependency, coreference or positional proximity.
+
+**Positional encoding.** Attention by itself is blind to order, since a set of tokens and a shuffled copy produce the same weighted averages. The Transformer therefore adds a position-dependent signal to each embedding. The original paper used fixed sinusoids, and later models learned or rotated these signals instead.
+
+**Feed-forward layers, residual connections and normalisation.** Between attention operations, each position passes through a small two-layer network. Residual connections, in the spirit of the architecture that had just transformed image recognition, add each sublayer's input to its output, and layer normalisation stabilises training. Stacking six such blocks in each of the encoder and decoder gave the base model.
+
+<Figure caption="One Transformer block: self-attention lets every position read from every other, a feed-forward network processes each position, and residual connections carry the original signal around both.">
+  <svg viewBox="0 0 880 330" role="img" aria-label="Diagram of a Transformer block with multi-head self-attention, add and norm, feed-forward network, add and norm, and residual connections" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-tf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <rect x="300" y="262" width="220" height="40" rx="8" fill="currentColor" fillOpacity="0.08" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="410" y="287" textAnchor="middle" fontSize="13" fill="currentColor">token embeddings + positions</text>
+    <line x1="410" y1="262" x2="410" y2="232" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-tf)" />
+    <rect x="300" y="190" width="220" height="42" rx="8" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="410" y="216" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor">Multi-head self-attention</text>
+    <line x1="410" y1="190" x2="410" y2="166" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-tf)" />
+    <rect x="300" y="126" width="220" height="40" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="410" y="151" textAnchor="middle" fontSize="13" fill="currentColor">Add &amp; normalise</text>
+    <line x1="410" y1="126" x2="410" y2="102" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-tf)" />
+    <rect x="300" y="60" width="220" height="42" rx="8" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="410" y="86" textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor">Feed-forward network</text>
+    <line x1="410" y1="60" x2="410" y2="42" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-tf)" />
+    <rect x="300" y="8" width="220" height="34" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="410" y="30" textAnchor="middle" fontSize="13" fill="currentColor">Add &amp; normalise</text>
+    <path d="M 410 248 L 270 248 L 270 146 L 296 146" fill="none" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" markerEnd="url(#arrow-tf)" />
+    <path d="M 410 114 L 270 114 L 270 25 L 296 25" fill="none" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" markerEnd="url(#arrow-tf)" />
+    <text x="262" y="200" textAnchor="end" fontSize="12" fill="currentColor" fillOpacity="0.85">residual</text>
+    <text x="262" y="70" textAnchor="end" fontSize="12" fill="currentColor" fillOpacity="0.85">residual</text>
+    <text x="560" y="130" fontSize="13" fill="currentColor" fillOpacity="0.85">repeated N times;</text>
+    <text x="560" y="150" fontSize="13" fill="currentColor" fillOpacity="0.85">the original used N = 6</text>
+  </svg>
+</Figure>
+
+The empirical result was as significant as the design. On the WMT 2014 English-to-German task the Transformer reached 28.4 BLEU, more than two points above the best previously reported results including ensembles. On English-to-French it reached a single-model state-of-the-art of 41.8 BLEU after training for 3.5 days on eight GPUs, a small fraction of the training cost of the best earlier models.[^vaswani] The architecture was better *and* cheaper, and the reason for the second was parallelism. Because no step depends on the previous step's output within a layer, an entire sequence is processed at once, and the hardware could finally be used at full capacity.
+
+## What the Transformer did and did not solve
+
+The architecture's strengths come with a price that matters for everything downstream.
+
+| Property                       | Recurrent network                   | Transformer                              |
+| ------------------------------ | ----------------------------------- | ---------------------------------------- |
+| Path between distant tokens    | Grows with distance                 | Constant, one attention step             |
+| Parallelism during training    | Limited along the sequence          | Full across the sequence                 |
+| Cost of sequence length n    | Linear                              | Quadratic, since every pair of tokens interacts |
+| Memory of the past at inference | Compressed into a fixed-size state | Explicit, the whole context is visible   |
+
+The quadratic cost is the Transformer's defining constraint. Doubling the context length quadruples the attention computation, and the stored keys and values for every previous token must be kept in memory. This is the origin of the **context window**, the hard limit on how much text a model can consider at once, and therefore of a great deal of the engineering in agent systems that the later articles describe. Alternatives that trade some expressiveness for linear cost, such as state space models like Mamba, continue to be explored, but the Transformer family has remained dominant.[^mamba]
+
+The architecture also has no built-in notion of a task. It is a general-purpose machine for relating elements of a sequence to each other. What it is *trained to do* determines everything else. Within a year two research groups answered that question in two different ways, and the difference between their answers shaped the next decade: one used the Transformer to *read* text, the other to *continue* it.
+
+<KeyTakeaway>
+Recurrence gave networks a memory but forced sequential computation and a lossy bottleneck. Attention replaced memory with direct lookup, and the Transformer built an entire architecture on it. Its parallelism made enormous training runs practical, and its quadratic cost created the context window that agent builders still work around.
+</KeyTakeaway>
+
+The next article follows the architecture into the era of pretraining and scale: GPT, BERT and the scaling laws that turned model size into a planning variable.
+
+[^w2v]: Mikolov, T., Chen, K., Corrado, G. and Dean, J., "Efficient Estimation of Word Representations in Vector Space", 2013. https://arxiv.org/abs/1301.3781
+[^elman]: Elman, J. L., "Finding structure in time", *Cognitive Science* 14(2), 1990, pp. 179-211.
+[^lstm]: Hochreiter, S. and Schmidhuber, J., "Long short-term memory", *Neural Computation* 9(8), 1997, pp. 1735-1780.
+[^s2s]: Sutskever, I., Vinyals, O. and Le, Q. V., "Sequence to Sequence Learning with Neural Networks", 2014. https://arxiv.org/abs/1409.3215
+[^bahdanau]: Bahdanau, D., Cho, K. and Bengio, Y., "Neural Machine Translation by Jointly Learning to Align and Translate", 2014. https://arxiv.org/abs/1409.0473
+[^luong]: Luong, M.-T., Pham, H. and Manning, C. D., "Effective Approaches to Attention-based Neural Machine Translation", 2015. https://arxiv.org/abs/1508.04025
+[^gnmt]: Wu, Y. et al., "Google's Neural Machine Translation System: Bridging the Gap between Human and Machine Translation", 2016. https://arxiv.org/abs/1609.08144
+[^vaswani]: Vaswani, A. et al., "Attention Is All You Need", 2017. https://arxiv.org/abs/1706.03762
+[^mamba]: Gu, A. and Dao, T., "Mamba: Linear-Time Sequence Modeling with Selective State Spaces", 2023. https://arxiv.org/abs/2312.00752

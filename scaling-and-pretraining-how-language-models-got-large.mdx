@@ -1,0 +1,127 @@
+---
+title: "Scale and Pretraining: How Language Models Got Large"
+description: "GPT, BERT, scaling laws and the Chinchilla correction: how next-token prediction on web-scale text turned model size into a plannable engineering variable."
+date: "2026-12-06"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+tags:
+  - Pretraining
+  - Scaling Laws
+  - GPT
+  - Foundation Models
+  - History of AI
+featured: false
+draft: false
+language: en
+series:
+  slug: from-neural-networks-to-agentic-ai
+  title: "From Neural Networks to Agentic AI"
+  order: 4
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance. Historical claims, figures and citations were checked against the primary sources listed in the footnotes."
+  tools:
+    - "Claude"
+---
+
+The Transformer was a better translation model. It became the foundation of a new technology because of a decision that had little to do with architecture: the decision about what to train it on, and what to ask it to predict.
+
+Until about 2018, the dominant recipe for language tasks was to train a model for each task on a dataset labelled for that task. Sentiment classification needed labelled reviews, question answering needed labelled questions. Labels are expensive, and a model trained on one task learned nothing it could carry to another. Against this stood an enormous, free resource: text, in quantities no annotation effort could approach, containing within itself an implicit supervision signal. Every sentence is a training example for the question "what comes next?"
+
+## Pretraining: learn language first, tasks later
+
+The idea of **pretraining**, learning general-purpose representations from unlabelled data and adapting them to specific tasks afterwards, had precedents. Word embeddings were a form of it, and ELMo in 2018 produced context-sensitive word vectors from a bidirectional LSTM language model that improved a wide range of tasks.[^elmo] The Transformer made the idea scalable, and in 2018 two systems showed how.
+
+**GPT**, from Alec Radford and colleagues at OpenAI, trained a decoder-only Transformer to predict the next token from left to right on a large corpus of books, then fine-tuned it on each downstream task with a small labelled dataset.[^gpt1] It had about 117 million parameters. **BERT**, from Jacob Devlin and colleagues at Google, took the opposite direction: it used the Transformer's encoder, masked a fraction of the input tokens at random and trained the model to recover them using context from *both* sides.[^bert] The larger BERT model had roughly 340 million parameters and set new records across eleven language understanding tasks.
+
+For a time, BERT's bidirectionality looked like the better bet. A model that sees the whole sentence understands it better than one that reads left to right, and BERT-style models dominated benchmarks and production search systems for several years. GPT's choice, however, had a property that BERT's lacked, and the property turned out to matter more than anything else in the following decade. **A next-token predictor can generate.** It produces text by sampling a token, appending it to the context and predicting again. A masked model must be adapted to a task. A causal model can *be* the task: ask a question in the context and the most likely continuation is an answer.
+
+## One objective for everything
+
+It is worth being precise about how little the training objective asks for. The model receives a sequence of tokens, a few thousand characters of text split into sub-word pieces, and for every position it must produce a probability distribution over the vocabulary for the next token. The loss is the negative log-likelihood of the token that actually followed. That is all.
+
+```text
+loss = − Σₜ log P(token_t | token_1 … token_{t−1})
+```
+
+There are no labels in the usual sense, no task definitions and no human judgement. The text is its own supervisor, and the only way to reduce the loss on the entire diversity of human writing is to model what that writing refers to. To predict the next word in a proof, the model must track the structure of the argument. In a dialogue, it must track who knows what. In code, it must track types and scopes, and in a news story it must know something about the world. The objective is not "learn grammar". It is "compress everything people have written", and compression of a sufficiently diverse corpus requires an internal model of the processes that generated it.
+
+This is also why the argument over what these systems "really understand" has not resolved. The objective does not demand understanding. It demands accuracy, and accuracy turns out to require something that behaves, in many respects, like understanding.
+
+## Few-shot learning
+
+OpenAI's GPT-2, trained in 2019 with 1.5 billion parameters on a corpus of web pages, produced coherent paragraphs and showed early signs of performing tasks it was never trained on when they were framed as text continuation. GPT-3, described in a 2020 paper by Tom Brown and colleagues, made the effect unmistakable.[^gpt3] With 175 billion parameters, about a hundred times more than GPT-2, trained on roughly 300 billion tokens, it could be given a few examples of a task *in its input* and then perform the task on a new instance, without any weight update.
+
+```text title="a few-shot prompt, as the model sees it"
+Translate English to French.
+
+sea otter => loutre de mer
+peppermint => menthe poivrée
+cheese =>
+```
+
+The model continues with "fromage". Nothing was retrained. The task was specified in the context, and the model inferred what was being asked from the pattern. The paper called this **in-context learning**, and the title, "Language Models are Few-Shot Learners", states the claim. The same model translated, answered questions, performed arithmetic with small numbers and wrote code, depending only on what the prompt looked like.
+
+This is a larger change than it may appear. It moved the interface of a machine learning system from *training* to *text*. For the first time, behaviour could be changed by writing, and the person writing needed no gradient, no labelled dataset and no training run. Every later development in this series, from system prompts through skills and tools to agent instructions, rests on this property. An agent is configured by language because a pretrained language model can be.
+
+## The laws that made scale a plan
+
+If more parameters and more data produced better models, the natural question was how much better, and for what cost. In 2020 Jared Kaplan and colleagues at OpenAI answered it with an empirical study that treated language model training as a physical system to be measured.[^kaplan] They trained many models of different sizes on different amounts of data and found that the test loss followed **power laws** in three quantities: the number of parameters, the size of the dataset and the amount of compute. The trends held across more than seven orders of magnitude. Other architectural details, such as width versus depth, mattered little by comparison.
+
+The practical consequence was a change in how research budgets could be planned. A power law is predictable. A lab could train small models cheaply, fit the curve and forecast with some confidence how a model a thousand times larger would perform, before spending the money to train it. Scale ceased to be a gamble and became an engineering variable with a known price-performance curve.
+
+The same paper reached a conclusion that, as it turned out, was wrong in an instructive way. It found that, for a fixed compute budget, the best strategy was to train *very large models on a relatively modest amount of data* and stop early. The field followed this advice: models grew from 175 billion parameters to 280 billion (Gopher) and 530 billion (Megatron-Turing NLG) while the training data stayed at a few hundred billion tokens.
+
+Two years later, Jordan Hoffmann and colleagues at DeepMind ran the experiment more carefully, training over 400 models from 70 million to over 16 billion parameters on 5 to 500 billion tokens.[^chinchilla] Their conclusion was that the earlier models were **significantly undertrained**: for compute-optimal training, parameters and tokens should be scaled in equal proportion. Doubling the model size means doubling the data. To test the claim, they trained Chinchilla, a 70-billion-parameter model on four times as much data as Gopher, using the same compute as the 280-billion-parameter Gopher. Chinchilla outperformed Gopher, GPT-3 and the 530-billion-parameter model across a wide range of tasks. A commonly quoted rule of thumb derived from this work is roughly twenty training tokens per parameter.
+
+| Model        | Parameters | Training data (approx.)   | Year |
+| ------------ | ---------- | ------------------------- | ---- |
+| GPT-1        | 117 M      | about 0.8 B words         | 2018 |
+| BERT-Large   | 340 M      | about 3.3 B words         | 2018 |
+| GPT-2        | 1.5 B      | about 10 B tokens (estimate) | 2019 |
+| GPT-3        | 175 B      | 300 B tokens              | 2020 |
+| Gopher       | 280 B      | 300 B tokens              | 2021 |
+| Chinchilla   | 70 B       | 1.4 T tokens              | 2022 |
+
+Parameter counts and the token counts of GPT-3, Gopher and Chinchilla are those stated in the respective papers. BERT's corpus is stated in words (BooksCorpus, 800 M, plus English Wikipedia, 2,500 M), and the GPT-1 figure refers to the same BooksCorpus. The GPT-2 figure is an estimate derived from the size of its training corpus, not a number reported by the authors.
+
+Chinchilla's lesson had an economic corollary that Meta's LLaMA project made explicit in 2023. A compute-optimal model minimises the cost of *training*. But a model that will be used by millions of people is run far more often than it is trained, and inference cost scales with parameter count. It can therefore be rational to train a smaller model well beyond the compute-optimal point, paying more once to save on every later query. The LLaMA authors trained models from 7 to 65 billion parameters on over a trillion tokens, and reported that the 13-billion-parameter model outperformed GPT-3 on most benchmarks despite being more than ten times smaller.[^llama] The objective had quietly changed from "best model for the training budget" to "best model for the *serving* budget".
+
+## Emergence, and an argument about it
+
+As models grew, researchers noticed that some abilities seemed to be absent in small models and then to appear, apparently abruptly, at a certain scale: multi-digit arithmetic, certain forms of multi-step reasoning, answering questions in unfamiliar languages. A 2022 paper by Jason Wei and colleagues named these **emergent abilities** and defined them as abilities not present in smaller models but present in larger ones, which therefore cannot be predicted by extrapolating from smaller models.[^emergent]
+
+The idea was both exciting and unsettling. If capabilities appear unpredictably with scale, then the training of a larger model is an experiment whose results cannot be forecast, a significant matter for anyone concerned with safety.
+
+It also drew a pointed response. Rylan Schaeffer and colleagues argued in 2023 that many emergent abilities are an artefact of the *metric*.[^mirage] A metric such as exact-match accuracy gives no credit for a nearly correct answer, so an ability that improves smoothly can look as though it appears suddenly when measured by an all-or-nothing score. Using continuous metrics, they found smooth and predictable improvement in the same tasks. The two positions are not entirely incompatible: smooth improvement in an underlying quantity can still cross a threshold at which a task becomes practically *usable*, and for the practitioner the distinction between a sharp transition and a steep smooth one is often academic. But the debate warns against reading too much into the word.
+
+## Foundation models
+
+By 2021 the pattern was general enough that a group at Stanford proposed a name for it. A **foundation model**, in the report by Rishi Bommasani and colleagues, is a model trained on broad data at scale that can be adapted to a wide range of downstream tasks.[^fm] The point of the term was to mark a shift in how AI systems are built: from a separate model per task to one expensive, general model that many applications share.
+
+The shift carries consequences that will recur in the rest of this series. Capability is concentrated in a small number of very large, very expensive artefacts. Applications inherit the strengths and the flaws of the base model, including its biases, its gaps and its tendency to produce fluent falsehoods. And because behaviour is steered through text, the boundary between "using" and "programming" the model becomes blurred.
+
+## What a pretrained model is, and is not
+
+At the end of this stage, a large pretrained model is an impressive and peculiar object. It has absorbed a vast amount of text and can continue almost any prefix plausibly. It holds a great deal of knowledge in its weights, imperfectly and without sources. It can follow the pattern of a task shown in the prompt.
+
+What it is *not* is an assistant. Asked a question, it does not necessarily answer. It continues the text in the most probable way, and the most probable continuation of a question may be another question, a list of similar questions or an answer in the style of a forum post that happens to be wrong. It has no notion that the person typing wants something from it. It optimises likelihood, not usefulness, and the two diverge more often than one would hope.
+
+Closing this gap required changing the objective once more, and that is the subject of the next article.
+
+<KeyTakeaway>
+Next-token prediction on web-scale text is a single, label-free objective that forces a model to learn about the world. Pretraining moved the interface from retraining to prompting, scaling laws made size a plannable variable, and the Chinchilla correction showed that data matters as much as parameters. The result is a powerful text continuer that is not yet an assistant.
+</KeyTakeaway>
+
+[^elmo]: Peters, M. E. et al., "Deep contextualized word representations", 2018. https://arxiv.org/abs/1802.05365
+[^gpt1]: Radford, A., Narasimhan, K., Salimans, T. and Sutskever, I., "Improving Language Understanding by Generative Pre-Training", OpenAI, 2018.
+[^bert]: Devlin, J., Chang, M.-W., Lee, K. and Toutanova, K., "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding", 2018. https://arxiv.org/abs/1810.04805
+[^gpt3]: Brown, T. B. et al., "Language Models are Few-Shot Learners", 2020. https://arxiv.org/abs/2005.14165
+[^kaplan]: Kaplan, J. et al., "Scaling Laws for Neural Language Models", 2020. https://arxiv.org/abs/2001.08361
+[^chinchilla]: Hoffmann, J. et al., "Training Compute-Optimal Large Language Models", 2022. https://arxiv.org/abs/2203.15556
+[^llama]: Touvron, H. et al., "LLaMA: Open and Efficient Foundation Language Models", 2023. https://arxiv.org/abs/2302.13971
+[^emergent]: Wei, J. et al., "Emergent Abilities of Large Language Models", 2022. https://arxiv.org/abs/2206.07682
+[^mirage]: Schaeffer, R., Miranda, B. and Koyejo, S., "Are Emergent Abilities of Large Language Models a Mirage?", 2023. https://arxiv.org/abs/2304.15004
+[^fm]: Bommasani, R. et al., "On the Opportunities and Risks of Foundation Models", 2021. https://arxiv.org/abs/2108.07258

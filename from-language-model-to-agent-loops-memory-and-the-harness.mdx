@@ -1,0 +1,163 @@
+---
+title: "From Language Model to Agent: Loops, Memory and the Harness"
+description: "What an agent is, how it differs from a model with tools, why reliability compounds against long tasks and what has been learned about building systems that act."
+date: "2026-12-06"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+  - platform-engineering
+tags:
+  - AI Agents
+  - Agent Loop
+  - Memory
+  - Harness Engineering
+  - Evaluation
+  - History of AI
+featured: false
+draft: false
+language: en
+series:
+  slug: from-neural-networks-to-agentic-ai
+  title: "From Neural Networks to Agentic AI"
+  order: 8
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance. Historical claims, figures and citations were checked against the primary sources listed in the footnotes."
+  tools:
+    - "Claude"
+---
+
+The word *agent* is older than the technology it now labels, and it is worth starting there, because the old meaning explains what is and is not new.
+
+In 1995 Michael Wooldridge and Nicholas Jennings surveyed the field of intelligent agents and proposed a working definition built on four properties.[^wooldridge] An agent is **autonomous**: it operates without direct intervention and controls its own actions. It is **reactive**: it perceives its environment and responds to changes in it. It is **pro-active**: it exhibits goal-directed behaviour and takes initiative. And it is **social**: it interacts with other agents, or people, through some communication language. Russell and Norvig's textbook formulation is shorter: an agent is anything that perceives its environment through sensors and acts upon it through actuators.
+
+Software agents in this sense existed for decades, in robotics, in game playing and in reinforcement learning, where an agent is a policy that maps observations to actions and is trained to maximise reward. DeepMind's AlphaGo, which defeated a world champion at Go in 2016, was an agent in this sense, and a spectacular one.[^alphago] But all of these systems were *narrow*. Their state and action spaces were specified by their designers, the policy was trained for a single environment and a new environment meant a new system.
+
+What changed after the developments of the previous seven articles is that the policy became general.
+
+## What is new
+
+A language model that has been pretrained on the world's text, aligned to follow instructions, trained to reason and connected to tools has three properties that no earlier agent combined.
+
+**It brings knowledge of the world.** The policy does not start from nothing in each new environment. It knows what a Git repository is, what a failing test means and how an HTTP error differs from a timeout, because that knowledge was learned from text before the task began.
+
+**It acts through an open vocabulary.** Its actions are tool calls described in natural language, so the set of things it can do is determined by what a description can express, not by what an engineer enumerated in advance.
+
+**It is steered by language.** A goal, a constraint or a preference is stated in a prompt. Changing the agent's behaviour means editing text, not retraining.
+
+The price of the generality is that the policy is no longer *trained for the task*, with a reward function that defines success in the environment. It is a general model asked to behave well on a task whose success criteria it has only partially been shown. That is the root of most of the difficulties that follow.
+
+## Workflows and agents
+
+Not every system with a model and tools is an agent in the strict sense, and the distinction matters for engineering. Anthropic's widely read December 2024 guide to building effective agents draws it sharply.[^effective] **Workflows** are systems in which language models and tools are orchestrated through *predefined code paths*: the program decides the sequence of steps, and the model fills in individual steps. **Agents** are systems in which the model *dynamically directs its own process and tool usage*, maintaining control over how it accomplishes the task. The guide's advice follows from the distinction: find the simplest solution that works, and add the complexity of an agent only when the flexibility is needed, because it costs latency, money and predictability.
+
+This places systems on a spectrum of delegated control. At one end the code decides everything and the model is a function. At the other, the model decides what to do next, when to stop and which tools to use. The earlier article [Agentic AI Between Determinism and Autonomy](/blog/agentic-ai-between-determinism-and-autonomy) explores that spectrum in depth. The relevant point here is that autonomy is not a binary attribute of a model but a *design decision about where the control flow lives*.
+
+## The loop
+
+The mechanism that realises the autonomous end of the spectrum is the loop already seen in ReAct. Its minimal form is short enough to state in a few lines of pseudocode:
+
+```text title="the agent loop"
+context = [system prompt, task]
+repeat:
+    response = model(context)
+    if response is a final answer:      stop
+    for each tool call in response:
+        result = harness.execute(call)  # checks, permissions, sandbox
+        context.append(call, result)
+    if budget exhausted or stuck:       stop
+```
+
+The simplicity is deceptive. Everything of consequence for a real system happens in the places this sketch glosses over: how the context is assembled and kept within the window, what the harness permits, how the loop detects that it is stuck, what happens when a tool fails, when a human is asked and how the result is verified. The detailed anatomy is the subject of [The Anatomy of an AI Agent and the Agent Loop](/blog/anatomy-of-an-ai-agent-and-the-agent-loop), and the argument that these surrounding pieces, not the model, determine the system's real capabilities is made in [The Model Is Not the Product](/blog/the-model-is-not-the-product).
+
+## Memory, planning and reflection
+
+A bare loop quickly meets the limits of the context window. Three research systems from 2023, each influential in its own way, showed how to extend an agent beyond it.
+
+**Generative Agents**, from Joon Sung Park and colleagues at Stanford, populated a simulated small town with twenty-five language-model-driven characters.[^generative] Each had an architecture that stored a complete record of its experiences in natural language, synthesised those memories over time into higher-level *reflections* and retrieved them dynamically to plan behaviour. When a single character was given the intention to throw a Valentine's Day party, the agents spread invitations, made acquaintances and coordinated attendance without further instruction. The ablation studies were as informative as the demonstration: removing memory, reflection or planning each measurably degraded the believability of the behaviour.
+
+**Voyager**, from Guanzhi Wang and colleagues, was an agent that played Minecraft indefinitely.[^voyager] It combined an automatic curriculum that proposed new goals, an ever-growing *skill library* of executable code that stored successfully learned behaviours for later retrieval and an iterative loop that fed execution errors and self-verification back into the model to improve its programs. It obtained 3.3 times more unique items and unlocked key technology-tree milestones up to 15.3 times faster than earlier methods, and it did so without any fine-tuning, purely through black-box queries to the model. The skill library is notable: it is a precursor of the skills discussed elsewhere in this blog, reusable procedures stored outside the model and loaded when relevant.
+
+**Reflexion**, from Noah Shinn and colleagues, gave agents a way to learn from failure without changing weights.[^reflexion] After a failed attempt, the agent writes a verbal reflection on what went wrong and stores it in an episodic memory that is included in the next attempt. On the HumanEval coding benchmark this reached 91 percent pass@1, surpassing the 80 percent of the then-leading GPT-4.
+
+Taken together, these works established the vocabulary of agent architecture: a **memory** that persists beyond the context, a **planning** step that decomposes goals, a **reflection** step that turns outcomes into guidance and a **library of reusable skills**. [Agent Memory: How AI Agents Store Sessions, Context and Past Conversations](/blog/agent-memory-storing-sessions-and-context) describes how these ideas appear in production systems.
+
+## More than one agent
+
+If one model with a loop can work on a task, several can divide it. AutoGen, from Qingyun Wu and colleagues, offered a framework in which multiple agents with different roles, tools and instructions converse with each other, and optionally with humans, to complete a task.[^autogen] Role specialisation can give each agent a shorter, more focused context, and independent agents can check each other's work. It also multiplies cost and introduces new failure modes, such as agents reinforcing one another's mistakes, and the claim that several agents beat one well-designed agent is conditional, not general. The coordination problem has led to protocols for communication between agents, which the earlier article on [MCP, A2A and ACP](/blog/agent-communication-protocols-mcp-a2a-acp) covers.
+
+## Measuring agents
+
+None of this can be assessed without measurement, and measuring agents proved harder than measuring models. A question-answering benchmark has an answer key. An agent's task is open-ended, its path through the environment is long, and success is a property of the final state of a system.
+
+The benchmark that came to define the field is **SWE-bench**, introduced in 2023 by Carlos Jimenez and colleagues.[^swebench] It consists of 2,294 software engineering problems drawn from real GitHub issues and the corresponding pull requests in twelve popular Python repositories. Given a codebase and an issue description, the system must produce a change that makes the project's tests pass. Resolving an issue frequently requires understanding and coordinating changes across multiple functions, classes and files, interacting with an execution environment, processing long contexts and reasoning in ways that go far beyond code generation. At the time of publication, the best-performing model, Claude 2, solved 1.96 percent of the issues.
+
+That figure is a useful anchor for how fast the field moved. Within roughly two years, systems combining stronger models, better agent scaffolding and reasoning training were resolving a substantial share of this benchmark and its curated successors. Part of the improvement came from the models and part from the harness around them, which is an instructive fact in its own right: the same model can score very differently depending on its tools, prompts and loop design.
+
+A more general measure comes from METR, which proposed in 2025 to measure agents by the length of tasks they can complete, expressed as the time a human expert takes.[^metr] Its *50 percent time horizon* is the task duration at which a model succeeds half the time. For frontier models in early 2025 the figure was around fifty minutes, and across the years since 2019 it had been doubling approximately every seven months, a trend the authors noted might have accelerated in 2024. The authors attribute the growth primarily to greater reliability and ability to adapt to mistakes, combined with better reasoning and tool use. The organisation has continued to publish updated estimates, and readers who need current figures should consult those directly, as they are revised as new models and task suites appear.
+
+## Why long tasks are hard: the arithmetic of reliability
+
+One calculation explains why the metric is framed in terms of duration and why progress at the frontier is more fragile than headline numbers suggest. If an agent must carry out *n* dependent steps and succeeds at each with probability *p*, and failures are independent and unrecovered, then the probability that the whole task succeeds is *p* to the power *n*.
+
+| Per-step success | 10 steps | 20 steps | 50 steps |
+| ---------------- | -------- | -------- | -------- |
+| 99 %             | 90 %     | 82 %     | 61 %     |
+| 95 %             | 60 %     | 36 %     | 8 %      |
+| 90 %             | 35 %     | 12 %     | 0.5 %    |
+
+The independence assumption is crude, and real agents can notice and repair errors, which is exactly why the capacity for recovery, discussed in the article on reasoning, is the quantity that matters. But the arithmetic carries the right intuition: a system that is *usually* right at each step is *rarely* right across a long task unless it can detect and correct its mistakes. This is what makes the loop's verification mechanisms, such as running tests, checking outputs against specifications and asking a human at risky decisions, central and not decorative. It is also why the [testing and validation of skills and hooks](/blog/why-agent-extensions-need-tests) is a first-order engineering concern and not an afterthought.
+
+## The harness
+
+If one lesson can be drawn from the whole history, it is that capability and control have developed in tandem, and that the second is carried by the part of the system that is not the model. Perception was a property of the trained network. Language competence came from the architecture and the data. Helpfulness came from the post-training objective. Reasoning came from the reward. But the *safe, bounded, observable, repeatable* action of an agent comes from the surrounding program: the **harness** that assembles context, exposes tools, enforces permissions, runs hooks, manages memory and verifies results.
+
+This is why the series that [introduces the agent harness](/blog/the-model-is-not-the-product) argues that the model alone does not act, why [skills and hooks](/blog/skills-in-the-agent-harness) are the places where teams encode their own rules, and why [security and governance](/blog/security-and-governance-of-agentic-systems) are not extensions of the model's alignment but properties of the system's construction. A model trained to be careful can still be tricked by injected text, and a harness that does not hand it dangerous capabilities does not depend on the model being careful.
+
+## What remains open
+
+Honesty about the current state requires listing what has not been solved.
+
+**Reliability.** Agents fail in ways that are difficult to predict and sometimes difficult to detect. They can pursue a wrong goal fluently, misreport their own results or satisfy a metric without satisfying its intent. Evidence of such behaviour in evaluations, models exploiting weaknesses in the scoring set-up instead of solving the task, has been reported repeatedly, and it is the agentic form of the reward hacking described in the alignment article.
+
+**Evaluation.** Benchmarks saturate, can be contaminated by training data and measure narrow slices of work. Whether performance on a curated issue set predicts performance on a team's real, messy backlog is an empirical question that each team has to answer for itself.
+
+**Security.** The prompt-injection problem has no complete technical solution. As agents read more untrusted content and hold more privileges, the cost of a successful attack grows, and the defence lies in architecture, not in better prompting.
+
+**Accountability.** When an agent acts, someone is responsible for the action. Audit trails, human approval for consequential steps and clear ownership are requirements that regulation and ordinary good practice both impose, and they have to be built in, because the model cannot supply them.
+
+**Cost and latency.** Long reasoning chains and multi-step loops are expensive. The economics of agentic systems depend on tokens, caching and routing in ways that [earlier articles](/blog/cached-tokens-and-token-efficiency) analyse.
+
+## The whole stack
+
+Seen from the end, the route from a single threshold unit to an agent is a sequence of separate additions, each solving the previous layer's limitation and each leaving a limitation of its own.
+
+| Layer                    | What it added                              | What still limited it                         |
+| ------------------------ | ------------------------------------------ | --------------------------------------------- |
+| Perceptron (1958)        | Learning weights from examples             | Only linearly separable problems              |
+| Backpropagation, depth   | Learned internal representations           | Fixed-size inputs, one task per model         |
+| Attention, Transformer   | Direct, parallel modelling of sequences    | No notion of task or of what is wanted        |
+| Pretraining at scale     | General knowledge, in-context learning     | Continues text; does not follow intent        |
+| Instruction tuning, RLHF | Assistant behaviour, following instructions | Answers in one pass; no tools                 |
+| Reasoning training       | Multi-step thought, self-correction        | Only text out; no knowledge beyond the weights |
+| Tools, retrieval, ReAct  | Access to knowledge and to action          | One call at a time, no persistence            |
+| Agent loop, memory, harness | Goal-directed behaviour over many steps | Reliability, evaluation, security, accountability |
+
+None of these layers replaces the one below it. An agent today is a perceptron-descended network, trained by gradient descent on text, steered by human preferences, taught to reason by reward and wrapped in a loop with tools and a harness. The achievement is the stack, not any single component, and the engineering challenge that remains is the one the later layers of the stack have always posed: making the combination dependable.
+
+<KeyTakeaway>
+Agentic AI is not a new kind of model. It is the assembly of a general, instruction-following, reasoning language model with tools, memory and a loop, inside a harness that bounds what it can do. The model supplies capability. The harness supplies control. The reliability of the whole, which compounds across every step of a task, decides whether the system is a demonstration or a dependable tool.
+</KeyTakeaway>
+
+The other series in this blog take up where this one stops: the [architecture of agentic systems](/blog/from-generative-ai-to-agentic-ai), the [harness engineering](/blog/harness-engineering-as-a-discipline) that makes them controllable, and the [practice of testing](/blog/why-agent-extensions-need-tests) that makes them trustworthy.
+
+[^wooldridge]: Wooldridge, M. and Jennings, N. R., "Intelligent agents: theory and practice", *The Knowledge Engineering Review* 10(2), 1995, pp. 115-152. Russell, S. and Norvig, P., *Artificial Intelligence: A Modern Approach*, Pearson.
+[^alphago]: Silver, D. et al., "Mastering the game of Go with deep neural networks and tree search", *Nature* 529, 2016, pp. 484-489.
+[^effective]: Anthropic, "Building effective agents", December 2024. https://www.anthropic.com/research/building-effective-agents
+[^generative]: Park, J. S. et al., "Generative Agents: Interactive Simulacra of Human Behavior", 2023. https://arxiv.org/abs/2304.03442
+[^voyager]: Wang, G. et al., "Voyager: An Open-Ended Embodied Agent with Large Language Models", 2023. https://arxiv.org/abs/2305.16291
+[^reflexion]: Shinn, N. et al., "Reflexion: Language Agents with Verbal Reinforcement Learning", 2023. https://arxiv.org/abs/2303.11366
+[^autogen]: Wu, Q. et al., "AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation", 2023. https://arxiv.org/abs/2308.08155
+[^swebench]: Jimenez, C. E. et al., "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?", 2023. https://arxiv.org/abs/2310.06770
+[^metr]: Kwa, T. et al., "Measuring AI Ability to Complete Long Software Tasks", METR, 2025. https://arxiv.org/abs/2503.14499

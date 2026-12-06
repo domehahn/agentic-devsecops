@@ -1,0 +1,135 @@
+---
+title: "Learning by Gradient: Backpropagation and the Deep Learning Revival"
+description: "How depth became trainable: backpropagation, the long drought of the 1990s and the 2012 result that turned a niche method into the foundation of modern AI."
+date: "2026-12-06"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+tags:
+  - Backpropagation
+  - Deep Learning
+  - AlexNet
+  - GPUs
+  - History of AI
+featured: false
+draft: false
+language: en
+series:
+  slug: from-neural-networks-to-agentic-ai
+  title: "From Neural Networks to Agentic AI"
+  order: 2
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance. Historical claims, figures and citations were checked against the primary sources listed in the footnotes."
+  tools:
+    - "Claude"
+---
+
+The previous article ended with an open problem. A single layer of perceptrons is provably limited, and a stack of layers might not be, but nobody knew how to train the stack. The weights of the final layer can be corrected from the error at the output. The weights of the earlier layers contribute to that error only indirectly, through everything that happens in between. How much blame should each of them receive?
+
+The answer is the algorithm that underlies every neural network trained today, and it is an application of a rule from first-year calculus.
+
+## The chain rule as a learning algorithm
+
+A neural network is a composition of functions. The first layer transforms the input, the second transforms the result, and so on until the last layer produces a prediction. A loss function then measures how far the prediction is from the target. Training means finding parameters that make the loss small, and the standard tool for finding a minimum of a smooth function is **gradient descent**: compute the derivative of the loss with respect to every parameter and move each parameter a small step in the direction that reduces the loss.
+
+```text
+θ ← θ − η · ∇L(θ)
+```
+
+The difficulty is computing the gradient ∇L for a function that is a composition of thousands of operations over millions of parameters. The chain rule says that the derivative of a composition is the product of the derivatives of its parts. **Backpropagation** is the observation that this product can be organised so that the cost of computing *all* the derivatives is only a small constant multiple of the cost of computing the loss itself. One forward pass computes and stores the intermediate values. One backward pass then moves from the loss toward the input, passing along at each step how sensitive the loss is to the quantity at that point. When the pass reaches a layer, it has exactly the information needed to correct that layer's weights.
+
+This is the formal answer to the credit assignment question. Each weight receives blame in proportion to its measurable influence on the final error, and the bookkeeping is exact.
+
+The idea has a tangled history, which is typical of ideas whose time has come. The mathematical technique, now called reverse-mode automatic differentiation, was described by Seppo Linnainmaa in 1970, and Paul Werbos proposed applying it to neural networks in his 1974 doctoral thesis. It was the 1986 paper by David Rumelhart, Geoffrey Hinton and Ronald Williams in *Nature* that made the method visible to the field.[^rhw] Its contribution was less the derivation than the demonstration: networks with hidden layers trained this way learned useful *internal representations*, intermediate features that nobody had specified and that made the task easier.
+
+That last point deserves emphasis, because it is what the perceptron could not do. Where a single layer works on the raw input, a hidden layer lets the network construct its own features. Exclusive or, which defeats one layer, is solved by two, because the hidden layer re-describes the four points of the truth table in a space where a straight cut separates them. Representation learning, the automatic discovery of useful descriptions of the data, is the real prize of depth.
+
+## The theory that sounded too good
+
+Around the same time, theory supplied a reassurance. In 1989 George Cybenko proved that a network with a single hidden layer of sigmoid units can approximate any continuous function on a compact domain to arbitrary accuracy, given enough hidden units, and Kurt Hornik and colleagues proved closely related results.[^uat] The **universal approximation theorem** established that the family of functions neural networks can express is not the limit.
+
+The theorem is frequently misread as a statement that neural networks work. It says nothing of the kind. It guarantees that a good set of weights *exists*. It does not say how many units are required, which may be astronomically many, whether gradient descent will find the weights, or whether the result will generalise to new data. The gap between "can represent" and "can learn" is where most of the research of the following three decades took place.
+
+## The drought
+
+The late 1980s and early 1990s produced real successes. Yann LeCun and colleagues at Bell Labs trained convolutional networks, networks whose layers share weights across positions in an image so that a feature detector learned in one place applies everywhere, to read handwritten zip codes, and the system that grew out of this work was deployed to read bank cheques.[^lenet] The 1998 paper describing LeNet-5 became a landmark of the field.
+
+And yet neural networks did not take over. Several obstacles combined.
+
+**Vanishing gradients.** Backpropagation multiplies derivatives layer by layer. If these derivatives are smaller than one, as they typically are for saturating activation functions such as the sigmoid, the product shrinks exponentially with depth. The early layers receive almost no learning signal and effectively do not train. This was analysed by Sepp Hochreiter in his 1991 thesis and formalised by Yoshua Bengio, Patrice Simard and Paolo Frasconi in 1994, who showed that learning long-range dependencies by gradient descent is inherently difficult.[^bengio]
+
+**Scarce data and compute.** A deep network has far more parameters than a classical model and needs far more examples to avoid memorising its training set. Datasets of the day were small, and the computers available could train only modest networks in reasonable time.
+
+**Competition.** Support vector machines and, later, boosted trees offered strong results with solid theory, convex optimisation without local minima and far less tuning. For many applications they were simply the better engineering choice, and much of the community concluded accordingly.
+
+For roughly fifteen years, deep neural networks were a minority pursuit, sustained by a small number of groups, notably those around Hinton, LeCun and Bengio, who continued to believe that learned representations would eventually win.
+
+## Three things changed
+
+The revival did not come from a single breakthrough but from three independent developments that happened to mature together.
+
+**Better training techniques.** In 2006 Hinton, Osindero and Teh showed that a deep network could be trained by first pretraining one layer at a time without labels, giving the weights a sensible starting point before fine-tuning with backpropagation.[^dbn] The specific method was soon superseded, but the demonstration that depth could be trained at all re-opened the question. Simpler fixes followed: the rectified linear unit, which does not saturate for positive inputs and therefore passes gradients more freely, better weight initialisation, dropout as a regulariser and later normalisation layers and adaptive optimisers such as Adam.[^adam]
+
+**Data.** The ImageNet project, led by Fei-Fei Li, assembled millions of labelled photographs organised by a large taxonomy and, from 2010, used a subset of about 1.2 million training images in a thousand categories as the basis for an annual public competition. Its significance was less the size than the fact that it provided an agreed, hard, public yardstick.
+
+**Compute.** Graphics processors were designed to perform the same arithmetic on many pixels in parallel, and training a neural network consists largely of dense matrix multiplication, which has exactly that structure. Rajat Raina, Anand Madhavan and Andrew Ng argued in 2009 that GPUs could accelerate deep unsupervised learning by large factors.[^raina] What had been infeasible on CPUs became a matter of days.
+
+## 2012
+
+In the 2012 ImageNet competition, a team consisting of Alex Krizhevsky, Ilya Sutskever and Geoffrey Hinton entered a deep convolutional network, later called AlexNet. It had eight learned layers, about sixty million parameters and some 650,000 neurons. It used rectified linear units, dropout and heavy data augmentation, and it was trained for five to six days on two consumer GPUs. A single network reached a top-five error of 18.2 percent on the validation set. The entry that won the competition, an average over seven such networks, two of them pretrained on a larger release of ImageNet, reached 15.3 percent on the test set. The second-best entry, built on carefully engineered classical features, reached 26.2 percent.[^alexnet]
+
+A gap of that size is not an incremental improvement, and the community understood immediately what it meant. Within two years, nearly every entry to the competition was a deep convolutional network, and the error kept falling. In 2015 Kaiming He and colleagues introduced residual networks, which add shortcut connections that let the gradient bypass layers, and trained networks of 152 layers that reached a top-five error of 3.57 percent, below the roughly five percent usually cited for a trained human annotator.[^resnet]
+
+<Figure caption="Top-5 test error of the winning entry in the ImageNet competition: classical methods in 2011, then deep networks. Values are those reported by the winners; the 2012 value is an ensemble.">
+  <svg viewBox="0 0 880 280" role="img" aria-label="Bar chart of ImageNet top-5 error for 2011 (about 25.8 percent), 2012 AlexNet 15.3 percent and 2015 ResNet 3.57 percent" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <line x1="120" y1="230" x2="780" y2="230" stroke="currentColor" strokeOpacity="0.4" />
+    <rect x="180" y="50" width="120" height="180" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <rect x="380" y="120" width="120" height="110" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <rect x="580" y="205" width="120" height="25" fill="currentColor" fillOpacity="0.36" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="240" y="42" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor">≈ 25.8 %</text>
+    <text x="440" y="112" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor">15.3 %</text>
+    <text x="640" y="197" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor">3.57 %</text>
+    <text x="240" y="254" textAnchor="middle" fontSize="13" fill="currentColor" fillOpacity="0.85">2011 · classical features</text>
+    <text x="440" y="254" textAnchor="middle" fontSize="13" fill="currentColor" fillOpacity="0.85">2012 · AlexNet (ensemble)</text>
+    <text x="640" y="254" textAnchor="middle" fontSize="13" fill="currentColor" fillOpacity="0.85">2015 · ResNet-152</text>
+  </svg>
+</Figure>
+
+## The bitter lesson
+
+Looking back at this period, Richard Sutton, one of the founders of reinforcement learning, distilled what it taught in a short 2019 article titled "The Bitter Lesson". His claim is that across seventy years of AI research, the methods that ultimately prevailed were not those that encoded human understanding of the problem, but general methods that scaled with computation, namely search and learning.[^sutton] Researchers repeatedly built in their knowledge of chess, speech or vision, saw short-term gains, and were then overtaken by approaches that exploited more compute and less hand-crafted insight.
+
+The lesson is called bitter because it is unwelcome: it implies that cleverness about the domain is, over a long enough horizon, a weaker bet than a general method plus scale. Whether the lesson holds universally is debated. What matters for this series is that it describes the next decade with uncomfortable accuracy, and that it explains why the engineering of today's agents so often focuses on scaffolding for a general model instead of on specialised logic for each task.
+
+## What backpropagation changed, and what it did not
+
+It is worth being exact about what the 2012 revival delivered. It delivered **perception**: networks that map raw pixels, and soon raw audio, to useful descriptions. A trained image network is a function from an image to a label or an embedding, and nothing more. It does not remember, plan or act. It is stateless, produces one output per input and has no notion of a goal.
+
+Three limits of this generation matter for what comes next.
+
+| Limit                         | Consequence                                                        | Addressed in         |
+| ----------------------------- | ------------------------------------------------------------------ | -------------------- |
+| Fixed-size inputs and outputs | Cannot naturally process text or any variable-length sequence      | Article 3            |
+| Supervised, task-specific     | Needs labelled data per task, learns nothing transferable          | Articles 4 and 5     |
+| No interaction with the world | Maps input to output once; no loop, no tools, no feedback          | Articles 7 and 8     |
+
+The first limit is the most pressing. The world's richest data is language, and language is a sequence of unbounded length in which the meaning of a word depends on words far away. Convolutional networks are built for grids. Making deep learning work on sequences required another set of ideas, and one of them would turn out to be the single most important architectural decision in the history of the field.
+
+<KeyTakeaway>
+Backpropagation made depth trainable by assigning credit through the chain rule. It took two decades and a combination of better training techniques, large datasets and GPU hardware to turn that possibility into practice. The result was machines that perceive, but they were still stateless functions of fixed-size inputs.
+</KeyTakeaway>
+
+The next article follows the thread into language: recurrent networks, the attention mechanism and the 2017 architecture that replaced both.
+
+[^rhw]: Rumelhart, D. E., Hinton, G. E. and Williams, R. J., "Learning representations by back-propagating errors", *Nature* 323, 1986, pp. 533-536.
+[^uat]: Cybenko, G., "Approximation by superpositions of a sigmoidal function", *Mathematics of Control, Signals and Systems* 2, 1989; Hornik, K., Stinchcombe, M. and White, H., "Multilayer feedforward networks are universal approximators", *Neural Networks* 2(5), 1989.
+[^lenet]: LeCun, Y., Bottou, L., Bengio, Y. and Haffner, P., "Gradient-based learning applied to document recognition", *Proceedings of the IEEE* 86(11), 1998, pp. 2278-2324.
+[^bengio]: Bengio, Y., Simard, P. and Frasconi, P., "Learning long-term dependencies with gradient descent is difficult", *IEEE Transactions on Neural Networks* 5(2), 1994, pp. 157-166.
+[^dbn]: Hinton, G. E., Osindero, S. and Teh, Y.-W., "A fast learning algorithm for deep belief nets", *Neural Computation* 18(7), 2006.
+[^adam]: Kingma, D. P. and Ba, J., "Adam: A Method for Stochastic Optimization", 2014. https://arxiv.org/abs/1412.6980
+[^raina]: Raina, R., Madhavan, A. and Ng, A. Y., "Large-scale deep unsupervised learning using graphics processors", *Proceedings of the 26th International Conference on Machine Learning*, 2009.
+[^alexnet]: Krizhevsky, A., Sutskever, I. and Hinton, G. E., "ImageNet classification with deep convolutional neural networks", *Advances in Neural Information Processing Systems* 25, 2012.
+[^resnet]: He, K., Zhang, X., Ren, S. and Sun, J., "Deep Residual Learning for Image Recognition", 2015. https://arxiv.org/abs/1512.03385
+[^sutton]: Sutton, R., "The Bitter Lesson", 13 March 2019. http://www.incompleteideas.net/IncIdeas/BitterLesson.html
