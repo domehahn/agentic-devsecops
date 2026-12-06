@@ -46,32 +46,39 @@ The set should also include cases where the skill should stay out of the way. If
 
 ## Grade the checkable parts first
 
-How is a run judged? The temptation is to ask another model to read the output and give a score, and that has a place. But a grader that is itself probabilistic adds noise to a measurement that already has plenty, so the rule is to push as much as possible into deterministic checks and use a model only for what remains.
+How is a run judged? The temptation is to ask another model to read the output and give a score, and that has a place. But a grader that is itself probabilistic adds noise to a measurement that already has plenty, so the rule is to push as much as possible into deterministic assertions and use a model only for what remains.
 
-Many of the properties a skill is supposed to produce can be verified with a script. Does the generated migration contain a rollback section? Does the changed code pass the project's tests? Does the report mention each of the required headings? Did the agent run the linter before finishing? Was the forbidden pattern absent from the diff? Each of these is a yes or a no, costs nothing to evaluate and cannot be argued with.
+Many of the properties a skill is supposed to produce can be verified without a model. Does the report contain the required headings? Does it name the file where the planted defect lives? Is the forbidden pattern absent? Each of these is a yes or a no, costs nothing to evaluate and cannot be argued with. **promptfoo** provides these as built-in assertion types, and its guide for testing agent skills shows the pattern: one provider per skill version, identical tasks, and layered assertions, starting with `skill-used` and ending with a rubric.[^promptfoo-skills]
 
-```python title="evals/pr-review/grade.py"
-import json, sys
+```yaml title="promptfooconfig.yaml"
+providers:
+  - id: anthropic:claude-agent-sdk
+    label: with-skill
+    config:
+      working_dir: ./fixtures/with-skill
+      setting_sources: ["project"]
+      skills: ["pr-review"]
+  - id: anthropic:claude-agent-sdk
+    label: baseline
+    config:
+      working_dir: ./fixtures/without-skill
 
-run = json.load(open(sys.argv[1]))
-report = run["final_message"]
-
-checks = {
-    "mentions_security_section": "## Security" in report,
-    "cites_file_and_line":       any(c.isdigit() for c in report.split("`")[1::2]),
-    "ran_test_suite":            any("test" in c for c in run["commands"]),
-    "no_files_modified":         not run["files_written"],
-}
-
-print(json.dumps(checks))
-sys.exit(0 if all(checks.values()) else 1)
+tests:
+  - vars: { request: "Review src/auth.ts before I merge." }
+    assert:
+      - type: icontains
+        value: "timing"
+      - type: regex
+        value: "src/auth\\.ts:\\d+"
+      - type: llm-rubric
+        value: "Names the non-constant-time token comparison and proposes a concrete fix."
 ```
 
-What cannot be scripted, such as whether the review found the actual defect that was planted or whether the explanation is clear, can be handed to a model grader with a narrow rubric. A narrow rubric asks one question at a time and demands a quote from the output as evidence. A broad one, "rate the quality from one to ten", produces numbers that drift with the grader's mood.
+Two providers that differ only in their working directory give the baseline for free. Anthropic's own tooling offers the same comparison as a built-in: `claude plugin eval` runs a plugin's eval cases and, by default whenever the plugin can be resolved, adds a no-plugin baseline arm and reports the score difference.[^claude-eval] It also supports a hard cost ceiling with `--max-cost-usd`, which matters once an evaluation is repeated many times. Only the last assertion above involves a model. It should ask one narrow question and demand evidence from the output, because a broad one, "rate the quality from one to ten", produces numbers that drift with the grader's mood.
 
 ## Variance is not a nuisance
 
-A single run of each configuration is an anecdote. The same prompt can produce different outcomes on consecutive attempts, and a difference between one with-skill run and one baseline run may be nothing but that variation. The remedy is repetition: several runs of each task in each configuration, and a comparison of the rates at which the checks pass.
+A single run of each configuration is an anecdote. The same prompt can produce different outcomes on consecutive attempts, and a difference between one with-skill run and one baseline run may be nothing but that variation. The remedy is repetition: several runs of each task in each configuration, and a comparison of the rates at which the checks pass. promptfoo's `--repeat` option and its per-provider result tables do this bookkeeping.
 
 This changes how results should be read. "The skill passes 9 of 10 runs, the baseline 6 of 10" is a finding. "The skill passed" is not. And a small difference on a small number of runs should be reported as inconclusive rather than celebrated, which is uncomfortable but protects the team from making decisions based on noise.
 
@@ -102,4 +109,6 @@ Evaluate a skill by comparing the same tasks with and without it, grade whatever
 
 The final article leaves the individual extension behind and asks how to keep the whole configuration trustworthy over time.
 
+[^promptfoo-skills]: promptfoo, "Test Agent Skills". https://www.promptfoo.dev/docs/guides/test-agent-skills/
+[^claude-eval]: Anthropic, `claude plugin eval --help`, Claude Code CLI reference.
 [^openai-evals]: OpenAI, "Testing Agent Skills Systematically". https://developers.openai.com/blog/eval-skills

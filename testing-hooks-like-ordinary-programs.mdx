@@ -83,32 +83,34 @@ The way to test the contract is to stop running agents. A hook is a function fro
 }
 ```
 
-A test runner feeds each fixture to the hook and compares the result with what the specification demands:
+Hooks are usually shell scripts, and shell scripts already have mature tooling, so there is no reason to write a runner by hand. **bats-core**, the Bash Automated Testing System, has more than 6,000 stars on GitHub and is the de facto standard for testing shell programs.[^bats] Each test is a named block, `run` captures the exit status and the combined output, and the failure messages are readable:
 
-```bash title=".claude/hooks/tests/run.sh"
-#!/usr/bin/env bash
-set -u
-hook=".claude/hooks/protect-infra.sh"
-fail=0
-
-check() { # fixture, expected exit code
-  "$hook" < "$1" >/dev/null 2>&1
-  actual=$?
-  if [ "$actual" -ne "$2" ]; then
-    echo "FAIL $1: expected $2, got $actual"
-    fail=1
-  fi
+```bash title=".claude/hooks/tests/protect-infra.bats"
+setup() {
+  hook="$BATS_TEST_DIRNAME/../protect-infra.sh"
+  fixtures="$BATS_TEST_DIRNAME/fixtures"
 }
 
-check tests/fixtures/write-production.json  2
-check tests/fixtures/write-staging.json     0
-check tests/fixtures/write-no-path.json     0
-check tests/fixtures/malformed.json         2
+@test "blocks writes to production infrastructure" {
+  run "$hook" < "$fixtures/write-production.json"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"through the pipeline"* ]]
+}
 
-exit $fail
+@test "allows writes to staging" {
+  run "$hook" < "$fixtures/write-staging.json"
+  [ "$status" -eq 0 ]
+}
+
+@test "fails closed on malformed input" {
+  run "$hook" < "$fixtures/malformed.json"
+  [ "$status" -eq 2 ]
+}
 ```
 
-Nothing in this runner is specific to agents, and that is the point. It runs in a second, needs no credentials, and can sit in the same pipeline as the rest of the unit tests.
+A single `bats .claude/hooks/tests/` runs the suite, and the output is TAP-compatible, so CI systems can display it natively. The second tool is **ShellCheck**, which at more than 40,000 stars is the standard static analyser for shell scripts.[^shellcheck] It finds the defects that make hooks misbehave in practice: unquoted variables that break on paths with spaces, `cd` without error handling, and exactly the kind of command that is assumed to exist and does not. Running `shellcheck .claude/hooks/*.sh` before the tests costs nothing and catches a surprising share of the issues that the fixtures would otherwise have to find.
+
+Nothing in this setup is specific to agents, and that is the point. It runs in a second, needs no credentials, and sits in the same pipeline as the rest of the unit tests. Hooks written in Python or TypeScript use the ordinary test frameworks of those languages in exactly the same way: feed the function an event, assert on the result.
 
 ## What the fixtures must contain
 
@@ -133,9 +135,11 @@ These checks can be written as a short script that parses the configuration and 
 Two more properties are worth a test because they affect every session. A hook that runs on every tool call must be fast, since its latency is paid dozens of times per task. A fixture run can measure it, and a budget of a few hundred milliseconds is a reasonable tripwire. And a hook that writes something, such as a log entry or a formatted file, should be idempotent: running it twice on the same event must not change the outcome, because the harness may well run it more than once.
 
 <KeyTakeaway>
-A hook is a function from an event to an exit code, so test it as one: a table of fixtures, including the near misses and the malformed input. Decide deliberately whether the hook fails open or closed, and test that decision, because every non-blocking error is a silently disabled rule.
+A hook is a function from an event to an exit code, so test it as one with bats-core: a table of fixtures, including the near misses and the malformed input, with ShellCheck in front. Decide deliberately whether the hook fails open or closed, and test that decision, because every non-blocking error is a silently disabled rule.
 </KeyTakeaway>
 
 Hooks are the part of the harness that can be specified exactly. Skills are not, and the next article turns to how they can still be validated.
 
 [^claude-hooks]: Anthropic, "Hooks reference", Claude Code documentation. https://code.claude.com/docs/en/hooks
+[^bats]: bats-core, Bash Automated Testing System. https://github.com/bats-core/bats-core
+[^shellcheck]: ShellCheck, a static analysis tool for shell scripts. https://github.com/koalaman/shellcheck
