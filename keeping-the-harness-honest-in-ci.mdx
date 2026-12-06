@@ -58,6 +58,25 @@ On a schedule, nightly or weekly, run the behavioural evaluations and the end-to
 | Nightly or weekly     | Behavioural evaluations, end-to-end scenarios        | Yes            | Investigate the trend     |
 | Harness or model upgrade | Full suite against the pinned baseline            | Yes            | Decide before rolling out |
 
+None of these jobs requires custom tooling. The commit-time jobs are `shellcheck` and `bats` for hooks, plus `skills-ref validate` and `skillspector scan --no-llm` for skills. SkillSpector's SARIF output feeds GitHub code scanning, and community wrappers exist if a ready-made workflow step is preferred. The scheduled jobs are a promptfoo run with repeated tests, whose results can be compared between runs, and `claude plugin eval`, which can print its result as JSON with `--json`, stop at a hard budget with `--max-cost-usd` and run unattended on plugins the team owns with `--trust-plugin`. A pipeline step is a few lines:
+
+```yaml title=".github/workflows/agent-config.yml (excerpt)"
+- run: shellcheck .claude/hooks/*.sh
+- run: bats .claude/hooks/tests/
+- run: skillspector scan .claude/skills --no-llm --format sarif --output skills.sarif
+```
+
+The tools that carry this series, with the layer each one serves:
+
+| Tool                                   | GitHub stars (Dec 2026) | Layer                                   | Used for                                              |
+| -------------------------------------- | ----------------------- | --------------------------------------- | ----------------------------------------------------- |
+| [ShellCheck](https://github.com/koalaman/shellcheck)          | 40k+   | Static checks                           | Linting hook scripts                                  |
+| [bats-core](https://github.com/bats-core/bats-core)           | 6k+    | Hook fixtures                           | Exit code and message tests for hooks                 |
+| [skills-ref](https://github.com/agentskills/agentskills)      | part of a 27k+ repository | Static checks | Validating skills against the specification           |
+| [NVIDIA SkillSpector](https://github.com/NVIDIA/SkillSpector) | 28k+   | Static checks                           | Security scan of skills, SARIF output                 |
+| [promptfoo](https://github.com/promptfoo/promptfoo)           | 28k+   | Trigger tests, behavioural evaluations  | `skill-used` assertions, with and without comparisons |
+| `claude plugin eval`                   | built in                | Behavioural evaluations, end-to-end     | Eval cases with a no-plugin baseline arm              |
+
 This split also decides which failures stop work and which start a conversation. A broken hook fixture is a defect to fix before merging. A skill whose pass rate slipped three points is a signal to examine.
 
 ## Drift

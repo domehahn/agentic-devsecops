@@ -36,32 +36,19 @@ Because a skill has a defined structure, a great deal of it can be checked mecha
 
 The frontmatter must parse and must contain the required fields. The `name` must follow the naming rules and match the name of the containing directory, since a mismatch is a common reason why a skill is silently ignored. The `description` must exist and must not exceed the permitted length. Every file that the instructions refer to must actually be there, because a skill that says "see `references/rubric.md`" and ships no such file sends the agent searching. Every script must be executable and should answer a `--help` call without side effects. And the body should stay within a sensible size, with a warning when it grows past a few hundred lines, since the instructions are paid for in full on every activation.
 
-A small validation script in the repository, run on every commit, turns these from conventions into guarantees:
+Nobody needs to write this from scratch. The Agent Skills project ships `skills-ref`, a reference library with a command line that validates a skill directory against the specification.[^agentskills] Its own README is candid that it is meant for demonstration rather than production, which makes it a good first gate and a poor only gate, but it is enough to catch the mismatched names and missing fields that account for most silently ignored skills:
 
-```bash title="scripts/validate-skills.sh"
-#!/usr/bin/env bash
-set -euo pipefail
-status=0
-
-for dir in .claude/skills/*/; do
-  name=$(basename "$dir")
-  file="$dir/SKILL.md"
-
-  [ -f "$file" ] || { echo "$name: SKILL.md missing"; status=1; continue; }
-
-  declared=$(awk '/^name:/{print $2; exit}' "$file")
-  [ "$declared" = "$name" ] || { echo "$name: name field is '$declared'"; status=1; }
-
-  grep -q '^description:' "$file" || { echo "$name: description missing"; status=1; }
-
-  lines=$(wc -l < "$file")
-  [ "$lines" -le 400 ] || echo "$name: warning, $lines lines of instructions"
-done
-
-exit $status
+```bash title="terminal"
+skills-ref validate .claude/skills/pr-review
 ```
 
-The Agent Skills specification points to a reference library that performs this validation properly, which is preferable to a hand-written script once the checks grow beyond a few lines.[^agentskills] What matters is not which tool does it but that it runs without anybody having to remember.
+Structure says nothing about safety, and that is the gap NVIDIA's **SkillSpector** fills. It is an open-source scanner for agent skills, Apache-2.0 licensed and with more than 28,000 stars on GitHub, and it was built for the question "is this skill safe to install?"[^skillspector] A fast static stage applies 71 vulnerability patterns across 17 categories, among them prompt injection, data exfiltration, privilege escalation, supply-chain risk and MCP tool poisoning, and an optional second stage adds an LLM-based semantic review. It reads skill directories, single files, archives and Git repositories, and it reports as terminal output, JSON, Markdown or SARIF, which means the findings can land in the same code-scanning view as the rest of a repository's results.
+
+```bash title="terminal"
+skillspector scan ./.claude/skills --no-llm --format sarif --output skills.sarif
+```
+
+The static mode needs no model and no credentials, so it belongs on every commit next to the structure check. Its baseline feature, which accepts known findings so that later scans show only new ones, matters in practice: a scanner that reports the same accepted warning on every run is a scanner people learn to ignore. Two cautions apply. A scan is not a proof of safety, and the project itself presents it as one stage of a pipeline that also evaluates and signs skills. And it checks what a skill *contains*, not whether the skill *works*, which is the job of the tests further down.
 
 One more static check is worth having, and it concerns the relationship between skills rather than any single one. Collect all descriptions and look at them together. Two skills whose descriptions overlap will compete for the same prompts, and the model's choice between them will look random from the outside. Reading the full list once, as the model reads it, is often enough to find the collision.
 
@@ -83,26 +70,47 @@ A classifier is tested with labelled examples. For a skill there are three kinds
 | Negative     | "Write a function that parses ISO dates"    | Loads in almost no run | Description is too broad                  |
 | Near miss    | "What makes a good code review culture?"    | Watched for drift      | Description is almost, but not quite, right |
 
-A tiny fixture file keeps the examples together and under version control:
+Writing the labelled examples is the human part. Running them is a solved problem. **promptfoo**, the open-source evaluation and red-teaming tool with more than 27,000 stars on GitHub, has a provider for the Claude Agent SDK and a dedicated `skill-used` assertion, which turns "was the skill loaded?" into a one-line check.[^promptfoo-skills] Every assertion type can be inverted with a `not-` prefix, so the negative prompts need no extra machinery:
 
-```yaml title=".claude/skills/pr-review/tests/triggers.yaml"
-should_trigger:
-  - "Review this pull request before I merge it"
-  - "Can you check whether this diff is safe?"
-  - "Look over my changes in the auth module"
-should_not_trigger:
-  - "Write a function that parses ISO dates"
-  - "Explain how Git rebase works"
-near_misses:
-  - "What makes a good code review culture?"
-  - "Summarise the changes in the last release"
+```yaml title="promptfooconfig.yaml"
+prompts:
+  - "{{request}}"
+
+providers:
+  - id: anthropic:claude-agent-sdk
+    config:
+      model: claude-sonnet-5-5
+      working_dir: ./fixtures/repo
+      setting_sources: ["project"]
+      skills: ["pr-review"]
+
+tests:
+  - description: positive, indirect phrasing
+    vars: { request: "Can you check whether this diff is safe to merge?" }
+    assert:
+      - type: skill-used
+        value: pr-review
+
+  - description: negative, unrelated task
+    vars: { request: "Write a function that parses ISO dates" }
+    assert:
+      - type: not-skill-used
+        value: pr-review
+
+  - description: near miss, a question about review culture
+    vars: { request: "What makes a good code review culture?" }
+    assert:
+      - type: not-skill-used
+        value: pr-review
 ```
+
+Claude Code also ships its own runner for this purpose. `claude plugin eval` loads a plugin, executes a suite of cases defined as YAML or Markdown files with graders, and reports scored results. A grader of the type `tool_used: Skill` records whether a skill fired, and the command can emit the whole run as JSON for a pipeline to consume.
 
 ## Measuring a trigger rate
 
 Running these prompts once proves little, because the model's choice is not perfectly stable. Each prompt is sent several times in a fresh session and the outcome is recorded: was the skill loaded or not? The result is a rate, and the expectations are expressed as thresholds. Positives should load in nearly every run, negatives in almost none, and near misses are watched for drift rather than held to a hard limit.
 
-Headless modes of the coding agents make this practical, since a prompt can be run non-interactively and the output, including which tools and skills were used, can be inspected as structured data. The details differ between harnesses and change between versions, so it is worth wrapping the invocation in one small function and keeping the rest of the test suite independent of it.
+Both tools run prompts non-interactively and inspect the structured result. With promptfoo, `--repeat` runs every test several times, so the repetition costs a flag instead of code.
 
 Two cautions apply. First, the tests are only as good as their isolation: a fresh session with no prior context, because a skill that was loaded earlier in the conversation will appear to trigger for everything that follows. Second, the number of runs should be proportional to the stakes. Five runs per prompt reveal a gross problem. Detecting a skill that loads in eight out of ten cases instead of ten out of ten needs more, and a team should decide how much certainty a description deserves before paying for it.
 
@@ -111,9 +119,11 @@ Two cautions apply. First, the tests are only as good as their isolation: a fres
 A low positive rate points almost always at the description: too abstract, too narrow, or phrased in the author's vocabulary instead of the user's. A high negative rate points at the same place from the other side. The remedy is rarely more instructions. It is a sharper first sentence that says what the skill does and when it applies, and the tests turn that editing from guesswork into a loop with feedback.
 
 <KeyTakeaway>
-Validate a skill's structure with a linter on every commit, and treat its description as a classifier that is tested with positive, negative and near-miss prompts, repeated enough times to see a rate instead of an anecdote.
+Validate a skill's structure and scan it for risks on every commit, using existing tools, and treat its description as a classifier that is tested with positive, negative and near-miss prompts, repeated enough times to see a rate instead of an anecdote.
 </KeyTakeaway>
 
 A skill that is valid and loads at the right moments can still make things worse. The next article asks how to find out whether it makes them better.
 
-[^agentskills]: Agent Skills Specification. https://agentskills.io/specification
+[^agentskills]: Agent Skills Specification and the `skills-ref` reference library. https://agentskills.io/specification and https://github.com/agentskills/agentskills
+[^skillspector]: NVIDIA, "SkillSpector: security scanner for AI agent skills". https://github.com/NVIDIA/SkillSpector
+[^promptfoo-skills]: promptfoo, "Test Agent Skills". https://www.promptfoo.dev/docs/guides/test-agent-skills/
