@@ -1,0 +1,84 @@
+---
+title: "MCP: The APIs of Agents?"
+description: "MCP is often called the API layer for agents. The comparison is useful, and the places where it breaks matter most."
+date: "2026-12-07"
+author: "dome"
+topics:
+  - agentic-engineering
+  - software-architecture
+  - platform-engineering
+tags:
+  - MCP
+  - APIs
+  - Interoperability
+  - AI Agents
+featured: false
+draft: false
+language: en
+ai:
+  assisted: true
+  disclosure: "This essay was drafted with AI assistance."
+  tools:
+    - "Claude"
+---
+
+Every platform shift eventually finds its interface. The web had HTTP and, on top of it, the REST style that most of us now mean when we say "API". Mobile applications turned those APIs into products. It is tempting to continue the line: agents are the next kind of client, and the Model Context Protocol is their API.
+
+The sentence is attractive because it is half right. The wrong half is where the engineering work lies.
+
+## The case for the analogy
+
+Before MCP, connecting a model to a system meant writing an adapter for one particular application. A ticket system integrated into one assistant had to be integrated again into the next. MCP replaces that multiplication with a shared contract: a server offers tools, resources and prompts, and any conforming client can discover and use them over JSON-RPC.
+
+This is exactly what good interface standards do. They turn a product of integrations into a sum. The industry has behaved accordingly. When Anthropic donated the protocol to the Agentic AI Foundation under the Linux Foundation in December 2025, it reported more than 10,000 active public servers and support in ChatGPT, Cursor, Gemini, Microsoft Copilot and VS Code.[^aaif] A protocol that competitors implement and a neutral foundation governs is no longer a vendor feature.
+
+MCP has also begun to age the way serious infrastructure protocols do. The revision of July 2026 removed the initialisation handshake and protocol-level sessions, so that any request can land on any server instance behind an ordinary load balancer. It added routing headers, cache lifetimes for list results and a deprecation policy with a window of at least twelve months.[^spec] None of this is exciting, which is the point. These are the concerns of people who run APIs in production.
+
+So far the analogy holds. It starts to fail when we ask who is on the other end.
+
+## A client that reads the documentation at runtime
+
+A classic API has two audiences at two different times. First a developer reads the documentation, misunderstands something, writes a test, corrects the misunderstanding and ships. Later a program calls the endpoint, and it does exactly what the developer decided. Interpretation happens once, before production, and it can be reviewed.
+
+With MCP the two moments collapse. The model reads a tool's name, description and input schema while the task is running, decides whether the tool fits and invents the arguments. There is no developer between the documentation and the call. The description is not a comment on the interface. It is part of the interface, perhaps the most influential part.
+
+This changes what a breaking change is. In a REST API, rewording a field description breaks nothing. In an MCP server, rewording a tool description can change which tool gets chosen, how often and with which arguments. The schema stays valid and the behaviour shifts. A contract test that checks types will pass while the system quietly does something else. Tool descriptions therefore deserve what we give to code: version control, review and evaluations that measure whether a model still picks the right tool.
+
+The same property explains why wrapping an existing REST API endpoint by endpoint tends to disappoint. A developer can cope with forty fine-grained operations, because they read once and compose the calls in code. A model pays for every definition it is shown and must plan the composition anew each time. A good MCP tool usually describes an intention, such as finding the open incidents for a service, and not a table with its four verbs.
+
+## The price of being self-describing
+
+Self-description has a cost that APIs never had. An unused endpoint in an OpenAPI file costs nothing. An unused tool definition in a context window costs tokens on every request and competes for the model's attention.
+
+Anthropic's engineering team described the consequence in late 2025: agents connected to thousands of tools process hundreds of thousands of tokens before they even read the request. Their proposed remedy was to present MCP servers as code libraries that the agent explores and calls from a sandbox. In their illustrative example, context use fell from 150,000 tokens to 2,000.[^code]
+
+It is a revealing remedy. To use the agent protocol efficiently, we turn it back into something that looks like an ordinary programming API. Loading tool definitions only on demand follows the same logic. This has fed a lively argument that a command line tool plus a short written instruction is often enough, and for a well-known tool used by one developer on their own machine it frequently is.
+
+I do not read this as a defeat for MCP. It shows that two things were bundled which can be separated: the protocol by which a client learns what a server offers, and the decision about how much of that to place in front of the model. The first belongs to the standard. The second belongs to the harness, and it is a design decision that nobody should leave to a default.
+
+## A caller that cannot be trusted, calling a server that cannot be trusted
+
+API security rests on a comfortable assumption: the client's logic was written by someone, and the response is data. Agents weaken both halves. The caller is a probabilistic system that can be talked into things, and whatever a server returns flows into the same context from which the next decision is made. A tool description or a tool result can carry instructions, and the model has no reliable way to tell them apart from the user's wishes.
+
+The specification does not hide this. Clients must treat tool annotations as untrusted unless they come from trusted servers, and there should always be a human able to deny a tool invocation.[^tools] Authorisation has been tightened as well.[^spec] Yet authorisation answers who may call, not whether this call, at this moment, serves what the user asked for. An agent with a valid token and a poisoned context is a fully authorised problem.
+
+Consider also a mundane failure. A request to create a payment is sent, and the response stream breaks. Under the July 2026 revision, the client re-issues a lost request as a new request with a new identifier.[^spec] Whether the payment now happens twice is not something the transport decides. A tool may declare itself idempotent, but that declaration is an optional hint, and hints are only as trustworthy as the server that gives them. Anyone who has designed a payment API knows the answer: idempotency keys, validated on the server. MCP does not remove that work. It makes it more urgent, because the caller may retry for reasons no programmer wrote down.
+
+## What sits underneath
+
+Look inside a typical MCP server and you will find an HTTP client, a database driver or a queue. The APIs have not gone anywhere. MCP is a layer in front of them that translates a deterministic contract into one that a model can discover and use.
+
+That suggests a better formulation. MCP is not the API of agents. It is the user interface of APIs for a non-human user. Like a user interface, it chooses what to show, names things in the user's language, hides what would only confuse and asks for confirmation before something irreversible. Like a user interface, it should be designed around tasks and tested with its actual users, which here means models. And like a user interface, it must never be the only place where a rule is enforced.
+
+The practical consequences are unglamorous. Keep business rules, permissions and idempotency in the service, where they hold for every caller. Treat the MCP server as a thin, deliberate product on top of it, with few tools and carefully written descriptions. Where the caller and the sequence of calls are known in advance, call the API directly and leave the model out of it. Where an unknown agent must find and use a capability, MCP is a sound way to offer it.
+
+## So, the APIs of agents?
+
+If "API" means a standard way for software to reach capabilities it did not implement, then yes, and MCP has a stronger claim to that role than anything else today. If it means a contract that guarantees behaviour, then no. MCP standardises how a capability is offered. It cannot standardise how it will be understood.
+
+That is not a flaw a future revision will fix. It follows from putting an interpreting system on the client side of an interface. For decades we designed APIs on the assumption that the caller does what it was programmed to do. The question mark in the title belongs to that assumption. The protocol is the easier part. Building services that remain correct when their caller merely means well is the harder one.
+
+[^aaif]: Anthropic, "Donating the Model Context Protocol and establishing the Agentic AI Foundation", 9 December 2025. https://www.anthropic.com/news/donating-the-model-context-protocol-and-establishing-of-the-agentic-ai-foundation
+[^spec]: Model Context Protocol specification, "Key Changes" (version 2026-07-28). https://modelcontextprotocol.io/specification/2026-07-28/changelog
+[^code]: Adam Jones and Conor Kelly, "Code execution with MCP", Anthropic Engineering, 4 November 2025. https://www.anthropic.com/engineering/code-execution-with-mcp
+[^tools]: Model Context Protocol specification, "Tools" (version 2026-07-28). https://modelcontextprotocol.io/specification/2026-07-28/server/tools
