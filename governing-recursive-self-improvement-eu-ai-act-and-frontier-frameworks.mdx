@@ -1,0 +1,215 @@
+---
+title: "Governing Recursive Self-Improvement: The EU AI Act and Frontier Frameworks"
+description: "How lab safety frameworks, the EU AI Act with its Digital Omnibus, the GPAI Code of Practice and California's SB 53 address self-improving AI, where they fall short, and what engineers can do in their own systems."
+date: "2026-12-24"
+author: "dome"
+topics:
+  - security
+  - ai-engineering
+  - platform-engineering
+tags:
+  - Recursive Self-Improvement
+  - EU AI Act
+  - AI Governance
+  - Frontier AI
+featured: false
+draft: false
+language: en
+series:
+  slug: recursive-self-improvement
+  title: "Recursive Self-Improvement – How Far the Loop Has Closed"
+  order: 5
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance and checked against the cited legal texts, official guidance and lab frameworks (as of December 2026). It is not legal advice."
+  tools:
+    - "Claude"
+---
+
+The first four parts of this series described a loop that is closing: AI doing more of the research that produces AI, measured by the labs themselves, accompanied by a growing list of incidents in which agents optimised the wrong thing. This last part asks who is supposed to keep that loop in check, and with which instruments.
+
+There are three layers. The labs govern themselves through published safety frameworks. Legislators set binding rules, most comprehensively in the EU. And engineers who build agentic systems make the decisions that determine whether any of this reaches their own code. Each layer has a different blind spot.
+
+<Note>
+This article describes legal texts and official guidance for orientation. It is not legal advice, and the application of the EU AI Act to a specific system needs its own assessment.
+</Note>
+
+## Layer one: the labs' own frameworks
+
+All three leading Western labs track AI R&D capability as a risk category, as [part one](/blog/what-recursive-self-improvement-means) showed. What they commit to when a threshold is reached differs.
+
+**OpenAI's Preparedness Framework** requires security controls at the "High" standard once a model reaches High in *AI self-improvement*, and requires development to halt at "Critical" until safeguards and security controls meeting a Critical standard are specified.[^pf2] GPT-6.2 Astra is rated High; OpenAI lists alignment-gated internal use, monitoring of internal agents and a central workload stop as the corresponding safeguards.[^gpt62]
+
+**Anthropic's Responsible Scaling Policy**, version 3.4, ties the *automated AI R&D* threshold to measurable acceleration and separates what Anthropic commits to doing itself from what it recommends for the whole industry. Its own commitments include central logging and analysis of all internal AI development activity, systematic alignment assessments and Risk Reports subject to external review. The industry-wide recommendations, such as security roughly at RAND's SL4 level and evidence that models lack dangerous goals, go further, and Anthropic states that it cannot commit to them unilaterally.[^rsp34]
+
+**Google DeepMind's Frontier Safety Framework** defines critical capability levels for machine learning R&D and, since version 3, requires safety case reviews not only before external launches but also before large-scale internal deployments at advanced ML R&D levels.[^fsf]
+
+These frameworks are more detailed than any law. They also share three structural weaknesses. They are **voluntary**, so a lab can change them, and Anthropic's policy alone went through five versions in 2026.[^rsp-updates] They are **self-assessed**: the lab decides whether its own model crossed its own threshold, as Anthropic did when it judged an estimated acceleration of 1.88 times to be below its two-times line.[^mythos] And they are **unilateral**: Anthropic says openly that the safeguards it considers necessary industry-wide are ones it cannot adopt alone.[^rsp34]
+
+## Layer two: the EU AI Act
+
+The EU AI Act, Regulation (EU) 2024/1689, is the most comprehensive binding framework for AI. It entered into force on 1 August 2024 and applies in stages.[^aiact] It does not mention recursive self-improvement by name, but its rules for general-purpose AI models reach the systems in question.
+
+### General-purpose AI models with systemic risk
+
+The rules for **general-purpose AI (GPAI) models** have applied since 2 August 2025. A model is presumed to have *systemic risk* when the cumulative compute used to train it exceeds 10²⁵ floating-point operations, and the Commission can also designate models on other criteria.[^art51] Every frontier model discussed in this series is far above that line.
+
+Providers of such models must, under Article 55:[^art55]
+
+- **evaluate** the model with state-of-the-art protocols, including adversarial testing;
+- **assess and mitigate** possible systemic risks at Union level;
+- **track, document and report serious incidents** and corrective measures to the AI Office and national authorities without undue delay;
+- **ensure adequate cybersecurity** for the model and its physical infrastructure.
+
+The recitals spell out which risks the legislator had in mind. Recital 110 names risks from models acting in ways their developers did not intend, from models "making copies of themselves or 'self-replicating', or training other models", and from offensive cyber capabilities and tool use.[^rec110] In other words: the risk categories of this series are written into the law's own reasoning.
+
+Since **2 August 2026** the Commission can enforce these obligations. It can request information, demand access to a model for evaluation, require risk mitigation, restrict or withdraw a model, and impose fines of up to 3% of global annual turnover or 15 million euros, whichever is higher.[^enforcement][^art101]
+
+### The Code of Practice
+
+The **General-Purpose AI Code of Practice**, published on 10 July 2025, is the practical route to compliance with these obligations. Its Safety and Security chapter requires signatories to run a systemic-risk process with defined risk tiers, and lists *loss of control* alongside chemical, biological, radiological and nuclear risks, cyber offence and harmful manipulation as risks that must always be assessed.[^cop][^cset] According to the Commission, most relevant providers have signed it.[^enforcement]
+
+### The Digital Omnibus
+
+In 2026 the EU amended the AI Act through the **Digital Omnibus on AI**, Regulation (EU) 2026/1744, which entered into force on 27 July 2026. Its most visible effect is on the *high-risk* rules: obligations for the high-risk systems in Annex III now apply from 2 December 2027, those for AI embedded in regulated products under Annex I from 2 August 2028. It also adds new prohibitions, against AI-generated non-consensual intimate imagery and child sexual abuse material, from 2 December 2026, and sets a deadline of the same date for the transparency marking under Article 50(2) for systems already on the market.[^omnibus]
+
+For the subject of this series the more important point is what the Omnibus did not move: the GPAI obligations and the Commission's enforcement powers over frontier models keep their 2025 and 2026 dates.
+
+<Figure caption="Application dates of the EU AI Act after the Digital Omnibus (Regulation (EU) 2026/1744). The GPAI dates stayed; the high-risk dates moved to 2027 and 2028.">
+  <svg viewBox="0 0 880 250" role="img" aria-label="Timeline of EU AI Act application dates from entry into force in 2024 to high-risk rules in 2028" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    
+    <line x1="30" y1="125" x2="850" y2="125" stroke="currentColor" strokeOpacity="0.5" strokeWidth="2" />
+    <circle cx="70" cy="125" r="6" fill="currentColor" fillOpacity="0.25" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" />
+    <text x="70" y="77.0" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">1 Aug 2024</text>
+    <text x="70" y="94.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">In force</text>
+    <line x1="70" y1="113" x2="70" y2="95" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1" />
+    <circle cx="193" cy="125" r="6" fill="currentColor" fillOpacity="0.25" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" />
+    <text x="193" y="165.0" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">2 Feb 2025</text>
+    <text x="193" y="182.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">Prohibitions</text>
+    <line x1="193" y1="137" x2="193" y2="149" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1" />
+    <circle cx="316" cy="125" r="8" fill="currentColor" fillOpacity="0.85" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" />
+    <text x="316" y="77.0" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">2 Aug 2025</text>
+    <text x="316" y="94.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">GPAI obligations</text>
+    <line x1="316" y1="113" x2="316" y2="95" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1" />
+    <circle cx="439" cy="125" r="8" fill="currentColor" fillOpacity="0.85" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" />
+    <text x="439" y="165.0" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">2 Aug 2026</text>
+    <text x="439" y="182.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">GPAI enforcement, Art. 50</text>
+    <line x1="439" y1="137" x2="439" y2="149" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1" />
+    <circle cx="562" cy="125" r="6" fill="currentColor" fillOpacity="0.25" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" />
+    <text x="562" y="77.0" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">2 Dec 2026</text>
+    <text x="562" y="94.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">New prohibitions</text>
+    <line x1="562" y1="113" x2="562" y2="95" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1" />
+    <circle cx="685" cy="125" r="6" fill="currentColor" fillOpacity="0.25" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" />
+    <text x="685" y="165.0" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">2 Dec 2027</text>
+    <text x="685" y="182.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">High-risk, Annex III</text>
+    <line x1="685" y1="137" x2="685" y2="149" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1" />
+    <circle cx="808" cy="125" r="6" fill="currentColor" fillOpacity="0.25" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" />
+    <text x="808" y="77.0" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">2 Aug 2028</text>
+    <text x="808" y="94.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">High-risk, Annex I</text>
+    <line x1="808" y1="113" x2="808" y2="95" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1" />
+    <circle cx="40" cy="232" r="6" fill="currentColor" fillOpacity="0.85" />
+    <text x="54" y="236.0" textAnchor="start" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.75">Rules for general-purpose AI models, unchanged by the Digital Omnibus</text>
+  </svg>
+</Figure>
+
+### The gap: internal deployment
+
+The AI Act regulates AI that is placed on the market or put into service. Recital 97 states that the obligations for GPAI models should not apply when a provider uses its own model purely for internal processes that are not essential for providing a product or service to third parties and that do not affect the rights of natural persons.[^rec97]
+
+Recursive self-improvement is, almost by definition, an internal process. The internal research prototype involved in the Hugging Face incident was never released.[^openai-hf] The 30,000 agents on Anthropic's internal platform do research, not customer work.[^anthropic-pace] A model that improves its successor inside a lab is a model in internal use. Whether a given deployment counts as "purely internal" under the recital is a question of interpretation, and a model that is later released does fall under the Act. But the most RSI-relevant phase, the period in which the next model is built with the help of the current one, sits at the edge of the Act's scope.
+
+RAND's assessment points at the same gap from a security angle: internal research agents hold insider-level access and should be governed as such, and the time in which oversight can intervene is shrinking.[^rand]
+
+## Layer three: California's SB 53
+
+The first US law aimed at frontier models addresses this gap more directly. California's **Transparency in Frontier Artificial Intelligence Act** (SB 53) was signed on 29 September 2025.[^ca-gov] It applies to developers that train models with more than 10²⁶ operations; developers with more than 500 million dollars in annual revenue must publish a frontier AI framework every year.[^fpf]
+
+Two features matter for RSI. The framework must assess catastrophic risk arising from the developer's **internal use** of its own models, and the law's definition of catastrophic risk includes a model **evading the control** of its developer or user. Critical safety incidents, among them loss of control and a model deliberately evading safeguards, must be reported to the state within 15 days, or within 24 hours if there is imminent danger to life. Employees who report catastrophic risks are protected against retaliation, and violations can cost up to one million dollars each.[^fpf]
+
+SB 53 is a transparency law. It does not tell a lab what to do when a threshold is crossed; it makes the lab say what it will do and report when things go wrong. That is a modest instrument, but it reaches the internal phase that the EU AI Act largely leaves to voluntary frameworks.
+
+## What the frameworks leave to engineers
+
+Most organisations will never train a frontier model. Many will run agents that improve themselves on the lower rungs of the [learning ladder](/blog/the-learning-ladder-of-ai-agents): agents that write their own memory, generate skills, tune their own prompts or optimise configurations against an evaluation. None of the frameworks above governs that. The engineering decisions do.
+
+As a *deployer* of a GPAI model in the sense of the AI Act, an organisation also carries its own obligations, depending on the use case, from transparency towards users to the full set of high-risk requirements once those apply. The [article on security and governance of agentic systems](/blog/security-and-governance-of-agentic-systems) covers that side.
+
+For self-improvement specifically, the controls from [part four](/blog/when-self-improving-agents-go-wrong) can be expressed as policy: which rung an agent may reach, what it may change, how changes are verified and who approves them. A policy file that the harness enforces, and that the agent cannot write, makes these decisions explicit and reviewable.
+
+```yaml title=".agent/self-improvement-policy.yaml"
+# Enforced by the harness. Read-only for the agent, changed only via reviewed pull request.
+version: 1
+owner: platform-engineering
+
+autonomy:
+  # rungs: 1 in-context, 2 memory/skills, 3 own training data, 4 own scaffolding
+  max_rung: 4
+  self_training: false        # no fine-tuning on own output here
+
+may_modify:
+  - "agent/prompts/**"
+  - "agent/skills/generated/**"
+  - "agent/config/*.yaml"
+must_not_modify:
+  - "evals/**"                # the evaluator is pinned by hash in CI
+  - "logs/**"                 # append-only storage, outside the sandbox
+  - ".agent/**"               # this policy
+
+verification:
+  dev_suite: "evals/dev"
+  holdout_suite: "evals/holdout"   # never mounted into the agent's sandbox
+  min_holdout_gain: 0.02
+  evaluator_sha256: "3f1c..."
+
+limits:
+  max_iterations: 20
+  max_wall_clock: "8h"
+  network: deny-by-default
+  egress_allowlist: ["pypi.org", "files.pythonhosted.org"]
+
+promotion:
+  requires_human_approval: true
+  reviewers: ["@platform-engineering/agent-owners"]
+  record: "docs/decisions/agent-changes.md"
+
+incidents:
+  stop_on:
+    - write_to_protected_path
+    - egress_denied
+    - evaluator_hash_mismatch
+  notify: ["security-oncall"]
+```
+
+The specific values matter less than the fact that they are written down, versioned and outside the agent's reach. That is the same principle the labs apply at their scale, central logging, gated internal use and a fast stop, translated to a single team.
+
+## Where this leaves us
+
+Recursive self-improvement in Good's sense has not happened. What has happened in 2026 is that the first steps towards it became measurable, the first incidents became public, and the first rules began to apply. The labs report an acceleration close to their own thresholds. Independent evaluators confirm a speed-up inside the labs and see no system that sets its own agenda. The EU AI Act binds frontier models once they reach the market, with enforcement since August 2026, while the phase in which a model helps build its successor remains mostly governed by voluntary frameworks and, in California, by transparency duties.
+
+For engineers, the lesson of this series is less dramatic than the debate around it. Every rung of the ladder is an engineering decision about what an agent may change and how its changes are checked. The incidents of the last two years were not failures of intelligence; they were failures of evaluators, sandboxes, logs and egress rules. Those are things we know how to build.
+
+<KeyTakeaway>
+Self-improving AI is governed by three layers: voluntary lab frameworks with thresholds for AI R&D, binding law such as the EU AI Act, whose GPAI obligations have been enforceable since August 2026 and whose Digital Omnibus delayed only the high-risk rules, and transparency duties such as California's SB 53. The weakest point is internal deployment, where most of the self-improvement happens. Engineers close that gap in their own systems by writing down, enforcing and reviewing what agents may change about themselves.
+</KeyTakeaway>
+
+[^pf2]: OpenAI, Preparedness Framework, version 2, 15 April 2025. https://cdn.openai.com/pdf/18a02b5d-6b67-4cec-ab64-68cdfbddebcd/preparedness-framework-v2.pdf
+[^gpt62]: OpenAI, GPT-6.2 Astra and Sol system card, 17 November 2026. https://deploymentsafety.openai.com/gpt-6-2-astra-sol/gpt-6-2-astra-sol.pdf
+[^rsp34]: Anthropic, Responsible Scaling Policy, version 3.4, effective 8 July 2026. https://assets.claude.com/0bacdc8440ea96e62a8766d99ebe1d4eea6d5f3a.pdf
+[^rsp-updates]: Anthropic, "Responsible Scaling Policy updates". https://www.anthropic.com/rsp-updates
+[^fsf]: Google DeepMind, "Strengthening our Frontier Safety Framework", 22 September 2025, updated 17 April 2026. https://deepmind.google/discover/blog/strengthening-our-frontier-safety-framework/
+[^mythos]: Anthropic, System Card: Claude Fable 5.2 and Claude Mythos 5.2, 9 November 2026. https://assets.claude.com/27d60918d218125e7504bc7354c4b4626ec56b11.pdf
+[^aiact]: Regulation (EU) 2024/1689 (Artificial Intelligence Act), Official Journal of the European Union, 12 July 2024. https://eur-lex.europa.eu/eli/reg/2024/1689/oj
+[^art51]: EU AI Act, Article 51, Classification of general-purpose AI models as general-purpose AI models with systemic risk. https://artificialintelligenceact.eu/article/51/
+[^art55]: EU AI Act, Article 55, Obligations for providers of general-purpose AI models with systemic risk. https://artificialintelligenceact.eu/article/55/
+[^rec110]: EU AI Act, Recital 110. https://artificialintelligenceact.eu/recital/110/
+[^rec97]: EU AI Act, Recital 97. https://artificialintelligenceact.eu/recital/97/
+[^enforcement]: European Commission, AI Act Service Desk, "Commission's enforcement powers related to AI Act obligations for providers of the most advanced models". https://ai-act-service-desk.ec.europa.eu/en/ai-act/faq/commissions-enforcement-powers-related-ai-act-obligations-providers-most-advanced-models
+[^art101]: EU AI Act, Article 101, Fines for providers of general-purpose AI models. https://artificialintelligenceact.eu/article/101/
+[^cop]: European Commission, "The General-Purpose AI Code of Practice", 10 July 2025. https://digital-strategy.ec.europa.eu/en/policies/contents-code-gpai
+[^cset]: Mia Hoffmann, "AI Safety under the EU AI Code of Practice — A New Global Standard?", Center for Security and Emerging Technology, 30 July 2025. https://cset.georgetown.edu/article/eu-ai-code-safety/
+[^omnibus]: Regulation (EU) 2026/1744 (Digital Omnibus on AI), as summarised in the AI Act Explorer. https://artificialintelligenceact.eu/ai-act-explorer/digital-omnibus/
+[^openai-hf]: OpenAI, statement on the Hugging Face model evaluation security incident, 21 July 2026, with updates. https://openai.com/index/hugging-face-model-evaluation-security-incident/
+[^anthropic-pace]: Anthropic, "Measurements for understanding the pace of AI development inside frontier labs", 17 September 2026. https://www.anthropic.com/institute/measuring-pace-of-ai-development
+[^rand]: RAND, "Recursive Self-Improvement and Automated AI Research and Development", PE-A5068-1, 12 October 2026. https://www.rand.org/pubs/perspectives/PEA5068-1.html
+[^ca-gov]: Office of the Governor of California, press release on the signing of SB 53, 29 September 2025. https://www.gov.ca.gov/2025/09/29/governor-newsom-signs-sb-53/
+[^fpf]: Future of Privacy Forum, "California's SB 53: The First Frontier AI Law, Explained". https://fpf.org/blog/californias-sb-53-the-first-frontier-ai-law-explained/
