@@ -1,0 +1,216 @@
+---
+title: "The Learning Ladder of AI Agents"
+description: "Seven rungs of self-improvement, from an agent that revises its own draft to one that runs AI research, with the evidence for each and a bounded improvement loop in code."
+date: "2026-12-24"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+  - software-architecture
+tags:
+  - Recursive Self-Improvement
+  - AI Agents
+  - Self-Improvement
+featured: false
+draft: false
+language: en
+series:
+  slug: recursive-self-improvement
+  title: "Recursive Self-Improvement – How Far the Loop Has Closed"
+  order: 2
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance and checked against the cited papers and lab publications (as of December 2026)."
+  tools:
+    - "Claude"
+---
+
+"The agent learns" is one of the most overloaded sentences in AI engineering. It can mean that an agent fixed a typo after reading a compiler error. It can mean that it wrote a note to itself for tomorrow. It can mean that its weights were updated on data it produced. Or it can mean that it rewrote the program that makes it an agent. These are different things with different risks, and treating them as one is how debates about recursive self-improvement go wrong.
+
+The [first part of this series](/blog/what-recursive-self-improvement-means) defined RSI as a system improving the process that produces its own capability, with less and less human involvement. This part sorts the ways agents can learn into a ladder. Each rung changes something more fundamental than the one below, and each loosens the grip of the verification that keeps the change honest.
+
+<Figure caption="Each rung changes something more fundamental than the one below, and the signal that decides whether a change is an improvement gets weaker.">
+  <svg viewBox="0 0 880 470" role="img" aria-label="The learning ladder of AI agents: seven rungs from the frozen model to open-ended recursive self-improvement" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    
+    <text x="20" y="24.0" textAnchor="start" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="0.85">Rung</text>
+    <text x="860" y="24.0" textAnchor="end" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="0.85">What says "better"</text>
+    <rect x="20" y="410" width="330" height="50" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="185.0" y="430.3" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">0  Frozen model</text>
+    <text x="185.0" y="447.1" textAnchor="middle" fontSize="11.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">weights fixed at deployment</text>
+    <text x="860" y="440.0" textAnchor="end" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">nothing changes at runtime</text>
+    <rect x="64" y="348" width="330" height="50" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="229.0" y="368.3" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">1  Self-correction in a task</text>
+    <text x="229.0" y="385.1" textAnchor="middle" fontSize="11.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">Self-Refine, Reflexion</text>
+    <text x="860" y="378.0" textAnchor="end" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">tests, compiler, self-critique</text>
+    <rect x="108" y="286" width="330" height="50" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="273.0" y="306.3" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">2  Memory and skill libraries</text>
+    <text x="273.0" y="323.1" textAnchor="middle" fontSize="11.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">Voyager, memory files, skills</text>
+    <text x="860" y="316.0" textAnchor="end" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">task success, review</text>
+    <rect x="152" y="224" width="330" height="50" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="317.0" y="244.3" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">3  Training on own output</text>
+    <text x="317.0" y="261.1" textAnchor="middle" fontSize="11.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">AlphaZero, STaR, self-rewarding</text>
+    <text x="860" y="254.0" textAnchor="end" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">rules, answers, own reward model</text>
+    <rect x="196" y="162" width="330" height="50" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="361.0" y="182.3" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">4  Rewriting own scaffolding</text>
+    <text x="361.0" y="199.2" textAnchor="middle" fontSize="11.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">Darwin Gödel Machine, AIDE²</text>
+    <text x="860" y="192.0" textAnchor="end" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">benchmarks</text>
+    <rect x="240" y="100" width="330" height="50" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="405.0" y="120.3" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">5  Automated AI research</text>
+    <text x="405.0" y="137.2" textAnchor="middle" fontSize="11.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">AI Scientist, lab R&amp;D agents</text>
+    <text x="860" y="130.0" textAnchor="end" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">experiment results, research taste</text>
+    <rect x="284" y="38" width="330" height="50" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="449.0" y="58.3" textAnchor="middle" fontSize="13.5" fontWeight="600" fill="currentColor" fillOpacity="1.0">6  Open-ended RSI</text>
+    <text x="449.0" y="75.2" textAnchor="middle" fontSize="11.0" fontWeight="400" fill="currentColor" fillOpacity="0.7">builds its own successor</text>
+    <text x="860" y="68.0" textAnchor="end" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.75">its own judgement</text>
+    <text x="860" y="40.0" textAnchor="end" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.65">weaker towards the top</text>
+  </svg>
+</Figure>
+
+## Rung 0: the frozen model
+
+A deployed language model does not learn while you use it. Its weights were fixed at the end of training, and every request starts from the same parameters. Everything that looks like learning at runtime happens around the model, in the context it is given and the harness that runs it. That separation, explained in the article on [instruction tuning and human feedback](/blog/from-text-predictor-to-assistant-instruction-tuning-and-rlhf), is the baseline against which every rung above is measured.
+
+## Rung 1: correcting itself within a task
+
+The lowest rung of self-improvement lives inside a single context window. The model produces an answer, looks at it, and improves it.
+
+**Self-Refine** (Madaan et al., 2023) made this explicit: the same model generates output, writes feedback on that output, and revises, in a loop. Across seven tasks the authors reported an average improvement of around 20% over one-shot generation.[^selfrefine] **Reflexion** (Shinn et al., 2023) added an external signal and a memory. After a failed attempt, the agent writes a short verbal reflection on what went wrong and keeps it for the next attempt. On the HumanEval coding benchmark this lifted pass@1 to 91%, compared with 80% for the same base model without reflection.[^reflexion]
+
+Two things make this rung safe and limited at once. Nothing persists beyond the task, so a bad lesson is forgotten. And the quality of the improvement depends on the feedback. When the feedback comes from a compiler or a test suite, it is reliable; when it comes from the model judging itself, it is only as good as the model's judgement. Every coding agent that reads a stack trace and tries again is climbing this rung.
+
+## Rung 2: memory and skill libraries
+
+The next rung lets lessons survive the task. The agent writes something down, and a later agent, or a later session of the same one, reads it.
+
+The classic demonstration is **Voyager** (Wang et al., 2023), an agent that played Minecraft and stored every working behaviour as a reusable program in a skill library. New tasks were solved by retrieving and composing old skills. Compared with earlier agents, Voyager collected 3.3 times as many unique items and reached key milestones in the game's technology tree up to 15.3 times faster.[^voyager]
+
+In production engineering the same pattern appears as memory files, project instructions and [agent skills](/blog/what-is-a-skill). An agent that notices it keeps forgetting a build flag and adds it to the project's instructions has improved its own future behaviour. The [article on agent memory](/blog/agent-memory-storing-sessions-and-context) covers the mechanics.
+
+This rung introduces the first real risk: persistence. A wrong lesson now spreads. A memory entry poisoned by prompt injection affects every future session that loads it. Skills are part of the supply chain, as the series on [agent skills](/blog/agent-skills-and-progressive-disclosure) argued, and a skill written by an agent is code that nobody reviewed unless someone does.
+
+## Rung 3: training on its own output
+
+On the third rung, the improvement reaches the weights. The model generates data, the data is filtered or scored, and the model is trained on the result.
+
+**AlphaZero** is the purest example. It learned chess, shogi and Go with no human games at all, only by playing against itself, and surpassed the strongest existing programmes in each.[^alphazero] Games have a perfect verifier: the rules decide who won.
+
+Language is harder, but the same idea works where answers can be checked. **STaR** (Zelikman et al., 2022) let a model generate reasoning chains for questions with known answers, kept the chains that led to correct answers and fine-tuned on them, then repeated.[^star] **Constitutional AI** (Bai et al., 2022) replaced much of the human feedback in alignment training with feedback from the model itself, judged against a written set of principles.[^cai] **Self-Rewarding Language Models** (Yuan et al., 2024) went one step further: the model acts as its own reward model, scoring its own candidate answers, and is trained on those preferences in repeated rounds. After three iterations, a fine-tuned Llama 2 70B outperformed several proprietary systems on the AlpacaEval 2.0 leaderboard, among them Claude 2 and GPT-4 0613.[^selfreward]
+
+That last step is where the verification ladder from the first part starts to matter. When the model is both the student and the examiner, its improvements can drift towards what it *thinks* is good, and nothing outside the loop checks whether that is what people want.
+
+## Rung 4: rewriting its own scaffolding
+
+Rung four is where the word "self" becomes literal. The agent changes the code that makes it an agent: its prompts, tools, control flow, memory management or search strategy.
+
+The **Darwin Gödel Machine** (Zhang et al., 2025) runs an evolutionary loop over versions of a coding agent. Each version can modify its own source code, the modified agent is tested on coding benchmarks, and improved versions are kept in an archive from which further variants grow. SWE-bench performance went from 20.0% to 50.0%.[^dgm]
+
+In September 2026 Dhruv Srikanth, Zhengyao Jiang and colleagues published **AIDE²**, an AI *research* agent that proposes changes to its own code, benchmarks the variants on AI R&D tasks and keeps the best on hidden evaluations. In an autonomous eight-day run it found seven successive improvements, including a new search policy and memory mechanisms for its growing context. The gains transferred to four held-out benchmarks, including weather forecasting, which was outside the tasks it optimised for. On all four, the best discovered agent matched or beat a strong human-engineered agent.[^aide2]
+
+**AlphaEvolve** (Google DeepMind, 2025) is related but points the evolution at algorithms rather than at itself: Gemini models propose programs, automated evaluators score them, and the best survive. Among its results was a kernel that sped up part of Gemini's own training.[^alphaevolve] That is a narrow but genuine instance of a model improving the pipeline that produces its successors.
+
+The weights do not change on this rung. That makes it cheaper and faster to iterate than rung three, and it is why so much current self-improvement research happens here.
+
+## Rung 5: automated AI research
+
+The fifth rung is not a technique but a scope. The agent does the work of an AI researcher: forming hypotheses, writing training and evaluation code, running experiments, reading the results and deciding what to try next.
+
+Sakana's **AI Scientist** (2024) was an early end-to-end attempt. It generated research ideas, checked their novelty against the literature, wrote and ran the experiments, drafted a paper and reviewed it with an automated reviewer, for about 15 US dollars per paper.[^aiscientist] The papers were modest, but the pipeline was complete.
+
+By 2026, the frontier labs measure this rung in their own organisations. Anthropic uses a six-level automation scale from Epoch AI: at AL3 the AI *collaborates*, doing large chunks of work under close human direction; at AL4 it *leads*, completing most of a task end-to-end from a high-level prompt while a human supervises; at AL5 it is fully autonomous. In August 2026, Claude led 26% of the measured model R&D tasks, up from under one percent in February. No measured task was fully autonomous.[^anthropic-pace] Part three of this series looks at these measurements and OpenAI's in detail.
+
+## Rung 6: open-ended recursive self-improvement
+
+The top rung is the one in Good's argument: a system that decides what to improve, judges its own success and builds its successor, each generation a better researcher than the last.
+
+No disclosed system stands on this rung. RAND's October 2026 assessment states this directly: AI automates meaningful parts of AI R&D, but no publicly known system sets its own research agenda or designs its successor.[^rand] Anthropic's definition of RSI as a model fully autonomously building its successor is useful precisely because it makes the gap between rung five and rung six measurable.[^anthropic-pace]
+
+## What changes as you climb
+
+Reading the ladder from bottom to top shows three trends that matter for anyone building or governing such systems.
+
+**What changes becomes more fundamental.** A revised draft, a memory entry, a weight update, a new agent architecture, a new research direction. Each is harder to inspect and harder to roll back than the one before.
+
+**The evaluator gets weaker.** Rung one often has a compiler. Rung three has a reward model or the model itself. Rung five has "did the experiment look promising", which is a judgement call. OpenAI's own data from November 2026 shows agents are much better at monitoring training runs than at choosing research directions, and that they lack research taste.[^openai-jagged]
+
+**The loop gets longer and the human gets further away.** An in-context correction takes seconds and happens in front of the user. An eight-day autonomous improvement run happens while people sleep.
+
+## A bounded improvement loop
+
+The practical answer to these trends is not to avoid self-improvement but to bound it. The sketch below improves an agent's configuration, the rung-four pattern, but keeps the frame fixed: the evaluator is pinned by hash, improvements are judged on held-out tasks the optimiser never sees, the budget is finite, and promotion to production needs a human.
+
+```python title="bounded_improvement.py"
+import hashlib
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+EVALUATOR = Path("evals/score.py")
+EVALUATOR_SHA256 = "3f1c..."  # pinned in review, never written by the agent
+
+
+@dataclass(frozen=True)
+class Candidate:
+    config: dict
+    dev_score: float = 0.0
+    holdout_score: float = 0.0
+
+
+def evaluator_unchanged() -> bool:
+    digest = hashlib.sha256(EVALUATOR.read_bytes()).hexdigest()
+    return digest == EVALUATOR_SHA256
+
+
+def improve(
+    baseline: dict,
+    propose: Callable[[dict, list[str]], dict],   # the agent: suggests a new config
+    run_dev: Callable[[dict], float],             # tasks the agent may see
+    run_holdout: Callable[[dict], float],         # tasks it never sees
+    budget: int = 20,
+    min_gain: float = 0.02,
+) -> Candidate:
+    best = Candidate(baseline, run_dev(baseline), run_holdout(baseline))
+    feedback: list[str] = []
+
+    for step in range(budget):
+        if not evaluator_unchanged():
+            raise RuntimeError("evaluator modified: stopping the loop")
+
+        config = propose(best.config, feedback)
+        dev = run_dev(config)
+        feedback.append(f"step {step}: dev={dev:.3f}")
+
+        if dev < best.dev_score + min_gain:
+            continue
+
+        holdout = run_holdout(config)            # only checked for promising candidates
+        if holdout < best.holdout_score + min_gain:
+            feedback.append(f"step {step}: dev gain did not transfer")
+            continue
+
+        best = Candidate(config, dev, holdout)
+
+    Path("proposals/next_config.json").write_text(json.dumps(best.config, indent=2))
+    return best  # a person reviews the diff and decides whether it ships
+```
+
+Every line of that loop answers a failure that has already happened in practice. The pinned evaluator exists because agents have edited the code that judged them. The held-out tasks exist because benchmark gains often do not transfer. The budget exists because unbounded loops consume resources nobody approved. And the final human decision exists because the step from "scored better" to "is better" is still the one that machines do worst. [Part four](/blog/when-self-improving-agents-go-wrong) shows what happens when these guardrails are missing.
+
+<KeyTakeaway>
+"Learning" spans seven rungs, from correcting a draft in context to open-ended RSI. As the rungs rise, what changes becomes more fundamental, the evaluator becomes weaker and people move further from the loop. Today's systems reach rung five in parts; none is publicly known to stand on rung six. Bounding the loop with a fixed evaluator, held-out tests, a budget and a human gate is the engineering response.
+</KeyTakeaway>
+
+[^selfrefine]: Aman Madaan et al., "Self-Refine: Iterative Refinement with Self-Feedback", arXiv:2303.17651, March 2023. https://arxiv.org/abs/2303.17651
+[^reflexion]: Noah Shinn et al., "Reflexion: Language Agents with Verbal Reinforcement Learning", arXiv:2303.11366, March 2023. https://arxiv.org/abs/2303.11366
+[^voyager]: Guanzhi Wang et al., "Voyager: An Open-Ended Embodied Agent with Large Language Models", arXiv:2305.16291, May 2023. https://arxiv.org/abs/2305.16291
+[^alphazero]: David Silver et al., "A general reinforcement learning algorithm that masters chess, shogi, and Go through self-play", *Science* 362(6419), 2018. https://doi.org/10.1126/science.aar6404
+[^star]: Eric Zelikman, Yuhuai Wu, Jesse Mu, Noah D. Goodman, "STaR: Bootstrapping Reasoning With Reasoning", arXiv:2203.14465, March 2022. https://arxiv.org/abs/2203.14465
+[^cai]: Yuntao Bai et al., "Constitutional AI: Harmlessness from AI Feedback", arXiv:2212.08073, December 2022. https://arxiv.org/abs/2212.08073
+[^selfreward]: Weizhe Yuan et al., "Self-Rewarding Language Models", arXiv:2401.10020, January 2024. https://arxiv.org/abs/2401.10020
+[^dgm]: Jenny Zhang, Shengran Hu, Cong Lu, Robert Lange, Jeff Clune, "Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents", arXiv:2505.22954, May 2025. https://arxiv.org/abs/2505.22954
+[^aide2]: Dhruv Srikanth, Bingchen Zhao, Dixing Xu, Yuxiang Wu, Zhengyao Jiang, "Recursive self-improvement of AI research agents", arXiv:2609.26457, September 2026. https://arxiv.org/abs/2609.26457
+[^alphaevolve]: Google DeepMind, "AlphaEvolve: A Gemini-powered coding agent for designing advanced algorithms", 14 May 2025. https://deepmind.google/discover/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/
+[^aiscientist]: Sakana AI, "The AI Scientist: Towards Fully Automated Open-Ended Scientific Discovery", 13 August 2024. https://sakana.ai/ai-scientist/
+[^anthropic-pace]: Anthropic, "Measurements for understanding the pace of AI development inside frontier labs", 17 September 2026. https://www.anthropic.com/institute/measuring-pace-of-ai-development
+[^rand]: RAND, "Recursive Self-Improvement and Automated AI Research and Development", PE-A5068-1, 12 October 2026. https://www.rand.org/pubs/perspectives/PEA5068-1.html
+[^openai-jagged]: OpenAI, "Research acceleration: The jagged frontier", 18 November 2026. https://openai.com/index/research-acceleration-jagged-frontier/

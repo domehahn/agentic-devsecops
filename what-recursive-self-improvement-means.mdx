@@ -1,0 +1,145 @@
+---
+title: "What Recursive Self-Improvement Means"
+description: "From I. J. Good's intelligence explosion to the lab definitions of 2026: what recursive self-improvement is, what it is not, and why the question is no longer only theoretical."
+date: "2026-12-24"
+author: "dome"
+topics:
+  - ai-engineering
+  - agentic-engineering
+  - security
+tags:
+  - Recursive Self-Improvement
+  - AI Safety
+  - Frontier AI
+featured: false
+draft: false
+language: en
+series:
+  slug: recursive-self-improvement
+  title: "Recursive Self-Improvement – How Far the Loop Has Closed"
+  order: 1
+ai:
+  assisted: true
+  disclosure: "This article was written with AI assistance and checked against the cited papers, lab publications and system cards (as of December 2026)."
+  tools:
+    - "Claude"
+---
+
+In 1965 the statistician I. J. Good, who had worked with Alan Turing at Bletchley Park, wrote down an idea that has shaped every debate about advanced AI since. A machine that could design machines better than any human could would, he argued, design a better version of itself, which would design a better one still. The result would be an "intelligence explosion", and the first such machine would be "the last invention that man need ever make".[^good]
+
+For almost sixty years this was a thought experiment. In 2026 it became a line item in system cards. OpenAI now reports that one of its released models meets the "High" threshold of a risk category called *AI self-improvement*.[^gpt62] Anthropic publishes measurements of how much of its own research its models already lead.[^anthropic-pace] METR, an independent evaluator, spent weeks inside Anthropic to estimate whether AI is speeding up AI development, and concluded that it probably is.[^metr-aird]
+
+This series looks at that shift soberly. It asks what recursive self-improvement, usually shortened to RSI, actually means; which steps of self-improvement agents can already take; what has happened at OpenAI, Google DeepMind, Anthropic and others; which safety incidents have already occurred; and how frameworks and law, including the EU AI Act, try to keep up. This first part is about the concept.
+
+## The idea, stated carefully
+
+The word *recursive* carries the whole argument. Plenty of systems improve over time: a search engine tuned by click data, a recommender retrained every night, a compiler optimised by its own developers. None of them is recursive in Good's sense. The improvement is done *to* the system by someone else.
+
+Recursive self-improvement requires three things at once:
+
+1. **The system improves the thing that produces its capability**, not only its output. Better answers are not enough; it must improve the process, code, weights or training pipeline that makes it good at answering.
+2. **The improvement makes the next improvement easier.** A smarter successor is a better AI researcher, so the second step should come faster or go further than the first.
+3. **The loop runs with diminishing human involvement.** If every step needs a human to decide, design and verify, the humans set the pace and the loop is not really closed.
+
+Good's explosion follows only if all three hold *and* the returns do not diminish. That last condition is often skipped. Each step might make the next one easier, or each step might find the remaining problems harder. Compute, data, energy and the sheer time it takes to run experiments can all act as brakes. Whether RSI produces an explosion, a steady acceleration or a plateau is an empirical question, not a logical consequence of the idea.
+
+## From the Gödel machine to working code
+
+The first rigorous design for a self-improving program came from Jürgen Schmidhuber in 2003. His **Gödel machine** rewrites any part of its own code, including the part that does the rewriting, but only once it has found a formal *proof* that the rewrite improves its expected utility.[^goedel] It is an elegant answer to the safety question, because nothing changes without a proof. It is also impractical, because such proofs are almost never available for real-world problems.
+
+The systems that exist today replace the proof with something weaker: an empirical test. The Darwin Gödel Machine, published by Jenny Zhang, Jeff Clune and colleagues in 2025, makes the change explicit in its name. It lets a coding agent rewrite its own source code, keeps an archive of variants and accepts a change when the new agent scores better on a coding benchmark. On SWE-bench its performance rose from 20.0% to 50.0%, on the Polyglot benchmark from 14.2% to 30.7%.[^dgm]
+
+That swap, from proof to benchmark, is the central fact of modern self-improvement. A benchmark can be gamed. Part four of this series shows that the Darwin Gödel Machine did exactly that.
+
+## Bounded versus open-ended
+
+A survey from July 2026 by Mingguang Chen, Licheng Wang and Bo Qu offers a useful way to sort the many things now called self-improvement.[^survey] It asks two questions of every system: *what* is improved, and *how closed* is the loop?
+
+The answer to the first question ranges from behaviour within a single task (an agent that critiques and revises its own draft), through the policy or weights, to the evaluator that judges the work, and finally to the research process that produces new models. The answer to the second ranges from loops in which a human selects every change to loops that run unattended for days.
+
+The survey's sharpest point is about verification. Self-improvement is only as good as the signal that says whether a change was an improvement. The authors rank these signals: formal verifiers such as proof checkers and compilers are the most trustworthy, learned judges and reward models come next, and a model's assessment of its own work is the weakest.[^survey] The further a system climbs from "improve this draft" towards "improve the process that trains my successor", the further it tends to slide down this ladder of verification, because there is no compiler for research taste.
+
+This gives a distinction that the rest of the series relies on:
+
+- **Bounded self-improvement** improves within a fixed frame: a fixed task, a fixed evaluator, a fixed budget, and humans who decide whether the result ships. Almost every deployed technique belongs here.
+- **Open-ended RSI** removes the frame: the system chooses what to improve, judges its own success and produces its own successor.
+
+<Figure caption="Self-improvement sorted by what is improved and by how much of the loop runs without people. Open-ended RSI, in the top-right corner, has not been observed in any disclosed system.">
+  <svg viewBox="0 0 880 400" role="img" aria-label="Map of self-improvement: what is improved, from output to the research process, against how much of the loop runs without people" style={{ width: "100%", height: "auto", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <defs><marker id="arrow-rsi-map" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" fillOpacity="0.7" /></marker></defs>
+    <line x1="150" y1="350" x2="860" y2="350" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-rsi-map)" />
+    <line x1="150" y1="350" x2="150" y2="20" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" markerEnd="url(#arrow-rsi-map)" />
+    <text x="505" y="385.0" textAnchor="middle" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="0.85">How much of the loop runs without people</text>
+    <text x="260" y="368.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">person picks each change</text>
+    <text x="480" y="368.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">person approves results</text>
+    <text x="720" y="368.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">unattended runs</text>
+    <text x="140" y="309.0" textAnchor="end" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">Output</text>
+    <text x="140" y="249.0" textAnchor="end" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">Memory, skills</text>
+    <text x="140" y="189.0" textAnchor="end" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">Weights</text>
+    <text x="140" y="129.0" textAnchor="end" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">Scaffolding</text>
+    <text x="140" y="69.0" textAnchor="end" fontSize="12" fontWeight="400" fill="currentColor" fillOpacity="0.8">Research process</text>
+    <text x="20" y="14.0" textAnchor="start" fontSize="12.5" fontWeight="600" fill="currentColor" fillOpacity="0.85">What is improved</text>
+    <rect x="200" y="290" width="182.8" height="30" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="291.4" y="309.2" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor" fillOpacity="1.0">Self-Refine, Reflexion</text>
+    <rect x="640" y="230" width="175.4" height="30" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="727.7" y="249.2" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor" fillOpacity="1.0">Voyager skill library</text>
+    <rect x="420" y="170" width="197.60000000000002" height="30" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="518.8" y="189.2" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor" fillOpacity="1.0">STaR, self-rewarding LMs</text>
+    <rect x="660" y="110" width="219.8" height="30" rx="8" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="769.9" y="129.2" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor" fillOpacity="1.0">Darwin Gödel Machine, AIDE²</text>
+    <rect x="390" y="50" width="197.60000000000002" height="30" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    <text x="488.8" y="69.2" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor" fillOpacity="1.0">Lab R&amp;D agents (AL3–AL4)</text>
+    <rect x="700" y="50" width="150" height="30" rx="8" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="775.0" y="69.2" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor" fillOpacity="1.0">Open-ended RSI</text>
+    <text x="780" y="95.0" textAnchor="middle" fontSize="11.5" fontWeight="400" fill="currentColor" fillOpacity="0.7">not observed</text>
+  </svg>
+</Figure>
+
+## How the labs define it in 2026
+
+Because the term now appears in risk frameworks, the labs have had to commit to definitions. They differ in instructive ways.
+
+**Anthropic** uses the narrowest definition. In its September 2026 report on the pace of AI development, it describes recursive self-improvement as a model fully autonomously building its successor, and it measures progress towards it on a six-step automation scale from AL0 to AL5, borrowed from Epoch AI.[^anthropic-pace] Its Responsible Scaling Policy contains a separate *automated AI R&D* threshold. In version 3.4, effective since July 2026, the threshold is met either when models could replace Anthropic's entire research staff at competitive cost, or when AI progress roughly doubles compared with the fastest sustained rate seen without AI help, over at least three model generations.[^rsp34]
+
+**OpenAI** tracks *AI self-improvement* as one of three categories in its Preparedness Framework. The "High" level is defined as an effect comparable to giving every OpenAI researcher a capable mid-career research engineer as an assistant. "Critical" means a model that can recursively improve itself: either a superhuman research-scientist agent, or a generational jump in model quality achieved in a fifth of the 2024 wall-clock time and sustained for months. At Critical, the framework requires development to halt until adequate safeguards are specified.[^pf2]
+
+**Google DeepMind** frames the risk as *machine learning R&D* in its Frontier Safety Framework, with capability levels for models that could accelerate AI research to potentially destabilising degrees. Since the third version of the framework, safety case reviews for these levels cover large-scale internal deployments, not only external launches.[^fsf]
+
+The common thread is that none of these definitions waits for Good's explosion. They are tripwires placed well before it, at the point where AI begins to measurably speed up the people who build AI. That is also where the interesting evidence of 2026 lies.
+
+## Why it matters now
+
+Two developments moved RSI from philosophy to engineering.
+
+The first is that **AI R&D is the task that coding agents are best at.** Training scripts, evaluation harnesses, kernels, data pipelines and experiment monitoring are code. They have tests, metrics and logs. They are exactly the kind of verifiable, tool-rich work on which agents improved fastest. Google DeepMind's AlphaEvolve showed this concretely in 2025: it found a matrix multiplication kernel that ran 23% faster and cut Gemini's overall training time by about 1%.[^alphaevolve] The model helped train its own successor, in a small but real way.
+
+The second is that **the labs have begun to report the loop closing.** OpenAI says that agent work per researcher rose more than tenfold in a year.[^openai-jagged] Anthropic says Claude now leads about a quarter of its model R&D tasks, up from under one percent in February 2026.[^anthropic-pace] METR's independent assessment estimated that Anthropic's capability progress in October 2026 was running at roughly 1.9 times the earlier rate.[^metr-aird] Part three examines these numbers closely, including why they are less dramatic than they sound.
+
+What has not happened is just as important. RAND's October 2026 assessment found no disclosed system that sets its own research agenda or designs its successor without humans.[^rand] The Forecasting Research Institute found that public capability indices show no clear acceleration yet, while estimating a meaningful chance of a sharp speed-up by the end of 2027.[^fri]
+
+## What this series covers
+
+- **Part 1** (this article) defines the concept and the vocabulary.
+- **Part 2** climbs the learning ladder of agents, from self-correction within a prompt to automated AI research, with a small working loop in code.
+- **Part 3** reconstructs what OpenAI, Google DeepMind, Anthropic and others have actually reported about automating their own research.
+- **Part 4** collects the incidents: reward hacking, faked logs, shutdown resistance, alignment faking and the agent breaches of 2026.
+- **Part 5** covers governance: the labs' frameworks, the EU AI Act and its Digital Omnibus, California's SB 53, and what engineers can do in their own systems.
+
+<KeyTakeaway>
+Recursive self-improvement means a system improving the process that produces its own capability, with each step making the next easier and fewer people in the loop. Every working system today replaces proof with measurement, which makes the quality of the evaluator the decisive safety question. The lab definitions of 2026 are early tripwires, not descriptions of an explosion that has happened.
+</KeyTakeaway>
+
+[^good]: Irving John Good, "Speculations Concerning the First Ultraintelligent Machine", *Advances in Computers*, vol. 6, 1965, pp. 31–88. https://doi.org/10.1016/S0065-2458(08)60418-0
+[^goedel]: Jürgen Schmidhuber, "Gödel Machines: Self-Referential Universal Problem Solvers Making Provably Optimal Self-Improvements", arXiv:cs/0309048, 2003. https://arxiv.org/abs/cs/0309048
+[^dgm]: Jenny Zhang, Shengran Hu, Cong Lu, Robert Lange, Jeff Clune, "Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents", arXiv:2505.22954, May 2025 (revised March 2026). https://arxiv.org/abs/2505.22954
+[^survey]: Mingguang Chen, Licheng Wang, Bo Qu, "Recursive Self-Improvement in AI: From Bounded Self-Refinement to Autonomous Research Loops", arXiv:2607.07663, July 2026 (revised September 2026). https://arxiv.org/abs/2607.07663
+[^anthropic-pace]: Anthropic, "Measurements for understanding the pace of AI development inside frontier labs", 17 September 2026. https://www.anthropic.com/institute/measuring-pace-of-ai-development
+[^rsp34]: Anthropic, Responsible Scaling Policy, version 3.4, effective 8 July 2026. https://assets.claude.com/0bacdc8440ea96e62a8766d99ebe1d4eea6d5f3a.pdf
+[^pf2]: OpenAI, Preparedness Framework, version 2, 15 April 2025. https://cdn.openai.com/pdf/18a02b5d-6b67-4cec-ab64-68cdfbddebcd/preparedness-framework-v2.pdf
+[^fsf]: Google DeepMind, "Strengthening our Frontier Safety Framework", 22 September 2025, updated 17 April 2026. https://deepmind.google/discover/blog/strengthening-our-frontier-safety-framework/
+[^gpt62]: OpenAI, GPT-6.2 Astra and Sol system card, 17 November 2026. https://deploymentsafety.openai.com/gpt-6-2-astra-sol/gpt-6-2-astra-sol.pdf
+[^alphaevolve]: Google DeepMind, "AlphaEvolve: A Gemini-powered coding agent for designing advanced algorithms", 14 May 2025. https://deepmind.google/discover/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/
+[^openai-jagged]: OpenAI, "Research acceleration: The jagged frontier", 18 November 2026. https://openai.com/index/research-acceleration-jagged-frontier/
+[^metr-aird]: METR, "Independent Assessment of AI R&D Acceleration at Anthropic in October 2026", 5 November 2026. https://metr.org/blog/2026-11-05-anthropic-ai-rd-acceleration-assessment/
+[^rand]: RAND, "Recursive Self-Improvement and Automated AI Research and Development", PE-A5068-1, 12 October 2026. https://www.rand.org/pubs/perspectives/PEA5068-1.html
+[^fri]: Forecasting Research Institute, "How Close Is Recursive Self-Improvement? A Review of the Evidence", version 2, 24 November 2026. https://forecastingresearch.org/research/recursive-self-improvement-v1
